@@ -1,49 +1,50 @@
 <section class="chapter dark p7" id="censor" data-ch="censor" data-toc="Unfinished stories">
   <header class="ch-head">
     <h2>Unfinished stories</h2>
-    <p class="lede">In 2015 a chart of musicians went round the internet. Rappers, it said, die at about 30. Rap itself was younger than forty. A rapper who had died could only have died young, and the living were not in the chart. Most studies of lives share the problem: they end first.</p>
+    <p class="lede">In 2015 a chart of musicians went round the internet. Rappers, it said, die at about 30. Rap itself was younger than forty. A rapper who had died had died young, and the living were not in the chart. Most studies of lives share the problem: they end first.</p>
   </header>
   <div class="scrolly">
     <div class="stage"><canvas aria-label="Life lines of old people in northern Sweden, 1860 to 1880. More than half of them are cut off by the end of the study."></canvas></div>
     <div class="steps">
       <div class="step"><div>
         <h3>The study ends first</h3>
-        <p>These are people over 60 in the Sundsvall district of northern Sweden, followed through the parish registers for twenty years. A dot is a death.</p>
-        <p>On 1 January 1880 the study ends, and most lines stop without one. Of 4,603 people, 57% have no ending in the books. Statisticians call such stories <dfn>censored</dfn>.</p>
+        <p>These are people aged 60 and over in the Sundsvall district of northern Sweden, followed through the parish registers for twenty years. A dot is a death.</p>
+        <p>On 1 January 1880 the study ends. Of 4,603 people, 57% have no ending in the books. Statisticians call such stories <dfn>censored</dfn> and mark them with a plus sign: <output data-out="plus">72+ was alive at 72 when last seen</output>.</p>
         <p>The lines are simulated after the registers, one for every <output data-out="per">20</output> people.</p>
       </div></div>
       <div class="step"><div>
         <h3>Two tempting mistakes</h3>
-        <p>How old do people get who reach 60? Average those who died: 67.0. Or pretend that everyone else died on the last day: 67.4.</p>
+        <p>How old do people get who reach 60? Average those who died: 67.0. Or count everyone else as dead: 67.4.</p>
         <p>Now let the study end sooner. After five years the first answer is 61.4, after ten 63.7, after fifteen 65.4. It measures how long somebody was watching.</p>
         <div class="controls ends"></div>
       </div></div>
       <div class="step"><div>
         <h3>Pass the weight on</h3>
         <p>Lay twelve of these lives flat and give each a twelfth of the weight. When a person dies, the pile gets lower by one ribbon.</p>
-        <p>When a person leaves alive, it must not, because nobody died. So the weight is cut into equal slices, one for everyone still followed. The last of the twelve speaks for four and a half people.</p>
+        <p>When a person is last seen alive, nobody has died, so the pile keeps its height. The ribbon is cut into equal slices, one for everyone still followed. The last of the twelve speaks for four and a half people.</p>
         <div class="controls film"></div>
       </div></div>
       <div class="step"><div>
         <h3>The staircase</h3>
-        <p>The upper edge is the answer. At each death it falls to the share who got past that day: eleven of twelve, nine of ten, six of seven.</p>
-        <p>Edward Kaplan studied vacuum tubes in undersea telephone cables, Paul Meier studied cancer patients. In 1958 they published this together. Their paper on the <dfn>Kaplan–Meier curve</dfn> is one of the most cited in all of science.</p>
+        <p>The upper edge is the answer. At each death, multiply by the share of those still followed who live on: eleven of twelve, nine of ten, six of seven.</p>
+        <p>Edward Kaplan studied vacuum tubes in undersea cables, Paul Meier cancer patients. Their joint paper of 1958, on the <dfn>Kaplan–Meier curve</dfn>, is among the most cited in science.</p>
       </div></div>
       <div class="step"><div>
         <h3>Half pass 76</h3>
-        <p>Now all 4,603, each from the age at which they were first seen to the age at which they were last seen. Half of those who reach 60 pass 76.</p>
-        <p>The staircase says so after two years and 128 deaths. Eighteen more years only make it sharper. The average of the dead is still nine years short.</p>
+        <p>Now all 4,603, each for the ages at which they were followed. Half of those who reach 60 pass 76.</p>
+        <p>The staircase says so after two years and 128 deaths. Eighteen more years narrow the pale band, the margin of chance. The average of the dead is nine years short.</p>
         <div class="controls watch"></div>
       </div></div>
       <div class="step"><div>
         <h3>One number between two curves</h3>
-        <p>People who never married died younger. In 1972 David Cox found how to say by how much without assuming the shape of any curve: at every age, they died at 1.49 times the rate of the married.</p>
-        <p>This <dfn>hazard ratio</dfn> measures the gap and leaves the reason open. The same tools follow first children, divorces, moves and jobs.</p>
+        <p>People who never married died younger. In 1972 David Cox found how to say by how much without assuming the shape of any curve: at every age, at 1.49 times the rate of the married.</p>
+        <p>This <dfn>hazard ratio</dfn> measures the gap and leaves the reason open. The groups differ in more than marriage.</p>
         <div class="controls ratio"></div>
       </div></div>
       <div class="step"><div>
         <h3>Run your own study</h3>
-        <p>People turn 60 over ten years and die as in Sundsvall, so the truth is known: 76. Every dot is a whole study. Make it shorter, or lose more people. The averages wander off, the Kaplan–Meier answers stay around the truth and only spread.</p>
+        <p>People turn 60 over ten years and die as in Sundsvall, so the truth is known: half pass 76. Every dot is a study.</p>
+        <p><b>Bring the averages of the dead to within a year of the truth.</b></p>
         <p>Then let the ill leave more often. Those who stay cannot speak for them.</p>
         <div class="controls play"></div>
       </div></div>
@@ -52,7 +53,30 @@
   <div class="ch-foot">
     <p class="keep">Count everybody, for exactly as long as somebody was watching.</p>
     <div class="notes">
-      <details class="sources"><summary>Sources</summary><div class="body"><p>To be written.</p></div></details>
+      <details class="maths"><summary>The maths</summary><div class="body">
+        <p>At age <i>t<sub>i</sub></i> there are <i>n<sub>i</sub></i> people under observation, and <i>d<sub>i</sub></i> of them die. The Kaplan–Meier estimate of the share who live past age <i>t</i> is</p>
+        <math display="block"><mrow><mi>S</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∏</mo><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>≤</mo><mi>t</mi></mrow></munder><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>d</mi><mi>i</mi></msub><msub><mi>n</mi><mi>i</mi></msub></mfrac><mo>)</mo></mrow></mrow></math>
+        <p>The twelve lives of the picture give 11/12 × 9/10 × 6/7 × 4/5 × 2/3 = 0.377. Handing on the weight leads to the same steps, as Bradley Efron showed in 1967: a person among <i>n<sub>i</sub></i> carries the weight <i>S</i>/<i>n<sub>i</sub></i>, and the curve falls by that much at the death.</p>
+        <p>The pale band is 1.96 standard errors wide on either side, by Greenwood’s formula:</p>
+        <math display="block"><mrow><mi>Var</mi><mspace width="0.25em"/><mi>S</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msup><mi>S</mi><mn>2</mn></msup><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><munder><mo>∑</mo><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>≤</mo><mi>t</mi></mrow></munder><mfrac><msub><mi>d</mi><mi>i</mi></msub><mrow><msub><mi>n</mi><mi>i</mi></msub><mo>(</mo><msub><mi>n</mi><mi>i</mi></msub><mo>−</mo><msub><mi>d</mi><mi>i</mi></msub><mo>)</mo></mrow></mfrac></mrow></math>
+        <p>The <dfn>hazard</dfn> <i>h</i>(<i>t</i>) is the death rate at age <i>t</i> among those who are alive and followed just then. Cox’s model leaves the hazard <i>h</i><sub>0</sub> of a reference group open and multiplies it:</p>
+        <math display="block"><mrow><mi>h</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>h</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>⁢</mo><msup><mi>e</mi><mrow><msub><mi>b</mi><mn>1</mn></msub><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><mi>…</mi></mrow></msup></mrow></math>
+        <p>Each <i>e<sup>b</sup></i> is a hazard ratio. At every death the model asks which of the people followed at that age it was, and why that one. A ratio <i>r</i> turns the curve <i>S</i> into <i>S<sup>r</sup></i>. That is what the slider does.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p><b>Leaving must have nothing to do with the risk of dying.</b> Kaplan and Meier wrote that this “deserves careful scrutiny”. No calculation on the same data can check it. In Sundsvall only 84 of 4,603 people were lost, so it matters little there.</p>
+        <p><b>Some stories begin before anybody looks.</b> Whoever was 72 when first seen counts from 72 on. Count them from 60, and half seem to pass 77.6 instead of 76.1.</p>
+        <p><b>Never married, married.</b> The ratio of 1.49 compares people of the same sex and age; its 95% interval runs from 1.27 to 1.74. In the same way, men died at 1.28 times the rate of women. A ratio of 1.5 does not mean that a life is a third shorter.</p>
+        <p><b>The same tools follow first children, divorces, moves and jobs.</b> There some events shut out others. Who dies childless will never have a first child, and that is not an unfinished story. For one cause of death or for first births, one minus the Kaplan–Meier curve is too high. The right tool is the cumulative incidence.</p>
+        <p><b>The musicians.</b> Dianna Kenny, who drew <a href="https://theconversation.com/music-to-die-for-how-genre-affects-popular-musicians-life-expectancy-36660">the chart</a>, named the problem herself, and musicians do die earlier than other people. Oscar winners were once said to live 3.9 years longer than other actors. But one has to live long enough to win. Counted properly it is one year, with an interval from −0.2 to 2.0.</p>
+        <p><b>Two authors.</b> Kaplan and Meier had each sent a paper to the same journal, which asked for one. That took them four years. The idea is older: they credit P. E. Böhmer, 1912, “lost sight of by later writers”.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>Sundsvall: linked parish registers of the Demographic Data Base, Umeå University, published as the data set “oldmort” in the R package <a href="https://CRAN.R-project.org/package=eha">eha</a> by Göran Broström. Curves, averages and ratios are computed for this page. No record of a real person is shown: the lines are simulated at the rates of the registers. The curves of the married and the never-married are averages of those of women and men, with 57.6% women.</p>
+        <p>E. L. Kaplan and P. Meier (1958), <a href="https://doi.org/10.1080/01621459.1958.10501452">Nonparametric estimation from incomplete observations</a>, <i>Journal of the American Statistical Association</i> 53. D. R. Cox (1972), <a href="https://doi.org/10.1111/j.2517-6161.1972.tb00899.x">Regression models and life-tables</a>, <i>Journal of the Royal Statistical Society B</i> 34. B. Efron (1967), The two sample problem with censored data, <i>Proceedings of the Fifth Berkeley Symposium</i> 4.</p>
+        <p>To read on: T. G. Clark and others (2003), <a href="https://doi.org/10.1038/sj.bjc.6601118">Survival analysis part I</a>, <i>British Journal of Cancer</i> 89; G. Broström (2021), <a href="http://ehar.se/r/ehar2/"><i>Event History Analysis with R</i></a>, free to read online.</p>
+        <p>S. Edvinsson and G. Broström (2012), <a href="https://doi.org/10.4054/DemRes.2012.26.23">Old age, health, and social inequality</a>, <i>Demographic Research</i> 26, on the same registers. M.-P. Sylvestre, E. Huszti and J. A. Hanley (2006), <a href="https://doi.org/10.7326/0003-4819-145-5-200609050-00009">Do Oscar winners live longer than less successful peers?</a>, <i>Annals of Internal Medicine</i> 145. H. Putter, M. Fiocco and R. B. Geskus (2007), <a href="https://doi.org/10.1002/sim.2712">Tutorial in biostatistics: competing risks</a>, <i>Statistics in Medicine</i> 26. Citation ranks: <i>Nature</i> 514 (2014) and 640 (2025).</p>
+      </div></details>
     </div>
   </div>
 </section>

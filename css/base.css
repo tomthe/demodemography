@@ -129,7 +129,7 @@ caption { text-align: left; padding-bottom: 8px; color: var(--ink-2); }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; background: var(--c, currentColor); }
 .legend i.bar { border-radius: 2px; } .legend i.rule { height: 3px; width: 20px; border-radius: 2px; vertical-align: 4px; }
 .hint { font-size: 15px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 9px; }
-.hint::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--you); box-shadow: 0 0 0 0 var(--you-soft); animation: ping 2.2s infinite; }
+.hint::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: ping 2.2s infinite; }
 @keyframes ping { 0% { box-shadow: 0 0 0 0 var(--you-soft); } 60%, 100% { box-shadow: 0 0 0 16px transparent; } }
 .tip { position: absolute; z-index: 5; left: 0; top: 0; pointer-events: none; background: var(--ink); color: var(--ground); border-radius: 6px; padding: 8px 12px; font-size: 15px; line-height: 1.35; max-width: 250px; opacity: 0; transition: opacity .12s; font-feature-settings: "tnum"; }
 .tip.on { opacity: 1; }

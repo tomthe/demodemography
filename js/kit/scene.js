@@ -72,7 +72,8 @@ class Theme {
   }
   age(a, alpha = 1) { const i = a <= 0 ? 0 : a >= 100 ? 100 : a | 0; return alpha >= 1 ? this._css[i] : `rgba(${this.lut[i * 3]},${this.lut[i * 3 + 1]},${this.lut[i * 3 + 2]},${alpha})`; }
   ageRGB(a) { const i = a <= 0 ? 0 : a >= 100 ? 100 : a | 0; return [this.lut[i * 3], this.lut[i * 3 + 1], this.lut[i * 3 + 2]]; }
-  a(name, alpha) { return rgba(this[name], alpha); }
+  /** a colour of the theme made more transparent; an alpha that it already has (as `rule` on dark ground) is kept */
+  a(name, alpha) { const c = this[name]; return rgba(c, alpha * (/^#[\da-f]{8}$/i.test(c) ? parseInt(c.slice(7), 16) / 255 : 1)); }
 }
 
 // ---------------------------------------------------------------- scene
