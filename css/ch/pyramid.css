@@ -1,0 +1,3 @@
+#pyramid .year { transition: opacity .5s; z-index: -1; }
+#pyramid .readouts { max-width: 60%; }
+@media (max-width: 999px) { #pyramid .readouts { gap: 4px 20px; max-width: 100%; } #pyramid .readout b { font-size: 20px; } #pyramid .readout span { font-size: 13px; margin-top: 2px; } }

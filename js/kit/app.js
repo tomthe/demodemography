@@ -1,0 +1,125 @@
+// The page: finds every scene, wakes the ones near the reader, turns scrolling into steps, draws one shared clock.
+
+import { Scene, clock } from './scene.js';
+import { h, fillCountries } from './ui.js';
+import { you, TODAY } from './you.js';
+
+export const scenes = [];
+const TEST = new URLSearchParams(location.search).has('test');
+let vh = innerHeight, lastY = -1, layoutDirty = true;
+
+function readScroll(force) {
+  const y = scrollY; if (!force && y === lastY && !layoutDirty) return; lastY = y; layoutDirty = false; vh = innerHeight;
+  let current = null;
+  for (const s of scenes) {
+    const r = s.root.getBoundingClientRect(), near = r.top < vh * 2.2 && r.bottom > -vh * 1.2;
+    if (near) { if (s.state === 'idle') s.mount(); else if (s.asleep) s.wake(); } else if (!s.asleep && s.state === 'ready' && (r.top > vh * 3.5 || r.bottom < -vh * 2.5)) s.sleep();
+    if (r.top < vh * 0.5 && r.bottom > vh * 0.5) current = s;
+    if (s.state === 'idle') continue;
+    const q = s.stage.getBoundingClientRect(); s.show(q.top < vh && q.bottom > 0);
+    if (!s.steps.length) { if (q.top < vh * 0.7) s.goto(0); continue; }
+    if (q.top > vh * 0.62) continue;
+    const lineY = vh * (innerWidth >= 1000 ? 0.36 : 0.8); let k = 0;
+    s.steps.forEach((e, i) => { if (e.getBoundingClientRect().top < lineY) k = i; });
+    s.goto(k);
+  }
+  furniture(current);
+}
+
+function draw(now) { const dt = Math.min(64, now - clock.now) || 0; clock.now = now; readScroll(); for (const s of scenes) s.draw(dt, now); }
+let base = null;
+function loop(t) { if (base == null) base = t - clock.now; draw(t - base); requestAnimationFrame(loop); }
+
+// ---------------------------------------------------------------- rail, contents, profile, keyboard
+
+let me, toc, links = [], pill, openToc = () => {};
+function furniture(current) {
+  if (!me) return;
+  const max = document.documentElement.scrollHeight - vh; me.style.top = 14 + (Math.min(1, Math.max(0, scrollY / max || 0))) * (vh - 28) + 'px';
+  for (const [a, el] of links) { const on = current && el === current.root; if (on !== a.hasAttribute('aria-current')) on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }
+}
+const X = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg>';
+
+function buildRail() {
+  toc = h('nav', { class: 'toc', id: 'contents', 'aria-label': 'Contents' });
+  const open = openToc = on => { toc.classList.toggle('open', on); btn.setAttribute('aria-expanded', on); if (on) toc.querySelector('[aria-current], a')?.focus({ preventScroll: false }); };
+  const close = h('button', { type: 'button', class: 'icon-btn close', 'aria-label': 'Close contents', html: X, onclick: () => { open(false); btn.focus(); } });
+  toc.append(close, h('h2', {}, 'Contents'));
+  let list = null;
+  for (const el of document.querySelectorAll('[data-toc]')) {
+    const name = el.dataset.toc;
+    if (el.classList.contains('part')) { const c = getComputedStyle(el).getPropertyValue('--card'); toc.append(h('h3', { style: `--card:${c}` }, h('a', { href: '#' + el.id, style: 'text-decoration:none' }, name))); list = null; }
+    else { if (!list) toc.append((list = h('ol'))); const a = h('a', { href: '#' + el.id }, name); links.push([a, el]); list.append(h('li', {}, a)); }
+  }
+  toc.addEventListener('click', e => { if (e.target.closest('a')) open(false); });
+  const btn = h('button', { type: 'button', 'aria-label': 'Open contents', 'aria-controls': 'contents', 'aria-expanded': 'false', onclick: () => open(!toc.classList.contains('open')) });
+  me = h('div', { class: 'me' });
+  document.body.append(h('div', { class: 'rail' }, h('div', { class: 'track' }), me, btn), toc);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && toc.classList.contains('open')) { open(false); btn.focus(); } });
+  addEventListener('pointerdown', e => { if (toc.classList.contains('open') && !e.target.closest('.toc,.rail,#contents-open')) open(false); });
+}
+
+/** Dialog asking for birth year and country. Resolves when closed. */
+export function askYou() {
+  const d = h('dialog', { 'aria-labelledby': 'you-title' }), y = Math.floor(TODAY), p = you.get();
+  const born = h('input', { type: 'number', class: 'field', id: 'you-born', min: 1900, max: y, inputmode: 'numeric', value: p?.born || '', placeholder: '1985', required: true });
+  const land = h('select', { id: 'you-country' }, h('option', { value: p?.country || 'DEU' }, '…')); fillCountries(land, p?.country || 'DEU', false);
+  const save = () => { const v = +born.value; if (!(v >= 1900 && v <= y)) { born.focus(); born.setCustomValidity(`A year between 1900 and ${y}`); born.reportValidity(); return; } you.set({ born: v, country: land.value }); d.close(); };
+  born.addEventListener('input', () => born.setCustomValidity(''));
+  d.append(h('h2', { id: 'you-title' }, 'Put yourself in the picture'), h('p', {}, 'Your line, your cohort and your country will be drawn in green on every chart that can show them. This stays in your browser and is sent nowhere.'),
+    h('form', { method: 'dialog', class: 'controls', onsubmit: e => { e.preventDefault(); save(); } }, h('div', { class: 'ctl' }, h('label', { for: 'you-born' }, 'Year of birth'), born), h('div', { class: 'ctl' }, h('label', { for: 'you-country' }, 'Country you want to look at first'), land),
+      h('div', { class: 'btns' }, h('button', { type: 'submit', class: 'btn' }, 'Draw my line'), p ? h('button', { type: 'button', class: 'btn quiet', onclick: () => { you.set(null); d.close(); } }, 'Remove me') : h('button', { type: 'button', class: 'btn quiet', onclick: () => d.close() }, 'Not now'))));
+  document.body.append(d); d.addEventListener('close', () => d.remove()); d.showModal(); born.focus();
+}
+
+function buildDock() {
+  pill = h('button', { type: 'button', class: 'pill', id: 'you-pill', onclick: askYou });
+  const paint = () => { const p = you.get(); pill.classList.toggle('empty', !p); pill.innerHTML = `<i></i><span>${p ? 'Born ' + p.born : 'Add yourself'}</span>`; pill.setAttribute('aria-label', p ? `You: born ${p.born}. Change` : 'Add yourself: birth year and country'); };
+  paint(); you.on(paint);
+  const P = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h3.5v13H3zM9.5 1.5H13v13H9.5z"/></svg>', R = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1L14 8 3.5 15z"/></svg>';
+  const pause = h('button', { type: 'button', class: 'pill icon', id: 'motion', onclick: () => { clock.still = !clock.still; lab(); scenes.forEach(s => (s.dirty = true)); } });
+  const lab = () => { pause.innerHTML = clock.still ? R : P; pause.setAttribute('aria-label', clock.still ? 'Turn motion on' : 'Turn motion off'); pause.title = pause.getAttribute('aria-label'); }; lab();
+  const list = h('button', { type: 'button', class: 'pill icon', id: 'contents-open', 'aria-label': 'Contents', title: 'Contents', 'aria-controls': 'contents', html: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5h14v2H1zM1 7h14v2H1zM1 11.5h9v2H1z"/></svg>', onclick: () => openToc(!toc.classList.contains('open')) });
+  document.body.append(h('div', { class: 'dock' }, pill, pause, list));
+}
+
+/** Right and left arrow keys walk through the steps, for talks and for people who dislike scrolling. */
+function keys() {
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'].includes(e.key) || e.target.closest?.('input,select,textarea,dialog,[role=slider],.toc')) return;
+    if (e.key.startsWith('Page') && !document.fullscreenElement) return;
+    const wide = innerWidth >= 1000, stops = [...document.querySelectorAll('.map, .part-card, .ch-head, .step, .ch-foot')].map(el => { const r = el.getBoundingClientRect(), t = r.top + scrollY; return el.classList.contains('step') ? t - (wide ? 0.04 : 0.5) * vh : el.classList.contains('ch-foot') ? t - vh * 0.3 : t; });
+    const fwd = e.key === 'ArrowRight' || e.key === 'PageDown', y = scrollY, to = fwd ? stops.find(t => t > y + 12) : stops.filter(t => t < y - 12).pop();
+    if (to != null) { e.preventDefault(); scrollTo({ top: to, behavior: clock.still ? 'auto' : 'smooth' }); }
+  });
+}
+
+// ---------------------------------------------------------------- start
+
+export async function start({ shell = true } = {}) {
+  for (const root of document.querySelectorAll('[data-ch]')) scenes.push(new Scene(root));
+  if (shell) { buildRail(); buildDock(); keys(); }
+  new ResizeObserver(() => { layoutDirty = true; for (const s of scenes) if (!s.asleep) s.resize(); }).observe(document.documentElement);
+  addEventListener('resize', () => { layoutDirty = true; for (const s of scenes) if (!s.asleep) s.resize(); });
+  document.fonts?.ready.then(() => { layoutDirty = true; for (const s of scenes) s.dirty = true; });
+  if (location.hash.length > 1) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+
+  if (!TEST) { requestAnimationFrame(loop); return; }
+  // Test hooks: the clock only moves when told to (CSS transitions would ignore it, so they are off).
+  document.head.append(h('style', {}, '*,*::before,*::after{transition:none!important;animation:none!important}'));
+  const settle = async () => { readScroll(true); await Promise.all(scenes.filter(s => s._mounting).map(s => s._mounting)); readScroll(true); };
+  window.__page = {
+    scenes, clock,
+    async ready() { await document.fonts.ready; await settle(); draw(clock.now); },
+    /** scroll so that step i of a scene is active (i = -1: the chapter head) */
+    async goto(id, i = 0) {
+      const s = scenes.find(s => s.id === id) || scenes[0], el = i < 0 ? s.root : s.steps[i] || s.root;
+      const r = el.getBoundingClientRect(), wide = innerWidth >= 1000; scrollTo(0, r.top + scrollY - (i < 0 ? 0 : s.steps.length ? (wide ? 0.04 : 0.5) * innerHeight : 0));
+      await settle(); draw(clock.now); return { step: s.step, state: s.state, steps: s.steps.length };
+    },
+    /** advance the clock by ms in 60 fps steps */
+    advance(ms) { const end = clock.now + ms; while (clock.now < end - 0.01) draw(Math.min(end, clock.now + 1000 / 60)); },
+    perf: () => scenes.filter(s => s.perf.n).map(s => ({ id: s.id, frames: s.perf.n, avg: +(s.perf.t / s.perf.n).toFixed(2), max: +s.perf.max.toFixed(2) })),
+    errors: () => scenes.filter(s => s._err || s.state === 'failed').map(s => s.id + ': ' + (s._err?.message || s.state)),
+  };
+}

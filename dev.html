@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter workbench</title>
+<!-- Development page: dev.html?ch=pyramid shows single chapters from src/chapters without building index.html -->
+<link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+<main id="main"></main>
+<script type="module">
+const q = new URLSearchParams(location.search), ids = (q.get('ch') || 'line').split(',');
+const main = document.getElementById('main');
+for (const id of ids) {
+  const html = await (await fetch(`src/chapters/${id}.html`, { cache: 'no-store' })).text();
+  main.insertAdjacentHTML('beforeend', html);
+  const css = await fetch(`css/ch/${id}.css`, { cache: 'no-store' }); if (css.ok) { const s = document.createElement('style'); s.textContent = await css.text(); document.head.append(s); }
+}
+const { start } = await import('./js/kit/app.js');
+await start({ shell: q.has('shell') });
+window.__started = true;
+</script>
+</body>
+</html>
