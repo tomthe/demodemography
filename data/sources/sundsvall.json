@@ -1,0 +1,24 @@
+{
+ "id": "sundsvall",
+ "title": "Old people in the Sundsvall district, 1860 to 1880",
+ "publisher": "The Demographic Data Base, Umeå University, Sweden (linked parish registers); published as the data set “oldmort” in the R package eha by Göran Broström",
+ "url": "https://CRAN.R-project.org/package=eha",
+ "licence": "The package is GPL (>= 2). No records are redistributed here, only results computed from them",
+ "citation": [
+  "The Demographic Data Base, Umeå University, Sweden: data set “oldmort” in Broström, G. (2026). eha: Event History Analysis. R package version 2.12.0.",
+  "Broström, G. (2021). Event History Analysis with R, 2nd edition. CRC Press. https://doi.org/10.1201/9780429503764",
+  "Edvinsson, S. (2000). The Demographic Data Base at Umeå University: a resource for historical studies. In Hall, McCaa and Thorvaldsen (eds), Handbook of International Historical Microdata for Population Research. Minnesota Population Center."
+ ],
+ "retrieved": "2026-12-23",
+ "version": "eha 2.12.0 (1 June 2026)",
+ "what_we_did": "data/sundsvall.json holds results only: counts, survival curves, standard errors and hazard ratios. It contains no individual record.\n\nThe register file has 4,603 people aged 60 or over, followed from 1 January 1860 (or from their 60th birthday, or from the day they moved in) until they died, moved away or the file ended on 1 January 1880: 1,971 deaths, 2,548 still alive, 84 lost.\nSurvival is estimated by Kaplan and Meier's method with age as the clock and late entry: a person first seen at 72 is at risk from 72 on. S and se give the curve and its standard error (Greenwood) as they would have looked if the study had ended on 1 January of each year from 1861 to 1880. “dead” and “all” are the two naive averages for the 3,224 people whose 60th birthday fell inside the study.\nThe curves for married and never-married people are weighted averages of the curves for women and men, with 57.6% women, the share among all 4,603. The hazard ratios come from a Cox model with sex and marital status (Efron's method for ties, late entry); marital status may change during the study, and every person counts in the state they are in.\n\nThe lives drawn on the page are invented: js/chapters/censor.js simulates people who enter, die and leave at the rates in this file.",
+ "caveats": [
+  "The documentation of the data set speaks of 21 years, to 31 December 1880. The last date in the file is 1 January 1880, so the study lasts 20 years.",
+  "Leaving is assumed to be unrelated to the risk of dying. Only 84 of 4,603 people were lost, so it matters little here.",
+  "The hazard ratios describe differences between groups. They do not say what caused them: people who marry differ from those who do not.",
+  "Above age 90 fewer than 40 people are under observation at any age."
+ ],
+ "files": [
+  "data/sundsvall.json"
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "id": "france",
+ "title": "France: death rates and population by single year of age, 1816-2100",
+ "publisher": "Human Mortality Database (Max Planck Institute for Demographic Research, University of California Berkeley, INED); projections: United Nations, DESA, Population Division",
+ "url": "https://www.mortality.org",
+ "licence": "CC BY 4.0 (HMD user agreement); CC BY 3.0 IGO (UN WPP 2024)",
+ "citation": [
+  "HMD. Human Mortality Database. Max Planck Institute for Demographic Research (Germany), University of California, Berkeley (USA), and French Institute for Demographic Studies (France). Available at www.mortality.org.",
+  "United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition."
+ ],
+ "retrieved": "2026-12-23",
+ "version": "HMD release 2025-09-25, copy in the Our World in Data catalogue (garden/hmd/2025-10-22); WPP 2024 medium variant",
+ "what_we_did": "HMD for 1816-2023, WPP 2024 medium variant for 2024-2100, joined without rescaling. Rates: deaths/exposure below age 80, HMD life table rates at 80-99, 1/e(100) for the open interval 100+. Population: HMD exposure-to-risk, ages 100-110+ added up. Stored as 16-bit integers on a log scale.",
+ "caveats": [
+  "Metropolitan France, total population including military deaths (estimated for 1914-1918 and 1940-1945 by Vallin 1973).",
+  "Each year covers the territory of that year: jumps in population, births and deaths in 1861, 1869, 1914, 1920, 1939, 1943, 1945 and 1946 are changes of territory, see 'territory'. Rates are not affected.",
+  "Deaths above age 100 in the early 20th century suffer from age misreporting."
+ ],
+ "files": [
+  "data/france.json"
+ ]
+}

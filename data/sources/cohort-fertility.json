@@ -1,0 +1,22 @@
+{
+ "id": "cohort-fertility",
+ "title": "Period and completed cohort fertility",
+ "publisher": "Human Fertility Database (Max Planck Institute for Demographic Research and Vienna Institute of Demography)",
+ "url": "https://www.humanfertility.org",
+ "licence": "CC BY 4.0",
+ "citation": [
+  "Human Fertility Database. Max Planck Institute for Demographic Research (Germany) and Vienna Institute of Demography (Austria). Available at www.humanfertility.org.",
+  "Bongaarts, J. & Feeney, G. (1998). On the quantum and tempo of fertility. Population and Development Review 24(2), 271-291. https://doi.org/10.2307/2807974"
+ ],
+ "retrieved": "2026-12-23",
+ "version": "HFD release of 2026-07-02, copy in the Our World in Data catalogue (garden/hmd/2026-10-22/hfd)",
+ "what_we_did": "data/cohort-fertility.json: births per woman counted two ways, by calendar year and by generation.\n\nHuman Fertility Database (release of July 2026), for each country:\n* period: tfr  = total fertility rate of the calendar year,\n          adj  = tempo-adjusted total fertility rate after Bongaarts & Feeney (1998), computed by the HFD for each birth order from the\n                 yearly change in the mean age at birth; it needs births by order, so it starts later or is missing,\n          mab  = mean age at birth (period rates);\n* cohort: ccf  = completed cohort fertility, children born to the average woman of a birth cohort by the end of childbearing,\n          mab  = her mean age at birth.  To draw both in one picture, put a cohort at year of birth + mab.\nNothing is smoothed or extrapolated; a cohort appears only once it has completed childbearing in the HFD.",
+ "caveats": [
+  "The tempo-adjusted rate is noisy from year to year and is itself an indicator for one calendar year, not a forecast of completed fertility.",
+  "Western and Eastern Germany end in 2017 in the HFD. France has no tempo-adjusted rate because births by order are missing.",
+  "South Korea has no completed cohorts in the HFD yet (series starts in 2000)."
+ ],
+ "files": [
+  "data/cohort-fertility.json"
+ ]
+}

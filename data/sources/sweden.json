@@ -1,0 +1,23 @@
+{
+ "id": "sweden",
+ "title": "Sweden: death rates and population by single year of age, 1751-2100",
+ "publisher": "Human Mortality Database (Max Planck Institute for Demographic Research, University of California Berkeley, INED); projections: United Nations, DESA, Population Division",
+ "url": "https://www.mortality.org",
+ "licence": "CC BY 4.0 (HMD user agreement); CC BY 3.0 IGO (UN WPP 2024)",
+ "citation": [
+  "HMD. Human Mortality Database. Max Planck Institute for Demographic Research (Germany), University of California, Berkeley (USA), and French Institute for Demographic Studies (France). Available at www.mortality.org.",
+  "United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition."
+ ],
+ "retrieved": "2026-12-23",
+ "version": "HMD release 2025-09-25, copy in the Our World in Data catalogue (garden/hmd/2025-10-22); WPP 2024 medium variant",
+ "what_we_did": "HMD for 1751-2024, WPP 2024 medium variant for 2025-2100, joined without rescaling. Rates: deaths/exposure below age 80, HMD life table rates at 80-99, 1/e(100) for the open interval 100+. Population: HMD exposure-to-risk, ages 100-110+ added up. Stored as 16-bit integers on a log scale.",
+ "caveats": [
+  "1751-1860: deaths and population were published in five-year age groups only; single years of age are estimates made by the HMD. Use these years with extra caution (HMD).",
+  "Before 1860 ages are heaped on tens and the oldest ages are exaggerated: the centenarians of the 18th century are mostly a reporting error.",
+  "About 500 Swedish deaths in the tsunami of 26 December 2004 are not in the official death counts.",
+  "No significant change of territory in the whole period."
+ ],
+ "files": [
+  "data/sweden.json"
+ ]
+}

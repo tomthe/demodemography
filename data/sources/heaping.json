@@ -1,0 +1,22 @@
+{
+ "id": "heaping",
+ "title": "Ages in eight censuses and Whipple's index",
+ "publisher": "United Nations Statistics Division, Demographic Statistics Database (UN Demographic Yearbook); the national censuses of India, Bangladesh, Ethiopia, Botswana, Finland and Sweden",
+ "url": "https://data.un.org/Data.aspx?d=POP&f=tableCode%3a22",
+ "licence": "UNdata terms of use: free to copy, duplicate and redistribute provided that UNdata is cited",
+ "citation": "United Nations Statistics Division, Demographic Statistics Database, Population by age, sex and urban/rural residence. UNdata, http://data.un.org, accessed 23 December 2026.",
+ "retrieved": "2026-12-23",
+ "version": "UNdata, last update 2026-08-10; check values: https://unstats.un.org/unsd/demographic-social/products/dyb/documents/dyb2023/table03a.pdf",
+ "what_we_did": "data/heaping.json: the population of eight censuses by single year of age, and Whipple's index of age heaping.\n\nUnited Nations Statistics Division, Demographic Statistics Database (the data of the UN Demographic Yearbook), table 22 \"Population by age, sex\nand urban/rural residence\", as shown on UNdata: complete census counts, both sexes, whole country, exactly as sent in by the statistical offices.\nWhipple's index = people aged 23-62 who report an age ending in 0 or 5, divided by one fifth of all people aged 23-62, times 100.\n100 = no preference, 500 = everybody reports a round age.  The two digits are also given on their own (one tenth instead of one fifth).\nFinland (2010) and Sweden (2011) took these censuses from their population registers: nobody was asked.  In the other countries people were asked.",
+ "caveats": [
+  "Quality scale of the UN Demographic Yearbook: below 105 highly accurate, 105-109.9 fairly accurate, 110-124.9 approximate, 125-174.9 rough, 175 and more very rough.",
+  "All eight values agree with the index published by the UN (Demographic Yearbook 2023, table 3a).",
+  "India 2001 and Bangladesh 2001 give single years only to age 79 in this table.",
+  "India includes data for the Indian-held part of Jammu and Kashmir, the final status of which has not yet been determined (UN footnote). India 2011: 4,489,802 people did not state their age.",
+  "The censuses of Finland 2010 and Sweden 2011 were compiled entirely from registers (Eurostat, metadata of the 2011 census round), so their smooth curves show dates of birth, not good answers. Botswana 2011 shows that asking can work as well, although its 100.8 is a little flattering: ages ending in 0 are somewhat too rare (89) and ages ending in 5 somewhat too frequent (113), and the two cancel in the index; part of this is only the slope of a young population.",
+  "The index mixes digit preference with real ups and downs of births; in Sweden and Finland it moves by one or two points for that reason alone."
+ ],
+ "files": [
+  "data/heaping.json"
+ ]
+}

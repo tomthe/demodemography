@@ -1,0 +1,19 @@
+{
+ "id": "germany",
+ "title": "Germany 2025: population, births, deaths, arrivals and departures, with ages",
+ "publisher": "Statistisches Bundesamt (Destatis) for the totals, Eurostat for the ages",
+ "url": "https://www.destatis.de/EN/Themes/Society-Environment/Population/Births/Tables/lrbev04.html",
+ "licence": "Destatis: reproduction permitted with reference to the source; Eurostat: CC BY 4.0",
+ "citation": "Destatis, tables on births, deaths and population growth and on migration between Germany and other countries; Eurostat, tables demo_pjan, demo_magec, migr_imm8 and migr_emi2.",
+ "retrieved": "2026-12-23",
+ "version": "population based on the census of 2022",
+ "what_we_did": "Took the official totals of 2025. Spread the deaths, arrivals and departures over the ages in the proportions that Eurostat reports for 2024.",
+ "caveats": [
+  "The official migration figures count moves across the border, not persons: whoever comes twice counts twice.",
+  "Eurostat counts only stays of twelve months or longer (2024: 1.08 million arrivals; official German figure for all moves: 1.69 million). The ages of people who come for a shorter time may differ.",
+  "Start plus births minus deaths plus arrivals minus departures misses the official figure for the end of the year by 7,324 persons. These are corrections to the registers."
+ ],
+ "files": [
+  "data/germany.json"
+ ]
+}

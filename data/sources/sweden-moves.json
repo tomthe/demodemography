@@ -1,0 +1,19 @@
+{
+ "id": "sweden-moves",
+ "title": "Moves inside Sweden by age, and between counties, 2024",
+ "publisher": "Own calculation from open data of Statistics Sweden (Statistiska centralbyrån, SCB)",
+ "url": "https://www.statistikdatabasen.scb.se/",
+ "licence": "CC0 (SCB open data)",
+ "citation": "Tables FlyttningarInrk, BefolkningR1860N, InOmflytt and BefolkningNy.",
+ "retrieved": "2026-12-23",
+ "version": "year 2024",
+ "what_we_did": "Divided the moves of people who reach a certain age during the year by the mean of the number one year younger at its start and of that age at its end. A county is placed at the mean position of its towns in Natural Earth, weighted by size.",
+ "caveats": [
+  "Registers miss moves that nobody reports.",
+  "At age 0 the rate is distorted, because children live only part of the year.",
+  "SCB asks not to be named as the author of processed figures."
+ ],
+ "files": [
+  "data/sweden-moves.json"
+ ]
+}

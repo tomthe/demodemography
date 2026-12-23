@@ -1,0 +1,68 @@
+{
+ "id": "unpast",
+ "title": "Past United Nations population projections, 1951 to 2024 revisions",
+ "publisher": "United Nations, Department of Economic and Social Affairs, Population Division",
+ "url": "https://population.un.org/wpp/",
+ "licence": "CC BY 3.0 IGO (archive files and current revision). The printed volumes are quoted.",
+ "citation": "United Nations, Department of Economic and Social Affairs, Population Division: World Population Prospects, revisions 1957 to 2024. United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition.",
+ "retrieved": "2026-12-23",
+ "version": "UN Download Center, Archive (files of 1992 to 2022), and printed volumes; revisions 1957, 1963, 1968, 1973, 1980, 1982, 1984, 1990, 1992, 1994, 1996, 1998, 2000, 2002, 2004, 2006, 2008, 2010, 2012, 2015, 2017, 2019, 2022, 2024",
+ "what_we_did": "data/unpast.json: what the United Nations expected at the time, 1957 to 2024, and what happened.\n\nWorld population (medium variant, 1 July) from 24 editions (\"revisions\") of the UN projections, and for ten countries population and\ntotal fertility from the revisions of 1992 and later.\n\n* 1957 to 1990: read by hand from the printed volumes (scans in the UN Digital Library, see EARLY for table and page).  The volume on the 1963\n  assessment compares itself with those of 1951, 1954 and 1957, so the 1957 numbers are taken from there.\n* 1992, 1994, 1996: from the UN's Excel files (WPP archive).  Copied into this file by a script, so that no .xls reader is needed; if the package\n  xlrd is installed and the files are there, the copy is compared with them.\n* 1998 to 2022: read here from the UN's CSV files (WPP archive).  2024: the current revision.\n* Every line starts at the last five-year mark at or before the year of the revision.  Total fertility is the mean of five-year periods from the\n  middle of one year to the middle of another, as the UN gave it until 2019; for 2022 and 2024 and for \"what happened\" we average the yearly values.\n* \"What happened\" is the UN's present estimate (2024 revision, to 2023).  It is not a count: each revision also corrects the past.",
+ "caveats": [
+  "The comparison is with today's estimate, which is itself uncertain. Part of the error is an error about the starting population: the 1998 revision put the world in 1995 at 5,666 million, today's estimate is about 92 million higher.",
+  "World totals look good partly because errors cancel. In single countries they do not: the 1992 revision expected 132 million people in Iran in 2020, today's estimate is about 88 million.",
+  "The revisions of 1978 and 1988 are missing: we did not obtain these volumes. The 1980 revision gives no value for 1995 in the table used.",
+  "Ethiopia is missing in the 1992 revision, which still included Eritrea.",
+  "Some of the UN files stop at 2049 or 2099; the last point of these lines is that year."
+ ],
+ "files": [
+  "data/unpast.json"
+ ],
+ "printed_volumes": [
+  {
+   "revision": 1957,
+   "source": "World Population Prospects as Assessed in 1963 (1966), p. 15 with table 4.3; rounded to 10 million",
+   "url": "https://digitallibrary.un.org/record/3926201"
+  },
+  {
+   "revision": 1963,
+   "source": "World Population Prospects as Assessed in 1963 (1966), table A3.2, p. 134",
+   "url": "https://digitallibrary.un.org/record/3926201"
+  },
+  {
+   "revision": 1968,
+   "source": "World Population Prospects as Assessed in 1968 (1973), table A.1.1, medium variant",
+   "url": "https://digitallibrary.un.org/record/3925935"
+  },
+  {
+   "revision": 1973,
+   "source": "World Population Prospects as Assessed in 1973 (1977), table 5, p. 15; in millions",
+   "url": "https://digitallibrary.un.org/record/3925856"
+  },
+  {
+   "revision": 1980,
+   "source": "World Population Prospects as Assessed in 1980 (1981), table 2; in millions",
+   "url": "https://digitallibrary.un.org/record/29363"
+  },
+  {
+   "revision": 1982,
+   "source": "World Population Prospects: Estimates and Projections as Assessed in 1982 (1985), table A-2, medium variant, p. 47",
+   "url": "https://digitallibrary.un.org/record/81541"
+  },
+  {
+   "revision": 1984,
+   "source": "World Population Prospects: Estimates and Projections as Assessed in 1984 (1986), table A-2, medium variant, p. 45",
+   "url": "https://digitallibrary.un.org/record/129754"
+  },
+  {
+   "revision": 1990,
+   "source": "World Population Prospects 1990 (1991), table 30, pp. 100-101, medium variant",
+   "url": "https://digitallibrary.un.org/record/109656"
+  },
+  {
+   "revision": "1951, 1954",
+   "source": "High variants and population of 1950: World Population Prospects as Assessed in 1963 (1966), pp. 15 and 17. Medium variants: Buettner, T. (2020), World Population Prospects - A Long View, Economie et Statistique / Economics and Statistics 520-521, Online Appendix C2.",
+   "url": "https://insee.fr/fr/statistiques/fichier/4997841/ES-520-521_Buettner_Annexes_en_ligne.pdf"
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+{
+ "id": "weekly",
+ "title": "Weekly deaths in Europe, 2010-2026",
+ "publisher": "Eurostat; United Kingdom: World Mortality Dataset (A. Karlinsky, D. Kobak) from the Human Mortality Database, Short-term Mortality Fluctuations",
+ "url": "https://ec.europa.eu/eurostat/databrowser/view/demo_r_mwk_ts/default/table",
+ "licence": "CC BY 4.0 (Eurostat); MIT (World Mortality Dataset); CC BY 4.0 (HMD STMF)",
+ "citation": [
+  "Eurostat: Deaths by week and sex (demo_r_mwk_ts), updated 2026-12-16; Population change - demographic balance (demo_gind), updated 2026-11-26.",
+  "Karlinsky, A. & Kobak, D. (2021). Tracking excess mortality across countries during the COVID-19 pandemic with the World Mortality Dataset. eLife 10:e69336. https://doi.org/10.7554/eLife.69336"
+ ],
+ "retrieved": "2026-12-23",
+ "version": "downloaded 2026-12-23",
+ "what_we_did": "data/weekly.json: deaths per ISO week, all causes, both sexes, 2010 to autumn 2026, about 30 European countries.\n\n* Eurostat demo_r_mwk_ts.  Weeks run from Monday to Sunday; years with 53 weeks (2015, 2020, 2026) simply have one week more on\n  the axis, so nothing has to be squeezed: week i begins on 4 January 2010 + 7 i days.\n* United Kingdom: Eurostat stops in 2020.  The World Mortality Dataset (which adds up England and Wales, Scotland and\n  Northern Ireland from the HMD Short-term Mortality Fluctuations) is used for all years 2015-2024; it is within 0.4 % of\n  Eurostat in the median week of every common year.  Weeks are weeks of registration: bank holidays show up as dips followed by peaks.\n* All series stop in the same week (LAST): later weeks are missing or visibly incomplete in most countries.\n* Coverage: added up over a calendar year (weeks across New Year are split by days) the weeks equal the official annual number of deaths\n  (Eurostat demo_gind) within 0.5 % in most countries and years.  Where they do not, all weeks of that year are multiplied\n  by official / weekly sum (\"scaled\" in the file).  It matters for Sweden (2 to 4 % of deaths have no exact date and\n  are missing from the weekly file, more in recent years) and Italy (more deaths than the annual figure before 2022, fewer after), where the uncorrected\n  numbers would bias any comparison of 2022-25 with 2015-19.  In 2026 the factor of 2025 is kept if 2024 needed one in the same direction.\n* Left out: Andorra, Liechtenstein (tiny), Albania and Georgia (end in 2021 and 2020), Armenia and Serbia (gaps).",
+ "caveats": [
+  "The most recent year is provisional and revised upwards as late registrations arrive.",
+  "France includes the overseas departments; Cyprus is the government-controlled area.",
+  "Ireland ends in 2025 and the United Kingdom in 2024. Cyprus, Greece, Romania and the United Kingdom start in 2015, Ireland in 2014, France in 2013, Italy and Malta in 2011.",
+  "Small countries (Iceland, Malta, Luxembourg, Cyprus, Montenegro) jump from week to week by chance alone.",
+  "Germany's population of 2010 is still the old estimate that the census of 2011 corrected by about 1.5 million.",
+  "Responsibility for the processing lies with the authors of this page, not with Eurostat."
+ ],
+ "files": [
+  "data/weekly.json"
+ ]
+}

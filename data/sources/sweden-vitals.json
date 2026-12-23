@@ -1,0 +1,20 @@
+{
+ "id": "sweden-vitals",
+ "title": "Sweden: population, births, deaths and migration every year, 1750-2025",
+ "publisher": "Statistics Sweden (Statistiska centralbyrån, SCB)",
+ "url": "https://www.statistikdatabasen.scb.se/pxweb/en/ssd/START__BE__BE0101__BE0101G/BefUtvKon1749/",
+ "licence": "CC0 (SCB open data)",
+ "citation": "Source: Statistics Sweden, Population and population changes in Sweden by sex, 1749-2025.",
+ "retrieved": "2026-12-23",
+ "version": "table BefUtvKon1749, updated 2026-02-24",
+ "what_we_did": "Read the totals for both sexes from the SCB statistical database and computed crude birth and death rates on the mean of two year-end populations.",
+ "caveats": [
+  "Total deaths of 1757-1762, 1788-1790 and 1806-1809 were revised by SCB after publication: 1809 has 96,532 deaths here and 93,532 in the Human Mortality Database, which needs the breakdown by age (data/sweden.json).",
+  "Emigration in the 19th century is understated in the official figures (SCB, after Sundbärg).",
+  "From 2025 SCB adds a small random noise to all counts to protect individuals.",
+  "Finland belonged to Sweden until 1809 but is not included."
+ ],
+ "files": [
+  "data/sweden-vitals.json"
+ ]
+}

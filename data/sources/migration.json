@@ -1,0 +1,26 @@
+{
+ "id": "migration",
+ "title": "International migrant stocks 1990 and 2024 by origin and destination; mirror statistics of migration flows in Europe",
+ "publisher": "United Nations, DESA, Population Division; Eurostat; Natural Earth (positions)",
+ "url": "https://www.un.org/development/desa/pd/content/international-migrant-stock",
+ "licence": "CC BY 3.0 IGO (UN); CC BY 4.0 (Eurostat); public domain (Natural Earth)",
+ "citation": [
+  "United Nations Department of Economic and Social Affairs, Population Division (2024). International Migrant Stock 2024.",
+  "United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition.",
+  "Eurostat: Immigration by age group, sex and country of previous residence (migr_imm5prv); Emigration by age group, sex and country of next usual residence (migr_emi3nxt), last update 2026-11-28."
+ ],
+ "retrieved": "2026-12-23",
+ "version": "International Migrant Stock 2024 (POP/DB/MIG/Stock/Rev.2024); Eurostat update of 2026-11-28",
+ "what_we_did": "data/migration.json: who lives where (UN migrant stocks) and how badly two countries can disagree about the same movers.\n\n1. Stocks.  UN DESA, International Migrant Stock 2024, table by sex, destination and origin.  A migrant is somebody living\n   in a country other than the one of birth (or, where only that is recorded, of citizenship); the UN adds refugees where they\n   are not counted already.  \"pairs\" holds every origin-destination pair of real countries with at least 1,000 people in 2024 or in 1990.\n2. A place for every country on the globe.  Not the middle of the map but the middle of the people: the city (Natural Earth\n   populated places) with the smallest population-weighted distance to all other cities of the country, which keeps the\n   point on land and among people (Canada: near Toronto, not in the tundra).\n3. Mirror statistics.  Eurostat: the same yearly flow as reported by the country people left (migr_emi3nxt, emigration by\n   country of next residence) and by the country they came to (migr_imm5prv, immigration by country of previous residence).",
+ "caveats": [
+  "Stocks, not flows: they count people living abroad in a given year, however long ago they moved.",
+  "Type of data per destination: B foreign-born, C foreign citizens, R refugees added, I imputed by the UN because the country has no data. Counts by citizenship miss naturalised migrants and include children born in the country.",
+  "The origin is unknown for 22,148,244 of 304,021,813 migrants (UN category 'Others').",
+  "Present-day countries are used for 1990 too: whoever lived in another Soviet republic than the one of birth counts as an international migrant (Russia and Ukraine are the 1990 examples), although no border had been crossed at the time.",
+  "The UN treats Puerto Rico, Hong Kong, Macao and other areas as separate origins and destinations. The Channel Islands are left out (WPP lists Guernsey and Jersey separately).",
+  "Eurostat flows: before 2008 national definitions differ; from 2008 a move counts if it is for at least 12 months. Many figures are estimates; some countries (Romania, Poland) use the partner's figures themselves, so perfect agreement is not proof of good data."
+ ],
+ "files": [
+  "data/migration.json"
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "id": "land",
+ "title": "Country outlines for the globe",
+ "publisher": "Natural Earth (N. V. Kelso, T. Patterson and contributors); TopoJSON packaging: world-atlas (M. Bostock)",
+ "url": "https://www.naturalearthdata.com",
+ "licence": "Public domain (Natural Earth); ISC (world-atlas)",
+ "citation": "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.",
+ "retrieved": "2026-12-23",
+ "version": "Natural Earth 4.1.0, 1:50m, in world-atlas 2.0.2 (countries-50m.json)",
+ "what_we_did": "Simplified each border once (0.16 degree tolerance), rounded to 0.1 degree, dropped islets without a capital or a town of 50,000 people. Crimea is drawn with Ukraine, Somaliland with Somalia, the north of Cyprus with Cyprus, and Western Sahara in full, as in the UN statistics shown on the globe.",
+ "caveats": [
+  "Outlines are for orientation only and do not express an opinion on borders.",
+  "Gibraltar, Tokelau and Tuvalu have no outline: draw a dot at the centre given in data/migration.json.",
+  "Norway includes Svalbard. The outlines of small countries are coarse (0.1 degree is about 11 km)."
+ ],
+ "files": [
+  "data/land.json"
+ ]
+}

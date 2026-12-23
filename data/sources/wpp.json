@@ -1,0 +1,38 @@
+{
+ "id": "wpp",
+ "title": "World Population Prospects 2024: population by single year of age and sex, death rates, fertility rates and indicators for 237 countries and areas, 1950-2100",
+ "publisher": "United Nations, Department of Economic and Social Affairs, Population Division",
+ "url": "https://population.un.org/wpp/",
+ "licence": "CC BY 3.0 IGO",
+ "citation": [
+  "United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition.",
+  "United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024: Methodology of the United Nations population estimates and projections. UN DESA/POP/2024/DC/NO. 10, July 2024.",
+  "United Nations, Department of Economic and Social Affairs, Population Division (2026). World Population Prospects 2024: Interim Update. Release note, 19 January 2026.",
+  "United Nations Population Division (2024). wpp2024: World Population Prospects 2024. R package version 1.1-3 (maintained by H. Sevcikova), https://github.com/PPgp/wpp2024."
+ ],
+ "retrieved": "2026-12-23",
+ "version": "WPP 2024, medium variant, CSV files of December 2024, with the interim update for Togo of 19 January 2026; metadata of April 2025; R package wpp2024 1.1-3",
+ "what_we_did": "Took the population by single year of age and sex on 1 January 1950 to 2101, the death rates by single year of age, the fertility rates by single year of age and the published indicators for all 237 countries and areas, the world, 8 regions and 5 groups of countries, checked them against the published totals and packed them into one small file per place. Population and indicators are the published figures (life expectancy to 3 decimals), death rates are rounded to 0.025 %, fertility rates to 0.00001 births per woman. Mid-year populations are the mean of two 1 January figures, as in the original. Median ages and the shares under 15 and from 65 are computed from the single years of age.",
+ "caveats": [
+  "Figures up to 2023 are estimates; from 2024 on they are the medium scenario of the projection, which follows the mean of several thousand simulated paths of fertility and mortality and the median path of net migration. The next edition is announced for 11 July 2027.",
+  "Where registers and censuses are missing, estimates rest on surveys and models. The death rates of many low-income countries come from model life tables.",
+  "Births and deaths belong to calendar years, population figures to 1 January or 1 July. The last age is 100 and over.",
+  "Net migration of a single year is what remains when the UN balances its population figures, not a count. For Germany in 1998 the UN has a loss of 754,000 people where the official balance is a gain of 47,000. Only sums over several years are meaningful.",
+  "The UN's totals can differ from national statistics: Germany had 84.4 million people on 1 January 2023 according to the UN, 83.1 million according to its census of 2022.",
+  "Togo follows the UN's interim update of January 2026, which lowered its population by about a tenth. The UN left the world and the regions as they were, so they still contain the old figures.",
+  "Sudden falls of life expectancy are deaths in wars, famines, disasters and epidemics. Where registers are incomplete, the UN adds them to its models. The numbers, with the UN's own classes, are listed in data/countries.json; some sources give only an order of magnitude.",
+  "In the Central African Republic life expectancy plunges in 2009, 2019 and 2022, because only for these years the UN follows nationwide household surveys of deaths.",
+  "The CSV files give fertility by single age only for 15 to 49. The rates at 10 to 14 and 50 to 54 come from the UN Population Division's R package; for the European Union they are the average of its members, for Vatican City (about 500 people, no meaningful birth rate) the shape of Italy was used.",
+  "France is metropolitan France; China is without Hong Kong, Macao and Taiwan; Serbia is without Kosovo; Ukraine includes Crimea. Names are shortened for display and express no opinion on the status of any territory; the UN's own names are kept in data/countries.json.",
+  "The median ages printed in the UN's own indicator table are one year lower than those of its population by age, for every place and year, which contradicts official statistics (Sweden, 1 January 2020: 40.5 years according to Eurostat and to the UN's ages; the UN table has 39.6 for the middle of that year). We use the ages.",
+  "The published death rates of Australia and Iceland for 2022 and 2023 are broken: next to none at ages 10 to 45, up to twice the usual rates at 50 to 64. They were replaced by the age pattern of 2024, scaled so that the published life expectancy of each year is met.",
+  "South Korea: from about 2007 the UN's death rates at ages 15 to 39 fall below those of the Human Mortality Database, in 2019 to less than half of them; only 2020 to 2022 agree. Left as published and marked in data/countries.json.",
+  "Hong Kong 1961-1970 and Macao 1964-1979 contain jumps that the 2022 edition did not have and that look like errors; they are left as published and marked in data/countries.json.",
+  "The CSV files give net migration only as a total. Where a chapter shows it by age, it was recovered from the UN's population figures, births and death rates. The UN places all migrants of a year on 31 December and bases many of their ages on model curves."
+ ],
+ "files": [
+  "data/countries.json",
+  "data/indicators.json",
+  "data/c/*.json"
+ ]
+}

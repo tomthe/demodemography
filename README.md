@@ -39,7 +39,7 @@ After a change in `src/` or `css/ch/`:
 
 ```sh
 node tools/build.mjs                                   # writes index.html and css/chapters.css
-node --test tests/                                     # data and methods
+node --test                                            # data and methods
 node tools/check.mjs --size desktop,phone              # every step and every control in a real browser (needs Playwright)
 node tools/shot.mjs pyramid --size desktop,phone       # pictures of one chapter
 ```

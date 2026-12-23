@@ -1,0 +1,22 @@
+{
+ "id": "lives",
+ "title": "Simulated Swedish lives, 1751-2100",
+ "publisher": "Our own simulation from Human Mortality Database and UN World Population Prospects 2024 rates",
+ "url": "https://www.mortality.org",
+ "licence": "CC BY 4.0 (HMD); CC BY 3.0 IGO (UN WPP 2024)",
+ "citation": [
+  "HMD. Human Mortality Database. Max Planck Institute for Demographic Research (Germany), University of California, Berkeley (USA), and French Institute for Demographic Studies (France). Available at www.mortality.org.",
+  "United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition."
+ ],
+ "retrieved": "2026-12-23",
+ "version": "computed from data/sweden.json; births from HMD release 2025-09-25; population on 1 January 1751 from the HMD copy of 30 August 2011 in the R package MortalitySmooth 2.3.4 (C. G. Camarda)",
+ "what_we_did": "data/lives.json: 8,192 simulated Swedish lives for the opening picture (years 1751-2100).\n\nEvery line stands for the same number of real people (\"per\" in the file): everybody alive in Sweden on\n1 January 1751 plus everybody born there from 1751 to 2100.\n\n* When and which sex: drawn in proportion to the HMD births by sex (1749/1751-2024) and the UN medium\n  projection (2025-2100); people already alive in 1751 in proportion to the population by age and sex on\n  1 January 1751 (HMD).  Births are spread evenly within a year.\n* How long: each life walks up its own diagonal of data/sweden.json and meets, year by year, the death rate\n  of its sex, its age and that calendar year (constant within one year of age and one calendar year).  In the\n  first year of life deaths are concentrated soon after birth, with the mean age at death a(0) of\n  Andreev & Kingkade (2015) that the HMD uses.\n* Migration is ignored: these are lives born in Sweden and lived under Swedish death rates.\n* Points come from a scrambled Sobol sequence (seed 1751), so ANY prefix of the list is an unbiased and evenly\n  spread sample of all lives: take the first 400 or all 8,192.",
+ "caveats": [
+  "Not real individuals.",
+  "Death rates after 2024 are the UN medium projection.",
+  "Migration is ignored."
+ ],
+ "files": [
+  "data/lives.json"
+ ]
+}
