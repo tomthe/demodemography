@@ -129,7 +129,7 @@ export default async function (ctx) {
       if (sat > 0.005) { const mark = v.need > 0.01 && st.N ? uy(st.N.r) : 0, top = uy(sat), hop = mark && mark < top + 4 && mark > top - (ph || co ? 52 : 74), y = hop ? mark - 2 : top, big = ph ? 28 : co ? lerp(32, 24, v.bar) : lerp(46, 34, v.bar); text(g, fmt.num(sat, 2), T.x, y - (ph || co ? 22 : 30), { size: big, weight: 800, face: 'display', color: theme.ink, alpha: v.tow, halo: theme.ground }); text(g, ph ? 'children' : v.bar > 0.5 ? 'in 2023' : 'children per woman', T.x, y - (ph || co ? 7 : 10), { size: ph ? 13 : 15, weight: 600, color: theme.ink2, alpha: v.tow, halo: theme.ground }); }
     }
     if (v.bar > 0.01) bar(g);
-    if (v.need > 0.01 && st.N) { const y = uy(st.N.r), xe = T.x + T.w + (ph ? 10 : 18); line(g, T.x - 8, y, xe, y, theme.ground, 6); line(g, T.x - 8, y, xe, y, theme.ink, 2.5); const under = y > uy(st.tfr) - (co ? 54 : 78); if (!ph) block(g, [fmt.num(st.N.r, 2), 'would replace', 'a generation'], xe + 8, under ? y + 9 : y - 36, { size: 15, weight: 600, color: theme.ink, alpha: v.need, halo: theme.ground }); }
+    if (v.need > 0.01 && st.N) { const y = uy(st.N.r), xe = T.x + T.w + (ph ? 10 : 18); line(g, T.x - 8, y, xe, y, theme.ground, 6); line(g, T.x - 8, y, xe, y, theme.ink, 2.5); const under = y > uy(st.tfr) - (co ? 54 : 78); if (!ph) block(g, [fmt.num(st.N.r, 2), co ? 'to replace' : 'would replace', 'a generation'], xe + 8, under ? y + 9 : y - 36, { size: 15, weight: 600, color: theme.ink, alpha: v.need, halo: theme.ground }); }
   }
   /** the parts of replacement level at this moment: two parents, more boys than girls, girls lost too early */
   const clock2 = c => (st.acts ? Math.max(0, c * (ACT2 + MS.crowd / 1.3) - ACT2) * 1.3 : c * MS.crowd); // the clock of the children it takes
@@ -161,7 +161,7 @@ export default async function (ctx) {
     }
     const n1 = P.first < P.all && !(more && q2 > 1200), girls = n1 ? P.g1 : P.girls, boys = n1 ? P.first - P.g1 : P.boys, said = st.acts && more ? 1 : part(q, 3200, 400), died = part(q2, 4300, 400), sz = ph ? 14 : 16, ly = G.ktop - (ph ? 1 : 4);
     cap(g, P.name, q < 1900 ? '100 women' : q < 6300 ? '100 women leave 100 places' : st.acts && q2 < 6300 ? `${P.g1} places filled, ${100 - P.g1} empty` : `100 places, filled by 100 daughters`);
-    const n = text(g, `${girls} girls`, b.x, ly, { size: sz, weight: 700, color: theme.ink, alpha: said, halo: theme.ground }); text(g, `${P.dead} die${P.dead === 1 ? 's' : ''} by ${ctx.compact ? '' : 'about '}${P.by}`, b.x + n + 9, ly, { size: sz, weight: 600, color: theme.accent, alpha: died, halo: theme.ground }); text(g, `${boys} boys`, G.bx, ly, { size: sz, weight: 700, color: theme.ink, alpha: said, halo: theme.ground });
+    const n = text(g, `${girls} girls`, b.x, ly, { size: sz, weight: 700, color: theme.ink, alpha: said, halo: theme.ground }); text(g, `${P.dead} die${P.dead === 1 ? 's' : ''} by ${ctx.compact || G.bx - b.x < 240 ? '' : 'about '}${P.by}`, b.x + n + 9, ly, { size: sz, weight: 600, color: theme.accent, alpha: died, halo: theme.ground }); text(g, `${boys} boys`, G.bx, ly, { size: sz, weight: 700, color: theme.ink, alpha: said, halo: theme.ground });
     if (ph) { const e = parts(), c = Math.max(e.two + e.more + e.lost, st.acts ? P.tfr : 0); text(g, fmt.num(c, 2), b.r, b.y + 8, { size: 26, weight: 800, face: 'display', color: theme.ink, align: 'right' }); text(g, `2 + ${fmt.num(P.more, 2)} + ${fmt.num(P.lost, 2)}`, b.r, b.y + 26, { size: 13.5, weight: 600, color: theme.ink2, align: 'right', alpha: died }); }
     g.restore();
   }
@@ -169,7 +169,7 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- step 4: girls who were not born
   function pairs(g) {
-    if (v.two <= 0.01) return; const G = crowdGeo(), ph = ctx.phone, co = ctx.compact, q = v.pairs * MS.pairs, P = PLACES.CHN, n = Math.round(100 * P.s), miss = Math.round((100 * P.s) / 1.06 - 100), cols = ph ? 20 : 24, p = G.w / cols, kid = Math.min(p * 1.25, ph ? 19 : 28), H = kid / stature(KID), lap = 2 * kid + (ph ? 13 : co ? 13 : 24), y0 = G.top + (ph ? 10 : 14);
+    if (v.two <= 0.01) return; const G = crowdGeo(), ph = ctx.phone, co = ctx.compact, q = v.pairs * MS.pairs, P = PLACES.CHN, n = Math.round(100 * P.s), miss = Math.round((100 * P.s) / 1.06 - 100), cols = ph ? 20 : 24, p = G.w / cols, y0 = G.top + (ph ? 10 : 14), kid = Math.min(p * 1.25, ph ? Math.min(19, (b.b - y0 - 30) / 12 - 6) : 28), H = kid / stature(KID), lap = 2 * kid + (ph ? 13 : co ? 13 : 24);
     const at = (i, row) => [b.x + ((i % cols) + 0.5) * p, y0 + Math.floor(i / cols) * lap + (row + 1) * (kid + 3)], c = theme.age(1); g.save(); g.globalAlpha = v.two;
     const many = smooth(part(q, 2000, 500));
     for (let i = 0; i < n; i++) { const late = i >= 106, u = late ? ease.out(part(q, 2300 + (i - 106) * 70, 600)) : ease.inOut(part(q, 100 + (i % cols) * 18, 1100)); if (u <= 0) continue; const [x, y] = at(i, 0), [sx, sy] = late ? [x, y - 40] : G.boy(i); person(g, lerp(sx, x, u), lerp(sy, y, u), lerp(G.kid, H, u), KID, c, { alpha: late ? u : 1 }); }
@@ -178,7 +178,7 @@ export default async function (ctx) {
     const [xa, yb] = at(100, 1), [xb] = at(99 + miss, 1), [xl] = at(105, 1), sz = ph ? 14.5 : 17, first = smooth(part(q, 1200, 400)) * (1 - many), by = yb + 9, brace = (x1, k) => { g.save(); g.globalAlpha *= k; g.beginPath(); g.moveTo(xa - p / 2 + 1, by); g.lineTo(xa - p / 2 + 1, by + 6); g.lineTo(x1 + p / 2 - 1, by + 6); g.lineTo(x1 + p / 2 - 1, by); g.strokeStyle = theme.ink; g.lineWidth = 1.8; g.stroke(); g.restore(); };
     brace(xl, first); text(g, '6 more boys than girls', xa - p / 2, by + 26, { size: sz, weight: 700, color: theme.ink, alpha: first }); brace(xb, gap); text(g, `${miss} girls are missing`, xa - p / 2, by + 26, { size: sz, weight: 700, color: theme.ink, alpha: gap });
     cap(g, 'As usual', '106 boys above, 100 girls below', 1 - many); cap(g, 'China, 2004', `${n} boys above, 100 girls below`, many);
-    const late = smooth(part(q, 4300, 700)), yy = b.b - (co ? 52 : 70); if (!ph && yy > by + 60) { text(g, '45 million', b.x, yy, { size: co ? 34 : 54, weight: 800, face: 'display', color: theme.ink, alpha: late }); block(g, co ? ['girls missing among the births of 1970 to 2017,', 'by an estimate'] : ['girls missing among the births of 1970 to 2017, by an estimate,', 'most of them in China and India'], b.x, yy + (co ? 21 : 28), { size: co ? 14 : 16, color: theme.ink2, alpha: late }); }
+    const late = smooth(part(q, 4300, 700)), yy = b.b - (co ? 52 : 70); if (!ph && yy > by + 60) { text(g, '45 million', b.x, yy, { size: co ? 34 : 54, weight: 800, face: 'display', color: theme.ink, alpha: late }); block(g, co ? ['girls missing among the births of 1970 to 2017,', 'by an estimate'] : G.w < 440 ? ['girls missing among the births of 1970', 'to 2017, by an estimate, most of them', 'in China and India'] : ['girls missing among the births of 1970 to 2017, by an estimate,', 'most of them in China and India'], b.x, yy + (co ? 21 : 28), { size: co ? 14 : 16, color: theme.ink2, alpha: late }); }
     if (ph) text(g, fmt.num(sum([2, parts().more, parts().lost]), 2), b.r, b.y + 8, { size: 26, weight: 800, face: 'display', color: theme.ink, align: 'right', alpha: many });
     g.restore();
   }
@@ -208,7 +208,7 @@ export default async function (ctx) {
     if (v.rows <= 0.01) return; const ph = ctx.phone, co = ctx.compact, q = v.gen * MS.gen, L = FOUR.filter(f => !ph || f.id !== 'BGD'), D = 13, nw = ph ? 27 : co ? 32 : 44, lab = ph ? 0 : co ? 0 : 118, gap = ph ? 12 : 24, wide = sum(L.map(f => Math.ceil(Math.max(...f.n) / D)));
     const p = (b.w - lab - L.length * nw - (L.length - 1) * gap) / wide, top = b.y + (ph ? 40 : co ? 48 : 70), lap = (b.b - top - D * p) / 3; let x = b.x + lab; g.save(); g.globalAlpha = v.rows;
     if (lab) [['newborn', 'girls'], ['daughters'], ['grand-', 'daughters'], ['great-grand-', 'daughters']].forEach((t, k) => block(g, t, b.x, top + k * lap + (D * p) / 2 + 5 - (t.length - 1) * 9, { size: 16, weight: 600, color: theme.ink2, alpha: k ? part(q, 700 + (k - 1) * 2100, 500) : 1 }));
-    if (!ph) text(g, 'Newborn girls to newborn girls at the rates of 2023, UN estimates', b.x, b.y - (co ? 4 : 10), { size: co ? 14 : 16, color: theme.ink2 });
+    if (!ph) text(g, 'Newborn girls to newborn girls at the rates of 2023, UN estimates', b.x, b.y + (co ? -4 : 8), { size: co ? 14 : 16, color: theme.ink2 });
     if (lab) for (let k = 1; k < 4; k++) text(g, 'and sons', b.x, top + k * lap + 1.5 * D * p + 5, { size: 16, weight: 600, color: theme.ink3, alpha: part(q, 1100 + (k - 1) * 2150, 300) * (1 - part(q, 1900 + (k - 1) * 2150, 600)) });
     for (const f of L) {
       const full = Math.ceil(Math.max(...f.n) / D) * p, cx = x + nw + full / 2, W = f.n.map(n => (Math.round(n) / D) * p), left = f.n.map((n, k) => cx - (Math.ceil(Math.round(n) / D) * p) / 2), y = k => top + k * lap; x += nw + full + gap;

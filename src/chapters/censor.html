@@ -10,7 +10,7 @@
         <h3>The study ends first</h3>
         <p>These are people aged 60 and over in the Sundsvall district of northern Sweden, followed through the parish registers for twenty years. A dot is a death.</p>
         <p>On 1 January 1880 the study ends. Of 4,603 people, 57% have no ending in the books. Statisticians call such stories <dfn>censored</dfn> and mark them with a plus sign: <output data-out="plus">72+ was alive at 72 when last seen</output>.</p>
-        <p>The lines are simulated after the registers, one for every <output data-out="per">20</output> people.</p>
+        <p>The lines are simulated from the registers, one for every <output data-out="per">20</output> people.</p>
       </div></div>
       <div class="step"><div>
         <h3>Two tempting mistakes</h3>
@@ -32,7 +32,7 @@
       <div class="step"><div>
         <h3>Half pass 76</h3>
         <p>Now all 4,603, each for the ages at which they were followed. Half of those who reach 60 pass 76.</p>
-        <p>The staircase says so after two years and 128 deaths. Eighteen more years narrow the pale band, the margin of chance. The average of the dead is nine years short.</p>
+        <p>The staircase says so after two years and 128 deaths. Eighteen more years narrow the pale band, the margin of chance. The average of the dead lies nine years lower.</p>
         <div class="controls watch"></div>
       </div></div>
       <div class="step"><div>
@@ -57,6 +57,7 @@
         <p>At age <i>t<sub>i</sub></i> there are <i>n<sub>i</sub></i> people under observation, and <i>d<sub>i</sub></i> of them die. The Kaplan–Meier estimate of the share who live past age <i>t</i> is</p>
         <math display="block"><mrow><mi>S</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∏</mo><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>≤</mo><mi>t</mi></mrow></munder><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>d</mi><mi>i</mi></msub><msub><mi>n</mi><mi>i</mi></msub></mfrac><mo>)</mo></mrow></mrow></math>
         <p>The twelve lives of the picture give 11/12 × 9/10 × 6/7 × 4/5 × 2/3 = 0.377. Handing on the weight leads to the same steps, as Bradley Efron showed in 1967: a person among <i>n<sub>i</sub></i> carries the weight <i>S</i>/<i>n<sub>i</sub></i>, and the curve falls by that much at the death.</p>
+        <p>The 76 is a median: the age at which the curve passes one half. The average age at death under the same curve is 75.8, so the nine missing years do not come from comparing a median with a mean.</p>
         <p>The pale band is 1.96 standard errors wide on either side, by Greenwood’s formula:</p>
         <math display="block"><mrow><mi>Var</mi><mspace width="0.25em"/><mi>S</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msup><mi>S</mi><mn>2</mn></msup><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><munder><mo>∑</mo><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>≤</mo><mi>t</mi></mrow></munder><mfrac><msub><mi>d</mi><mi>i</mi></msub><mrow><msub><mi>n</mi><mi>i</mi></msub><mo>(</mo><msub><mi>n</mi><mi>i</mi></msub><mo>−</mo><msub><mi>d</mi><mi>i</mi></msub><mo>)</mo></mrow></mfrac></mrow></math>
         <p>The <dfn>hazard</dfn> <i>h</i>(<i>t</i>) is the death rate at age <i>t</i> among those who are alive and followed just then. Cox’s model leaves the hazard <i>h</i><sub>0</sub> of a reference group open and multiplies it:</p>

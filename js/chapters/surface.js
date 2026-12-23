@@ -33,7 +33,7 @@ function relief(c, id, what, sex, S) {
   const first = c.years ? c.years[0] : 1950, n = (c.hmdTo || data.EST) - first + 1, t0 = first - X0, D = new Float64Array(n * AGES), E = new Float64Array(n * AGES), N = [];
   for (let i = 0; i < n; i++) { const m = c.mx(first + i, sex), p = c.pop(first + i, sex); N[i] = p.reduce((a, b) => a + b, 0); for (let a = 0; a < AGES; a++) { E[i * AGES + a] = p[a]; D[i * AGES + a] = m[a] * p[a]; } }
   let y, lines, ticks;                                     // lines [k, k0]: a contour runs wherever k * height + k0 is a whole number; ticks: their names
-  if (what === 'mx') { y = c.hmdTo ? pool(D, E, n) : Float32Array.from(D, (d, k) => hOf(d / E[k])); lines = [DECADES, Math.log10(LO)]; ticks = [1e-4, 1e-3, 1e-2, 1e-1].map(m => [hOf(m), '1 in ' + fmt.int(1 / m)]); }
+  if (what === 'mx') { y = c.hmdTo ? pool(D, E, n) : Float32Array.from(D, (d, k) => hOf(E[k] ? d / E[k] : c.mx(first + ((k / AGES) | 0), sex)[k % AGES])); lines = [DECADES, Math.log10(LO)]; ticks = [1e-4, 1e-3, 1e-2, 1e-1].map(m => [hOf(m), '1 in ' + fmt.int(1 / m)]); }
   else { const s = Float32Array.from(E, (p, k) => p / N[(k / AGES) | 0]), max = s.reduce((a, b) => Math.max(a, b), 0), top = 0.72 / max, d = max > 0.035 ? 0.01 : 0.005; y = s.map(v => v * top); lines = [1 / d / top, 0]; ticks = Array.from({ length: Math.floor(max / d) }, (_, i) => [(i + 1) * d * top, fmt.pct((i + 1) * d, d < 0.01 ? 1 : 0)]); }
   // the light: every point looks along a few rays; the table gets a margin of nothing so that no ray has to ask where the land ends
   const P = 64, w = AGES + 2 * P, H = new Float32Array((n + 2 * P) * w).fill(-9), hz = new Float32Array(n * AGES).fill(-1), open = new Float32Array(n * AGES), ray = new Float32Array(n * AGES), px = new Float32Array(n * AGES * 4);
@@ -284,8 +284,9 @@ export default async function (ctx) {
     const year = (t, str, o) => { const [dx] = aside(t, 0), p = see(t + dx, 0, 0), q = see(t + dx, 0, 5); if (inside(q)) { line(g, ...p, ...q, theme.ink3, 1.5); text(g, str, q[0], q[1] + z(), quiet({ align: 'center', halo: DARK, haloWidth: 4, ...o })); } return q; };
     const age = (a, str, o) => { const [dx, dz] = aside(side, a), p = see(side + dx, 0, dz - a * s), q = see(side + dx + 5 * out, 0, dz - a * s); if (inside(q)) { line(g, ...p, ...q, theme.ink3, 1.5); text(g, str, q[0] + 5 * out, q[1] + z() * 0.5, quiet({ align: right ? 'left' : 'right', halo: DARK, haloWidth: 4, ...o })); } return q; };
     const bold = { color: INK, weight: 700, size: z() + 2 }, T = k && place(k) + 0.5, c = k && v[k.at], mark = !k ? null : k.kind === 'age' ? age(T, `age ${Math.round(c)}`, bold) : T >= west ? year(T, Math.round(c), bold) : null, near = q => mark && Math.hypot(q[0] - mark[0], q[1] - mark[1]) < 3 * z();
-    for (let y = 1750; y <= 2020; y += (long ? 50 : 10) * (ctx.step === LAST && (ctx.compact || !long) ? 2 : 1)) { const t = y - X0; if (t > west - 3 && t < east && !near(see(t + aside(t, 0)[0], 0, 5))) year(t, y); }
-    for (let a = 0; a <= 100; a += 20) if (!(a === 0 && !right) && !near(see(side + 5 * out, 0, -a * s))) age(a, a === 60 ? 'age 60' : a);
+    let q0; const free = q => (q0 && Math.abs(q[0] - q0[0]) < 32 && Math.abs(q[1] - q0[1]) < z() - 4 ? false : (q0 = q));    // on a small land some names would cover each other
+    for (let y = 1750; y <= 2020; y += (long ? 50 : 10) * (ctx.step === LAST && (ctx.compact || !long) ? 2 : 1)) { const t = y - X0; if (t > west - 3 && t < east && !near(see(t + aside(t, 0)[0], 0, 5)) && free(see(t + aside(t, 0)[0], 0, 5))) year(t, y); } q0 = null;
+    for (let a = 0; a <= 100; a += 20) if (!(a === 0 && !right) && !near(see(side + 5 * out, 0, -a * s)) && free(see(side + 5 * out, 0, -a * s))) age(a, a === 60 ? 'age 60' : a);
   }
   /** what the lines on the walls mean, written up the corner that stands farthest out */
   function levelLabels(g) { if (noGL) return; const right = v.yaw >= 0, t = right ? west : east; for (const [u, s] of goal.ticks) if (u < ground(clamp(t, west + 0.01, east - 0.01), 0.5)) { const [x, y] = see(t, u * TALL, 0); text(g, s, x + (right ? -9 : 9), y + 5, quiet({ size: Math.max(13, z() - 1), align: right ? 'right' : 'left', halo: DARK, haloWidth: 4 })); } }
@@ -298,7 +299,7 @@ export default async function (ctx) {
     const T = place(k) + 0.5, m = slab(k), q = +(k.kind === 'born'), ends = k.kind === 'age' ? [[west, T], [east, T]] : [0, AGES].map(a => { const t = clamp(T + q * a, west, east); return [t, q ? clamp(t - T, 0, AGES) : a]; });
     for (const [t, a] of ends) line(g, ...see(t, 0, -a * S(), m), ...see(t, ground(t, a) * TALL, -a * S()), theme.ink3, 1.2, [2, 4]);
   }
-  function boardLabels(g, k, { ghost, usually, big, small, at = 22, mark, meet, spike }) {
+  function boardLabels(g, k, { ghost, usually, big, small, brief = [], at = 22, mark, meet, spike }) {
     threads(g, k); footLabels(g, k);
     const r = board(), byAge = k.kind !== 'age', long = east - west > 120, y = u => r.y1 - u * (r.y1 - r.y0), x = byAge ? a => lerp(r.x0, r.x1, a / AGES) : t => lerp(r.x0, r.x1, (t - west) / (east - west)), print = { size: z() + 1, weight: 600, color: DARK };
     for (const [u, s] of goal.ticks) { line(g, r.x0 - 5, y(u), r.x0, y(u), theme.ink3, 1.5); text(g, s, r.x0 - 9, y(u) + 5, quiet({ size: Math.max(13, z() - 1), align: 'right' })); }
@@ -310,7 +311,7 @@ export default async function (ctx) {
     if (spike && !ctx.phone) text(g, spike[1], x(spike[0]) - 8, y(along(k, spike[0] + 0.5)) + 16, quiet({ color: INK, weight: 600, align: 'right' }));
     if (mark) { const [a, s, long] = mark, y0 = y(ghost[a]), y1 = y(along(k, a + 0.5)); line(g, x(a + 0.5), y0 - 3, x(a + 0.5), y1 + 2, DARK, 2); text(g, ctx.phone ? s : long, x(a + 0.5) - 1, y1 - 7, { ...print, weight: 700, color: INK }); }
     if (!low() && ctx.step !== LAST) title(g, x(at), r.y0, big, small);
-    else { const x0 = ctx.phone ? b.x : r.x0, y0 = b.y + (ctx.phone ? 14 : 22), w = text(g, big, x0, y0, { size: ctx.phone ? 24 : low() ? 32 : 40, weight: 800, face: 'display', color: INK }) + (ctx.phone ? 9 : 16); text(g, small, x0 + w, y0, quiet({ size: z() + (ctx.phone ? 0 : 2), max: b.r + 20 - x0 - w })); }
+    else { const x0 = ctx.phone ? b.x : r.x0, y0 = b.y + (ctx.phone ? 14 : 22), w = text(g, big, x0, y0, { size: ctx.phone ? 24 : low() ? 32 : 40, weight: 800, face: 'display', color: INK }) + (ctx.phone ? 9 : 16); const o = quiet({ size: z() + (ctx.phone ? 0 : 2) }), room = b.r + (ctx.phone ? 14 : 4) - x0 - w; g.save(); g.font = `500 ${o.size}px "Familjen Grotesk"`; const s = [small, ...brief], t = s.find(s => g.measureText(s).width <= room) || s.at(-1); g.restore(); text(g, t, x0 + w, y0, { ...o, max: room }); }
     return { x, y, r };
   }
 
@@ -334,18 +335,18 @@ export default async function (ctx) {
     6: g => corner(g, 'France', [shows(ctx.phone ? 'people, share of all' : 'people of each age, as a share of the population'), ...colour()]) };
   const drawn = [
     mapLabels,
-    g => { const p = ctx.phone; footLabels(g); levelLabels(g); mine(g); sign(g, 36, 0.5, 'newborns', p ? 24 : 40, p ? -24 : -44); sign(g, 264, 9, ['the valley,', 'around age 10'], p ? -96 : -190, p ? 0 : 12, { align: 'right' }); if (!p) sign(g, 118, 88, 'the slope up to old age', 60, -58); },
-    g => { const p = ctx.phone; footLabels(g); mine(g); g.globalAlpha *= clamp((v.sea / hOf(0.01) - 0.9) * 10); sign(g, 4.5, 29, ['ashore at 29', 'in the 1750s'], p ? 10 : 30, ctx.compact ? -22 : -46, { align: 'left' }); sign(g, 271, 67, ['ashore at 67', 'in the 2020s'], p ? -26 : -46, p ? -46 : -86, { align: 'right' }); },
+    g => { const p = ctx.phone; footLabels(g); levelLabels(g); mine(g); sign(g, 36, 0.5, 'newborns', p ? 24 : 40, p ? -24 : -44); sign(g, 264, 9, ['the valley,', 'around age 10'], p ? Math.max(-96, 96 - pt(264, 9)[0]) : -190, p ? 0 : 12, { align: 'right' }); if (!p) sign(g, 118, 88, 'the slope up to old age', 60, -58); },
+    g => { const p = ctx.phone; footLabels(g); mine(g); g.globalAlpha *= clamp((v.sea / hOf(0.01) - 0.9) * 10); sign(g, 4.5, 29, ['ashore at 29', 'in the 1750s'], p ? 10 : 30, ctx.compact || ctx.H < 700 ? -22 : -46, { align: 'left' }); sign(g, 271, 67, ['ashore at 67', 'in the 2020s'], p ? -26 : -46, p ? -46 : -86, { align: 'right' }); },
     g => boardLabels(g, main(), { ghost: G[1773], usually: [34, 'the years around it', 22], big: '1773', small: 'Sweden: risk of dying by age', mark: [9, 'almost 4 times', 'almost 4 times at 5 to 14'] }),
     g => boardLabels(g, main(), { ghost: G[1918], usually: [30, 'the years around it', 22], big: '1918', small: 'Sweden: risk of dying by age', mark: [27, '3.4 times', '3.4 times at 25 to 29'], meet: ctx.phone ? 'the same' : 'from 75 on, the same' }),
-    g => boardLabels(g, main(), { ghost: women, usually: women && [30, 'women born in 1894', 22], big: 'Born 1894', small: 'men in France: risk of dying by age', at: 27, spike: [20, '1914 to 1918'] }),
+    g => boardLabels(g, main(), { ghost: women, usually: women && [30, 'women born in 1894', 22], big: 'Born 1894', small: ctx.W < 380 ? 'men in France, by age' : 'men in France: risk of dying by age', at: 27, spike: [20, '1914 to 1918'] }),
     g => { const p = ctx.phone; footLabels(g); levelLabels(g); for (const [y, s] of [[1937, '21 in 1937'], [1977, '61 in 1977'], [2006, '90 in 2006']]) if (!p || y !== 1977) sign(g, y - X0 + 0.5, y - 1916 + 0.5, s, p ? 30 : 60, p ? -14 : -22); },
     g => {
       if (!held) return; const c = Math.round(v.target(held.at)), t = goal, p = ctx.phone, un = !places[t.id].hmdTo;
-      const { x, y, r } = boardLabels(g, held, { big: held.kind === 'age' ? `Age ${c}` : held.kind === 'year' ? c : `Born ${c}`, small: `${WHO[t.sex]}${t.name}: ${meaning(t)}, by ${held.kind === 'age' ? 'year' : 'age'}${un ? ' (UN estimate)' : ''}` });
+      const { x, y, r } = boardLabels(g, held, { big: held.kind === 'age' ? `Age ${c}` : held.kind === 'year' ? c : `Born ${c}`, small: `${WHO[t.sex]}${t.name}: ${meaning(t)}, by ${held.kind === 'age' ? 'year' : 'age'}${un ? ' (UN estimate)' : ''}`, brief: [`${WHO[t.sex]}${t.name}, by ${held.kind === 'age' ? 'year' : 'age'}${un ? ' (UN)' : ''}`, WHO[t.sex] + t.name] });
       if (!task()) { if (!noGL) mine(g); return; } if (B || next) return; solved ||= v[held.at] >= 74.5;
       // the wall of 1918 in the slice says how high it is, and the line under the title gives the answer once the wall is gone
-      const x0 = x(1918 - X0 + 0.5), y0 = y(along(held, 1918 - X0 + 0.5)); line(g, x0, y0 - 4, x0, y0 - 16, INK, 1.5); text(g, `1918: ${times(extra(t.sex, c - 2, c + 2))}`, x0 + (p ? 6 : 0), y0 - 21, { size: z() + 1, weight: 700, color: INK, halo: DARK, align: p ? 'center' : 'left' });
+      const x0 = x(1918 - X0 + 0.5), y0 = y(along(held, 1918 - X0 + 0.5)), under = b.y + (p ? 33 : 48) + (solved ? 2 * 1.25 * (z() + 1) : 0); if (y0 - 21 - z() > under) { line(g, x0, y0 - 4, x0, y0 - 16, INK, 1.5); text(g, `1918: ${times(extra(t.sex, c - 2, c + 2))}`, x0 + (p ? 6 : 0), y0 - 21, { size: z() + 1, weight: 700, color: INK, halo: DARK, align: p ? 'center' : 'left' }); }
       if (solved) { const s = `At 25 to 34 the influenza trebled the risk, at 65 to 69 it added ${fmt.num(100 * (extra('b', 65, 69) - 1), 0)}%, from 75 on nothing.`; block(g, s, p ? b.x : r.x0, b.y + (p ? 33 : 48), { size: z() + (p ? 0 : 1), leading: 1.25, width: b.r - (p ? b.x : r.x0), weight: 600, color: theme.accent }); }
     },
   ];

@@ -101,7 +101,7 @@ export default async function (ctx) {
     if (k <= 0.01) return; const b = ctx.box, ph = ctx.phone, x = edge + (ph ? 26 : 74), big = ph ? 46 : ctx.compact ? 92 : 124, s = ph ? 13.5 : 18; let y = b.y + b.h * (ph ? 0.3 : 0.36);
     g.save(); g.globalAlpha *= Math.min(1, k); text(g, '57%', x - big * 0.03, y, { size: big, weight: 800, face: 'display', color: theme.ink });
     y += s * 1.9; y += block(g, ph ? ['have no ending', 'in the books'] : ['of 4,603 people have no', 'ending in the books'], x, y, { size: ph ? 14.5 : 22, weight: 600, color: theme.ink }) + s * 1.1;
-    for (const [n, what, died] of [[D.died, 'died', 1], [D.alive, ph ? 'still alive' : 'were alive at the end'], [D.lost, ph ? 'moved' : 'moved away']]) { const cx = x + (ph ? 4 : 6), col = theme.age(70); died ? dot(g, cx, y - s * 0.33, ph ? 3 : 4.6, col) : trail(g, cx - (ph ? 8 : 13), y - s * 0.33, 0, col, 1, ph ? 1.3 : 2); text(g, fmt.int(n), x + (ph ? 14 : 24), y, { size: s, weight: 700, color: theme.ink }); text(g, what, x + (ph ? 53 : 76), y, { size: s, color: theme.ink2 }); y += s * 1.55; }
+    for (const [n, what, died] of [[D.died, 'died', 1], [D.alive, ph ? 'still alive' : 'were alive at the end'], [D.lost, ph ? 'lost' : 'moved away or lost']]) { const cx = x + (ph ? 4 : 6), col = theme.age(70); died ? dot(g, cx, y - s * 0.33, ph ? 3 : 4.6, col) : trail(g, cx - (ph ? 8 : 13), y - s * 0.33, 0, col, 1, ph ? 1.3 : 2); text(g, fmt.int(n), x + (ph ? 14 : 24), y, { size: s, weight: 700, color: theme.ink }); text(g, what, x + (ph ? 53 : 76), y, { size: s, color: theme.ink2 }); y += s * 1.55; }
     g.restore();
   }
 
@@ -115,7 +115,7 @@ export default async function (ctx) {
     text(g, fmt.num(m, 1), x, y, { size: big, weight: 800, face: 'display', color: theme.ink, halo });
     y += ph ? 17 : mid ? 25 : 30; text(g, ph ? 'average age of the dead' : 'average age of those who died', x, y, { size: ph ? 13 : mid ? 16 : 18, weight: 600, color: theme.ink, halo });
     y += ph ? 17 : mid ? 22 : 28; text(g, `${fmt.num(at(D.all, c), 1)}${ctx.compact ? ' if all are counted dead' : ' if the others are counted as dead, too'}`, x, y, { size: ph ? 13 : mid ? 15 : 16, color: theme.ink2, halo });
-    const m0 = mid ? 7.4 : 10.4; if (!ph) text(g, 'nobody has been watched for longer than this', L.x(FROM + m0) - 8, L.y(60 + m0) - 8, { size: 15, color: theme.ink2, align: 'center', rotate: UP, alpha: smooth((c - 1876) / 3) });
+    const m0 = mid || L.y(60) - L.top < 500 ? 7.4 : 10.4; if (!ph) text(g, 'nobody has been watched for longer than this', L.x(FROM + m0) - 8, L.y(60 + m0) - 8, { size: 15, color: theme.ink2, align: 'center', rotate: UP, alpha: smooth((c - 1876) / 3) });
     g.restore();
   }
 
@@ -197,8 +197,8 @@ export default async function (ctx) {
   function said(g, S, now) {
     const ph = ctx.phone, k = 1 - Math.min(1, v.stairs * 3), size = ph ? 13 : 16;
     for (const e of now) { // where there is room the first death and the first departure keep their captions
-      const a = smooth(q(e) * 4) * ((e === E[0] && !ctx.compact) || (e === E[1] && (!ctx.compact || k === 1)) ? 1 : k * (1 - smooth((q(e) - 0.8) / 0.2))), o = { size, weight: 600, color: theme.ink, alpha: a, halo: theme.ground, leading: 1.1 };
-      if (e.died) block(g, ['dies', `at ${Math.floor(e.age)}`], F.x(e.age) + (ph ? 7 : 13), F.y(e.S - e.W * 0.4) - (ph ? 1 : 3), o); else text(g, `last seen at ${Math.floor(e.age)}`, F.x(e.age) + (ph ? 9 : 16), F.y(e.S) - (ph ? 9 : 17), o);
+      const a = smooth(q(e) * 4) * ((e === E[0] && F.x(E[1].age) - F.x(e.age) > 58) || (e === E[1] && (!ctx.compact || k === 1)) ? 1 : k * (1 - smooth((q(e) - 0.8) / 0.2))), o = { size, weight: 600, color: theme.ink, alpha: a, halo: theme.ground, leading: 1.1 };
+      if (e.died) block(g, ['dies', `at ${Math.floor(e.age)}`], F.x(e.age) + (ph ? 7 : 13), F.y(e.S - e.W * 0.4) - (ph ? 1 : 3), o); else text(g, `last seen at ${Math.floor(e.age)}`, F.x(e.age) + (ph ? 9 : 16), F.y(e.S) - (ph ? 6 : 17), o);
     }
     if (k <= 0) return; g.save(); g.globalAlpha *= k;
     let each = 1; for (const f of GIFTS) for (let i = 0; i < f.heirs; i++) each += (12 * f.W * got(f, i)) / f.heirs ** 2;
@@ -211,11 +211,11 @@ export default async function (ctx) {
 
   /** the arithmetic of the staircase: each death multiplies by the share who got past it */
   function sums(g) {
-    if (v.stairs <= 0.01) return; const ph = ctx.phone, size = ph ? 13 : ctx.compact ? 15 : 19, to = 60 + 19.5 * v.stairs, bold = { weight: 800, face: 'display', color: theme.ink }, small = ctx.compact; let tread = 60;
+    if (v.stairs <= 0.01) return; const ph = ctx.phone, size = ph ? 13 : ctx.compact ? 15 : 19, to = 60 + 19.5 * v.stairs, bold = { weight: 800, face: 'display', color: theme.ink }, small = ctx.compact, under = small || F.x(E[2].age) - F.x(E[0].age) < 125; let tread = 60;
     for (const e of E) { const alpha = smooth((to - e.age) / 1.2); if (!e.died || alpha <= 0) continue;
       const x = F.x(e.age) - (ph ? 5 : 12), y = Math.max(F.y(e.S - e.W / 2), F.y(e.S) + size * 1.35), w = size * (e.r > 9 ? 1.25 : 0.75), o = { size, weight: 700, color: theme.ink, align: 'center', alpha };
-      if (!small) { text(g, e.r - 1, x - w / 2, y - size * 0.28, o); text(g, e.r, x - w / 2, y + size * 0.98, o); line(g, x - w, y + 1, x, y + 1, theme.a('ink', alpha), 1.8); text(g, '×', x - w - 6, y + size * 0.38, { ...o, align: 'right' }); }
-      else if (!ph || tread > 60) text(g, `×${e.r - 1}/${e.r}`, F.x(tread) + (ph ? 5 : 11), F.y(e.S) + (ph ? 34 : 42), { size, weight: 600, color: theme.ink, alpha }); // on a small stage the sum stands under the number that it changes
+      if (!under) { text(g, e.r - 1, x - w / 2, y - size * 0.28, o); text(g, e.r, x - w / 2, y + size * 0.98, o); line(g, x - w, y + 1, x, y + 1, theme.a('ink', alpha), 1.8); text(g, '×', x - w - 6, y + size * 0.38, { ...o, align: 'right' }); }
+      else if (!ph || tread > 60) text(g, `×${e.r - 1}/${e.r}`, F.x(tread) + (ph ? 5 : small ? 11 : tread > 60 ? 11 : 3), F.y(e.S) + (ph ? 34 : small ? 42 : tread > 60 ? 49 : 30), { size: small ? size : 15, weight: 600, color: theme.ink, alpha }); // on a small stage the sum stands under the number that it changes
       text(g, fmt.pct(e.S - e.W), F.x(e.age) + (ph ? 5 : 11), F.y(e.S - e.W) + size * (ph ? 1.35 : 1.5), { size: ph ? 14 : small ? 17 : 21, ...bold, alpha }); tread = e.age;
     }
   }
@@ -307,7 +307,7 @@ export default async function (ctx) {
     text(g, 'the truth: half pass 76', F.x(77.6), F.y(0.5) + 1, { size: ph ? 13 : 16, weight: 600, color: theme.accent, halo: theme.ground });
     const said = v.rain < 1 ? '' : verdictOf(half); if (said) block(g, said, ctx.box.r, F.top + (ph ? 6 : ctx.compact ? 14 : 78), { width: ph ? 128 : ctx.compact ? 220 : 270, size: ph ? 13 : ctx.compact ? 15 : 18, weight: 600, color: theme.ink, align: 'right', leading: 1.2 });
     if (!(ctx.compact && said) && !ph) { text(g, `Study ${me + 1} of ${STUDIES}`, ctx.box.r, F.top + 14, { size: 18, weight: 700, color: theme.ink, align: 'right' }); text(g, `${s.dead} died, ${st.n - s.dead} unfinished`, ctx.box.r, F.top + 37, { size: 16, color: theme.ink2, align: 'right' }); }
-    const mid = ctx.compact && !ph, [t1, t2, t3] = ph ? [14, 51, 0] : mid ? [16, 48, 0] : [44, 104, 128], xt = F.x(ph ? 86 : 84.5), k = v.rain < 1 ? smooth(v.rain * 4 - 3) : 1;
+    const mid = ctx.compact && !ph, [t1, t2, t3] = ph ? [14, 51, 0] : mid ? [16, 48, 0] : [44, 104, 128], xt = F.x(86), k = v.rain < 1 ? smooth(v.rain * 4 - 3) : 1;
     [['Kaplan–Meier:', 'half pass'], ['Average age of', 'those who died']].forEach((what, row) => {
       const y0 = ground(row), top = y0 - high(), m = st.mean[row]; line(g, F.l, y0, F.r, y0, theme.rule, 1);
       const spot = i => { const j = row * STUDIES + i, p = clamp((v.rain * 1.3 - i / STUDIES) / 0.3); if (p > 0) dot(g, F.x(X.v[j]), lerp(y0 - high() * 0.95, y0 - big() - 1 - Y.v[j] * st.pack[row], ease.out(p)), big(), R[i][row ? 'mean' : 'half'] > 0 ? theme.age(X.v[j]) : theme.ink3, i === me ? theme.ink : null, 2); };
@@ -341,7 +341,7 @@ export default async function (ctx) {
   ctx.onPointer({ move: read, tap: read, leave: () => ctx.tip.hide(), grab: p => { if (onEdge(p)) { ends.play(false); return 'edge'; } if (onBend(p)) return 'bend'; }, drag: p => { ctx.tip.hide(); if (ctx.step === 1) ends.set(clamp(FROM + 20 * Math.max(0, (p.x - L.x(FROM)) / L.wide) ** 2, 1861, TO), true); else bend(p); }, drop: () => ctx.step === 1 && ends.set(Math.round(v.c), true) });
 
   // ---------------------------------------------------------------- steps
-  const SAY = ['Life lines of old people in the Sundsvall district, 1860 to 1880. More than half of them are cut off when the study ends on 1 January 1880.', 'The people who turned 60 during the study. The average age of those who died climbs from 60 to 67 the longer the study lasts.', 'Twelve lives lie on top of each other as ribbons. When a person leaves alive, the ribbon is cut into slices that make the others thicker.', 'The upper edge of the pile is a staircase: 100, 92, 83, 71, 57 and 38 percent.', 'The survival curve of all 4,603 people: half of those who reach 60 pass 76. The average age of those who died is 67.', 'Two survival curves. Raising the death rate of the married by 49 percent turns their curve into that of the never-married.', 'A hundred simulated studies as two piles of dots. The average ages of the dead lie far below the truth, the Kaplan–Meier answers lie around it.'];
+  const SAY = ['Life lines of old people in the Sundsvall district, 1860 to 1880. More than half of them are cut off when the study ends on 1 January 1880.', 'The people who turned 60 during the study. The average age of those who died climbs from 60 to 67 the longer the study lasts.', 'Twelve lives lie on top of each other as ribbons. When a person leaves alive, the ribbon is cut into slices that make the others thicker.', 'The upper edge of the pile is a staircase: 100, 92, 83, 71, 57 and 38%.', 'The survival curve of all 4,603 people: half of those who reach 60 pass 76. The average age of those who died is 67.', 'Two survival curves. Raising the death rate of the married by 49% turns their curve into that of the never-married.', 'A hundred simulated studies as two piles of dots. The average ages of the dead lie far below the truth, the Kaplan–Meier answers lie around it.'];
   const pick = (i, ...on) => +on.includes(i);
   function step(i, prev) {
     const near = prev >= 0 && Math.abs(i - prev) === 1, dur = near ? 900 : 0, fresh = prev < i && !ctx.still; // whoever comes from below, or without motion, sees the end of the film

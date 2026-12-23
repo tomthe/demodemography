@@ -56,7 +56,7 @@ export default async function (ctx) {
     const b = ctx.box;
     Z = ctx.phone ? { t: 18, ty: 44, n: 29, ny: 78, c: 13, cy: [65, 79], ax: 13, head: 95, fig: 20, say: 22 }
       : ctx.compact ? { t: 24, ty: 48, n: 42, ny: 91, c: 15, cy: [73, 91], ax: 14, head: 111, fig: 26, say: 28 }
-      : { t: 34, ty: 34, n: 62, ny: 47, c: 16, cy: [18, 38, 58], ax: 14, head: 100, fig: 52, say: 38 };
+      : { t: 34, ty: 34, n: 62, ny: 47, c: 16, cy: [18, 38, 58], ax: 14, head: 100, fig: 52, say: 38 }; if (!ctx.compact && b.w < 760) Object.assign(Z, { n: 48, ny: 40, c: 15 });
     cx = b.x + b.w / 2; gut = ctx.phone ? 3 : 6; k = (b.w / 2 - gut) / EDGE; top = b.y + Z.head; pitch = (b.b - (ctx.compact ? 26 : 34) - top) / N; lw = pitch * 0.56; fits = {};
     X = linear([FIRST, END], [b.x + (ctx.phone ? 20 : 40), b.r - (ctx.phone ? 40 : 156)]); carpet = null; G = ageGradient(ctx.g, theme, 0, 100 * k, 1, true);
     if (ctx.step < 0) for (const S of side) people(S, world, FIRST, 0);
@@ -113,12 +113,12 @@ export default async function (ctx) {
   const yearOf = S => { const y = String(Math.floor(S.y + 1e-6)); return S.y > EST ? (ctx.phone ? y + ', proj.' : y + ', projection') : y; }, side2 = (S, a, b) => (S.s < 0 ? a : b);
   /** the largest type in which a name fits into a width, on one line or on two */
   function fit(g, name, width) {
-    return (fits[name] ||= (() => { for (let size = Z.t; ; size--) { const f = font(size, 800, 'display'), L = wrap(g, name, width, f); g.font = f; const w = Math.max(...L.map(l => g.measureText(l).width)); if (size <= 13 || (w <= width && L.length <= (size > Z.t * 0.7 ? 1 : 2))) return { size, L, w }; } })());
+    return (fits[name] ||= (() => { for (let size = Z.t; ; size--) { const f = font(size, 800, 'display'), L = wrap(g, name, width, f); g.font = f; const w = Math.max(...L.map(l => g.measureText(l).width)); if (size <= 13 || (w <= width && L.length <= (size > Z.t * 0.6 ? 1 : size > Z.t * 0.5 ? 2 : 3))) return { size, L, w }; } })());
   }
   function heads(g) {
-    if (v.heads < 0.01) return; const b = ctx.box, y = b.y, named = ctx.step > 4, ends = v.end > v.birth, on = Math.max(v.birth, v.end), n = Math.round(v.left), a = Math.round(v.age); let plain = true; g.save(); g.globalAlpha = v.heads;
+    if (v.heads < 0.01) return; const b = ctx.box, y = b.y, named = ctx.step > 4, ends = v.end > v.birth, on = Math.max(v.birth, v.end), n = Math.round(v.left), a = Math.round(v.age); let plain = true; g.save(); g.globalAlpha = v.heads; g.font = font(Z.n, 800, 'display'); const count = g.measureText('88').width; g.font = font(Z.c); const free = b.w / 2 - gut - 6 - count - 9 - g.measureText('of 100 have fewer').width - 14; // between the middle and the words beside the count
     for (const S of side) {
-      const inner = side2(S, 'right', 'left'), outer = side2(S, 'left', 'right'), rim = side2(S, b.x, b.r), x = cx + S.s * (gut + 6), [name, sub] = S.title ? [S.title[0], ctx.phone ? '' : S.title[1]] : named ? [S.p.name, yearOf(S)] : [yearOf(S), 'the world'], { size, L, w } = fit(g, name, ctx.compact ? b.w / 2 - (S.title ? 14 : 70) : S.title ? 260 : 185), step = size * 1.05, o = { size: Z.c, color: theme.ink2 };
+      const inner = side2(S, 'right', 'left'), outer = side2(S, 'left', 'right'), rim = side2(S, b.x, b.r), x = cx + S.s * (gut + 6), [name, sub] = S.title ? [S.title[0], ctx.phone ? '' : S.title[1]] : named ? [S.p.name, yearOf(S)] : [yearOf(S), 'the world'], { size, L, w } = fit(g, name, ctx.compact ? b.w / 2 - (S.title ? 14 : 70) : S.title ? 260 : Math.min(185, free)), step = size * 1.05, o = { size: Z.c, color: theme.ink2 };
       L.forEach((l, i) => text(g, l, x, y + Z.ty + (i - (ctx.compact ? L.length - 1 : 0)) * step, { size, weight: 800, face: 'display', color: theme.ink, align: inner }));
       ctx.compact ? text(g, sub, x + S.s * (w + 8), y + Z.ty, { ...o, align: inner }) : text(g, sub, x, y + Z.ty + (L.length - 1) * step + 23, { ...o, align: inner });
       const wide = text(g, String(ends ? S.near : S.old), rim, y + Z.ny, { size: Z.n, weight: 800, face: 'display', color: theme.ink, align: outer, alpha: on });
@@ -142,7 +142,7 @@ export default async function (ctx) {
 
   /** the middle ages of the worlds seen so far, written down where the crowd on the right leaves room */
   function ledger(g) {
-    if (v.why < 0.01) return; const lead = Z.c * 1.5, x = ctx.box.r, y = bottom() - lead * 3.4, col = Z.c * 2.1;
+    if (v.why < 0.01) return; const lead = Z.c * 1.5, x = ctx.box.r, y = bottom() - lead * (ctx.phone ? 2.2 : 3.4), col = Z.c * 2.1;
     if (!ctx.phone) text(g, 'median age', x, y - lead * 1.1, { size: Z.c, color: theme.ink2, align: 'right', alpha: v.why });
     WHY.forEach((w, i) => { if (!why.seen.has(i)) return; const o = { size: Z.c, weight: i === why.now ? 800 : 500, color: i === why.now ? theme.ink : theme.ink2, align: 'right', alpha: v.why }; text(g, String(Math.round(i === why.now && ctx.step === 1 ? centre(side[1]) : demog.medianAge(w.pop))), x, y + i * lead, o); text(g, i ? w.title[0].toLowerCase() : 'rates of 1950', x - col, y + i * lead, o); });
   }
@@ -204,12 +204,12 @@ export default async function (ctx) {
     for (let y = Math.max(FIRST, solid + 1); y <= Math.min(END, v.front); y++) if ((y - FIRST) % skip === 0) column(g, y, ease.out(clamp((v.front - y) / SOFT)));
     if (n < 2) return;
 
-    const come = y => smooth((v.front - SOFT - y) / 8), small = { size: ctx.phone ? 13 : 15, color: theme.ink2 }, last = come(END - 6), edge = X(EST + 0.5);
+    const come = y => smooth((v.front - SOFT - y) / 8), small = { size: ctx.phone ? 13 : 15, color: theme.ink2 }, last = come(END - 6), edge = X(EST + 0.5), near = Math.max(0, (ctx.phone ? 21 : 40) - (high(hist[END - FIRST].by65) - high(hist[END - FIRST].by15))) / 2; // the two numbers at the right keep apart
     for (const [key, w] of [['by65', 2.2], ['by15', ctx.phone ? 3.6 : 5]]) { curve(g, n, xy(key), theme.ground, w + 5); curve(g, Math.min(n, now + 1), xy(key), theme.ink, w); if (n > now + 1) curve(g, n - now, i => xy(key)(now + i), theme.ink, w, { dash: [0.1, w * 1.9] }); }
     for (const [key, dy, words] of [['by65', ctx.phone ? 2 : 4, ['are 65', 'or older']], ['by15', 9, ['have fewer than', '15 years left']]]) {
-      const [x0, y0] = xy(key)(0), [x, y] = xy(key)(END - FIRST), whole = i => String(Math.round(hist[i][key]));
+      const [x0, y0] = xy(key)(0), x = X(END), y = high(hist[END - FIRST][key]) + (key === 'by65' ? near : -near), whole = i => String(Math.round(hist[i][key]));
       text(g, whole(0), x0 - 9, y0 + dy, { size: ctx.phone ? 14 : 17, weight: 800, color: theme.ink, align: 'right', alpha: come(FIRST) });
-      text(g, whole(now), edge + 6, xy(key)(now)[1] + (key === 'by15' ? -10 : ctx.phone ? 17 : 21), { size: ctx.phone ? 14 : 17, weight: 800, color: theme.ink, halo: theme.ground, alpha: come(EST) });
+      if (!ctx.phone || N * pitch > 200) text(g, whole(now), edge + 6, xy(key)(now)[1] + (key === 'by15' ? -10 : ctx.phone ? 17 : 21), { size: ctx.phone ? 14 : 17, weight: 800, color: theme.ink, halo: theme.ground, alpha: come(EST) });
       const w = text(g, whole(END - FIRST), x + (ctx.phone ? 9 : 12), y + Z.say * 0.36, { size: Z.say, weight: 800, face: 'display', color: theme.ink, alpha: last }); if (!ctx.phone) words.forEach((t, i) => text(g, t, x + w + 20, y - 3 + i * 17, { ...small, alpha: last }));
     }
     if (!ctx.phone) for (const [y, why, below, align] of [[1960, 'famine in China', 'by15', 'left'], [2021, 'Covid-19', 'by65', 'right']]) { const x = X(y), y0 = high(hist[y - FIRST].by15) + 5, y1 = high(hist[y - FIRST][below]) + 22; line(g, x, y0, x, y1, theme.a('ink', come(y)), 1.5); text(g, why, x + (align === 'right' ? 5 : -5), y1 + 14, { size: 14, color: theme.ink, align, halo: theme.ground, alpha: come(y) }); } // two years whose death rates show in the thick line
@@ -217,7 +217,7 @@ export default async function (ctx) {
     for (const y of [1950, 2000, 2050, 2100]) text(g, String(y), X(y), bottom() + Z.ax + 9, { size: Z.ax, color: theme.ink2, align: 'center', alpha: come(y - 8) });
     line(g, edge, top - 4, edge, bottom() + 4, theme.a('ink', 0.5 * come(EST)), 1); text(g, 'projection', edge + 6, top - 8, { ...small, alpha: come(EST) });
     text(g, 'The world', X(FIRST), ctx.box.y + Z.ty, { size: Z.t, weight: 800, face: 'display', color: theme.ink, alpha: come(FIRST) }); text(g, ctx.phone ? 'every second year, 100 people each' : 'one column for every year, 100 people in each, the oldest on top', X(FIRST), ctx.box.y + Z.ty + (ctx.compact ? 19 : 23), { size: Z.c, color: theme.ink2, alpha: come(FIRST) });
-    reader(g, hist, solid); if (ctx.phone) { const o = { ...small, color: theme.ink, align: 'right', halo: theme.ground, alpha: last }; text(g, 'the last 15 years', X(END), top + 17, o); text(g, '65 or older', X(END), high(hist[END - FIRST].by65) + 20, o); }
+    reader(g, hist, solid); if (ctx.phone) { const o = { ...small, color: theme.ink, align: 'right', halo: theme.ground, alpha: last }; text(g, 'the last 15 years', X(END), top + (N * pitch > 200 ? 17 : 9), o); text(g, '65 or older', X(END), high(hist[END - FIRST].by65) + 20, o); }
     if (hot?.year) line(g, X(hot.year), top - 4, X(hot.year), bottom() + 4, theme.ink, 1.5);
   }
   /** the reader climbs through the crowd, because more and more of it is younger, and crosses both lines */

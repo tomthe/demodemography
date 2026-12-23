@@ -1,3 +1,5 @@
+#forget .stage { touch-action: pan-y; }
+#forget .keys:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #forget .readouts { flex-wrap: nowrap; gap: 0 40px; }
 #forget .readout { flex: none; }
 #forget .readout b { font-size: 40px; }
@@ -32,3 +34,4 @@
   #forget .euler math { font-size: 24px; }
   #forget .euler small { font-size: 13px; max-width: 5em; }
 }
+@media (max-width: 380px) { #forget .euler { gap: 3px 2px; } #forget .euler math { font-size: 22px; } }

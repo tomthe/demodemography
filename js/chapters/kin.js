@@ -116,7 +116,7 @@ export default async function (ctx) {
   const family = (name, model, seed, more) => ({ name, model, seed, fam: model.draw(seed), ...more });
   const A = family('Nigeria', models.NGA.always, SEED.NGA), B = family('South Korea', models.KOR.always, SEED.KOR), C = family('South Korea', models.KOR.went.of(HER), SEED.REAL, { born: HER });
   const my = { id: 'NGA', mode: 'always', born: 1985, seed: SEED.PLAY, own: false }; let P;   // own: the reader's year and country; then no parent on the stage is named
-  let sky, sq, col, reg;                                // geometry: the sky, the rows of step 5, the column at the right, the places of the families
+  let sky, sq, col, reg, mums;                                // geometry: the sky, the rows of step 5, the column at the right, the places of the families
   function fit(f, w, most) {
     let u = most, best;                                 // larger dots need more columns: look for the largest that fit
     for (let i = 0; i < 9; i++) {
@@ -143,7 +143,7 @@ export default async function (ctx) {
   function layout() {
     const b = ctx.box, ph = ctx.phone, k = ctx.compact, head = ph ? 66 : k ? 72 : 88, key = ph ? 16 : 26, q = (b.h - head - key) / (100 + BELOW), x0 = b.x + (ph ? 26 : 48);
     sky = { x0, q, base: b.b - key - BELOW * q, top: b.y + head, r: b.r }; const w = b.r - x0;
-    col = ph ? null : { x: b.r - (k ? 196 : 226), r: b.r }; const free = (col ? col.x - (k ? 20 : 44) : b.r) - x0;
+    col = ph ? null : { x: b.r - (k ? 196 : 226), r: b.r }; { const w = (col?.r ?? 0) - (col?.x ?? 0); mums = ctx.H < 760 ? { cols: 20, c: w / 20 } : { cols: 10, c: w / 13 }; } const free = (col ? col.x - (k ? 20 : 44) : b.r) - x0;
     reg = { solo: [x0 + 8, free - 8], a: [x0 + 8, w * 0.66], b: [x0 + w * 0.74, w * 0.26], b2: [x0 + 8, w * 0.2], c: [x0 + w * (ph ? 0.27 : 0.27), w * (ph ? 0.46 : 0.45)], area: [x0 + w * (ph ? 0.78 : 0.77), w * (ph ? 0.22 : 0.23)] };
     const most = ph ? 14 : k ? 20 : 32; fit(A, reg.solo[1], most); fit(B, reg.b2[1], A.u); fit(C, reg.c[1], A.u); if (P) fit(P, reg.solo[1], most); A.tags = null;
     const L = ph ? 27 : k ? 34 : 48, c = Math.min(b.w / 8.05, (b.h - 3 * L) / 6.1, 86); sq = { c, L, x: b.x + (ph || k ? 0 : 10), y: b.y + (b.h - 3 * L - 6.1 * c) / 3 };
@@ -213,9 +213,10 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- words and numbers
   function heading(g, f, t, k) {                        // one family
     if (k <= 0.01) return; const b = ctx.box, ph = ctx.phone, y = b.y + (ph ? 6 : 12); g.save(); g.globalAlpha = k;
-    text(g, f.title || `${f.name}, if the rates of ${NOW} had always held`, b.x, y, { size: ph ? 14.5 : 19, weight: 700, color: theme.ink });
+    const size = ph ? 14.5 : 19, room = (col ? col.x - 12 : b.r) - b.x; let name = f.title || `${f.name}, if the rates of ${NOW} had always held`; g.font = `700 ${size}px "Familjen Grotesk"`; if (g.measureText(name).width > room) name = name.replace(/, if the rates of \d+ had always held| woman born/, m => (m[0] === ',' ? '' : ' born')).replace(': a born', ', born'); // the longest names
+    text(g, name, b.x, y, { size, weight: 700, color: theme.ink, max: room });
     if (ph) { if (f !== P) text(g, `${living(f.F, t)} living relatives here, ${show1(total(f.model, Math.max(0, t)))} on average`, b.x, y + 20, { size: 14, color: theme.ink2 }); }
-    else text(g, f.sub || 'One invented family, drawn at random. Rates: UN estimates.', b.x, y + 23, { size: 15, color: theme.ink2 }); g.restore();
+    else text(g, f.sub || 'One invented family, drawn at random. Rates: UN estimates.', b.x, y + 23, { size: 15, color: theme.ink2, max: room }); g.restore();
   }
   function average(g, f, x, t, k, what) {               // two families side by side: only the averages
     if (k <= 0.01) return; const b = ctx.box, ph = ctx.phone, c = ctx.compact, S = ph ? 30 : c ? 36 : 50, y = b.y + (ph ? 4 : 10); g.save(); g.globalAlpha = k;
@@ -266,11 +267,11 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- a hundred mothers
   const lost = a => 1 - P.model.count('mother', Math.max(0, a));
   function hundred(g, t, k) {
-    if (k <= 0.01) return; const ph = ctx.phone, b = ctx.box, n = lost(t), cols = ph ? 50 : 10, c = ph ? (b.r - sky.x0) / 50 : (col.r - col.x) / 13, x = ph ? sky.x0 : col.x, y = ph ? b.y + 15 : b.y + 34, r = c * 0.4, got = Number.isFinite(n) ? Math.round(100 * n) : P.mums.filter(([, d]) => d <= t).length;   // until the averages are calculated: the hundred themselves
+    if (k <= 0.01) return; const ph = ctx.phone, b = ctx.box, n = lost(t), cols = ph ? 50 : mums.cols, c = ph ? (b.r - sky.x0) / 50 : mums.c, x = ph ? sky.x0 : col.x, y = ph ? b.y + 15 : b.y + 34, r = c * 0.4, got = Number.isFinite(n) ? Math.round(100 * n) : P.mums.filter(([, d]) => d <= t).length;   // until the averages are calculated: the hundred themselves
     g.save(); g.globalAlpha = k;
     if (!ph) text(g, `Mothers of 100 people of ${Math.floor(t + 1e-6)}`, x, b.y + 12, { size: ctx.compact ? 14 : 16, weight: 700, color: theme.ink });
     P.mums.forEach(([a, d], i) => { const cx = x + (i % cols + 0.5) * c, cy = y + (Math.floor(i / cols) + 0.5) * c, dead = i < got; if (dead) { g.save(); g.globalAlpha *= 0.62; ring(g, cx, cy, r * 0.9, theme.age(a + Math.min(d, t)), Math.max(1, r * 0.2)); g.restore(); } else dot(g, cx, cy, r, theme.age(a + t)); });
-    const yy = ph ? y + 2 * c + 15 : y + 10 * c + (ctx.compact ? 20 : 26), hit = P.half != null && Math.abs(t - P.half) < 0.6;
+    const yy = ph ? y + 2 * c + 15 : y + (100 / cols) * c + (ctx.compact ? 20 : 26), hit = P.half != null && Math.abs(t - P.half) < 0.6;
     text(g, hit ? (ph ? `At ${Math.round(P.half)}, half have lost their mother.` : `At ${Math.round(P.half)}, half have`) : ph ? `${got} of 100 people of ${Math.floor(t + 1e-6)} have lost their mother` : `${got} have lost`, x, yy, { size: ph ? 14 : 18, weight: 700, color: hit ? theme.accent : theme.ink });
     if (!ph) text(g, hit ? 'lost their mother.' : 'their mother', x, yy + 21, { size: 18, weight: 700, color: hit ? theme.accent : theme.ink }); g.restore();
   }
@@ -354,7 +355,7 @@ export default async function (ctx) {
       const iff = ctx.phone ? ['if 2023 had', 'always held'] : ['if the rates of 2023', 'had always held'], tx = lerp(reg.b[0], reg.b2[0], smooth(v.went));
       average(g, A, sky.x0 + 8, T, clamp(v.two * 2 - 1), ctx.phone ? iff : [iff.join(' ')]); average(g, B, tx, T, clamp((v.two + v.went) * 2 - 1), iff); average(g, C, reg.c[0] + (ctx.phone ? 10 : 0), T, clamp(v.went * 2 - 1), ctx.phone ? ['with the rates', 'that followed'] : [`with the rates that followed, born in ${HER}`]);
       squares(g, s, oa); if (ctx.step === 4 && Math.abs(kids.value - v.kids) > 0.024) kids.set(v.kids);
-      if (v.play > 0.01 && P.F) { const k = clamp(v.play * 2 - 1); drawFamily(g, P, place(P, reg.solo), v.mine, k, { tags: my.own ? 0 : 1 }); heading(g, P, v.mine, k); hundred(g, v.mine, k); if (col) { const c = (col.r - col.x) / 13; table(g, P, v.mine, k, b.y + 34 + 10 * c + (ctx.compact ? 66 : 94), ctx.compact ? 18 : 26); } if (P.born) { const y = P.born + v.mine; text(g, Math.floor(y + 1e-6) + (y >= NOW + 1 ? ', projection' : ''), right, Y(v.mine) - 7, { size: ctx.phone ? 13 : 16, weight: 700, color: theme.ink, align: 'right', halo: theme.ground, alpha: k }); } }
+      if (v.play > 0.01 && P.F) { const k = clamp(v.play * 2 - 1); drawFamily(g, P, place(P, reg.solo), v.mine, k, { tags: my.own ? 0 : 1 }); heading(g, P, v.mine, k); hundred(g, v.mine, k); if (col) { table(g, P, v.mine, k, b.y + 34 + (100 / mums.cols) * mums.c + (ctx.compact ? 66 : 94), ctx.compact ? 18 : 26); } if (P.born) { const y = P.born + v.mine; text(g, Math.floor(y + 1e-6) + (y >= NOW + 1 ? ', projection' : ''), right, Y(v.mine) - 7, { size: ctx.phone ? 13 : 16, weight: 700, color: theme.ink, align: 'right', halo: theme.ground, alpha: k }); } }
       return moving;
     },
   };

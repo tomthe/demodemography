@@ -155,20 +155,20 @@ export default async function (ctx) {
     const { x, y, R, s } = ring;
     for (const d of [10000, 20000]) { g.beginPath(); g.arc(x, y, d * s, 0, 7); g.strokeStyle = theme.a('ink', 0.28); g.lineWidth = 1; g.stroke(); }
     line(g, x, y, x, y - R, theme.a('ink', 0.4), 1);
-    'January February March April May June July August September October November December'.split(' ').forEach((m, i) => { const t = ((i + 0.5) / 12) * 2 * Math.PI, sx = Math.sin(t), r = R + (ctx.compact ? 3 : 8); T(g, ctx.phone ? m[0] : m.slice(0, 3), x + sx * r, y - Math.cos(t) * r + 5, { size: ctx.phone ? 12 : 14, color: theme.ink3, align: 'center' }); });
-    for (const d of [10000, 20000]) T(g, fmt.int(d), x, y + d * s - 6, { size: ctx.phone ? 11 : 13, color: theme.ink2, align: 'center', halo: d > 15000 ? theme.ground : undefined });
-    if (!ctx.compact && v.pen > 0) ageStrip(g, ctx.box.r - 170, ctx.box.r, ctx.box.b - 26, theme, { ticks: [0, 50, 100], size: 13, format: a => (a ? a : 'age 0') });
+    'January February March April May June July August September October November December'.split(' ').forEach((m, i) => { const t = ((i + 0.5) / 12) * 2 * Math.PI, sx = Math.sin(t), r = R + (ctx.compact ? 3 : 8); const mx = x + sx * r, my = y - Math.cos(t) * r + 5; if (ctx.phone && mx < ctx.box.x + 128 && my < ctx.box.y + 66) return; T(g, ctx.phone ? m[0] : m.slice(0, 3), mx, my, { size: ctx.phone ? 13 : 14, color: theme.ink3, align: 'center' }); });
+    for (const d of [10000, 20000]) T(g, fmt.int(d), x, y + d * s - 6, { size: ctx.phone ? 13 : 14, color: theme.ink2, align: 'center', halo: d > 15000 ? theme.ground : undefined });
+    if (!ctx.compact && v.pen > 0) ageStrip(g, ctx.box.r - 170, ctx.box.r, ctx.box.b - 26, theme, { ticks: [0, 50, 100], size: 14, format: a => (a ? a : 'age 0') });
     g.restore();
   }
   const at = (u, d) => [ring.x + ring.s * d * Math.sin(u * 2 * Math.PI), ring.y - ring.s * d * Math.cos(u * 2 * Math.PI)];
   function note(g, u, d, r, lines, a) {                                                              // a label outside the ring, on the ray of its week
     if (a < 0.01) return; const p = at(u, d), right = Math.sin(u * 6.2832) > 0, b = ctx.box, c = ctx.compact, q = c ? [right ? b.r - 24 : b.x + 24, right ? b.y + 50 : b.b - 40] : at(u, r); g.save(); g.globalAlpha = a;   // on small stages in the corner of the stage
     line(g, ...p, ...q, theme.ink, 1.5); dot(g, ...p, 4, theme.ink, theme.ground); const x = c ? (right ? b.r : b.x) : q[0] + (right ? 6 : -6), y = c ? (right ? b.y + 24 : b.b - 22) : q[1] + 5;
-    lines.forEach((s, i) => T(g, s, x, y + i * (c ? 16 : 18), { size: i ? (c ? 12 : 14) : 17, weight: i ? 500 : 700, color: i ? theme.ink2 : theme.ink, align: right !== c ? 'left' : 'right', halo: theme.ground })); g.restore();
+    lines.forEach((s, i) => T(g, s, x, y + i * (c ? 16 : 18), { size: i ? (c ? 13 : 14) : 17, weight: i ? 500 : 700, color: i ? theme.ink2 : theme.ink, align: right !== c ? 'left' : 'right', halo: theme.ground })); g.restore();
   }
   function axes(g) {
     const a = clamp((v.k - 0.9) * 10) * v.grid; if (a < 0.01) return; g.save(); g.globalAlpha = a;
-    const size = ctx.phone ? 11.5 : 14, foot = floor(), step = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 20000].find(s => (v.hi - v.lo) / s < (foot - F.top < 260 ? 4.5 : 6.5)) || 20000;
+    const size = ctx.phone ? 13 : 14, foot = floor(), step = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 20000].find(s => (v.hi - v.lo) / s < (foot - F.top < 80 ? 2.5 : foot - F.top < 260 ? 4.5 : 6.5)) || 20000;
     for (let d = Math.ceil(v.lo / step) * step; d <= v.hi; d += step) { const y = Y(d); line(g, F.x0, y, F.x1, y, theme.rule, 1); T(g, fmt.int(d), F.x0 - 7, y + size * 0.35, { size, color: theme.ink2, align: 'right' }); }
     if (foot - F.top > 200) T(g, 'deaths a week', F.x0 + 8, F.top + size + 5, { size, color: theme.ink2, halo: theme.ground });
     const w = (F.x1 - F.x0) / (v.u1 - v.u0), y1 = Math.ceil(v.u1 - 0.01);
@@ -176,7 +176,7 @@ export default async function (ctx) {
     g.restore();
   }
   function head(g, n, lines, a = 1, color = theme.ink, b = ctx.box) {
-    if (a < 0.01) return; g.save(); g.globalAlpha = a; T(g, n, b.x, b.y + big * 0.72, { size: big, weight: 800, face: 'display', color }); const s = ctx.phone ? 12.5 : 15;
+    if (a < 0.01) return; g.save(); g.globalAlpha = a; T(g, n, b.x, b.y + big * 0.72, { size: big, weight: 800, face: 'display', color }); const s = ctx.phone ? 13 : 15;
     lines.forEach((t, i) => T(g, t, b.x, b.y + big * 0.72 + (ctx.phone ? 17 : 24) + i * s * 1.28, { size: s, weight: i ? 500 : 600, color: i ? theme.ink2 : theme.ink })); g.restore();
   }
 
@@ -221,21 +221,21 @@ export default async function (ctx) {
       if (i > S.ruler) return; const on = i === S.ruler, x = b.x + (p ? i % 2 : i) * cw, y = b.y + (p ? (i >> 1) * 42 + 14 : 34), s = p ? 21 : ctx.compact ? 26 : Math.min(36, cw * 0.165);
       if (on && !p) line(g, x, y - s * 0.95, x + 46, y - s * 0.95, theme.accent, 3);
       T(g, plus(on ? now : SCORE[r]), x, y, { size: s, weight: 800, face: 'display', color: on ? theme.ink : theme.ink2 });
-      if (p) T(g, ['average 2015 to 2019', 'their trend', 'ageing', 'ageing and progress'][i], x, y + 15, { size: 12, color: on ? theme.ink : theme.ink2 }); else if (ctx.compact) block(g, `${l1} ${l2}`, x, y + 18, { size: 12.5, width: cw - 10, color: on ? theme.ink : theme.ink2 }); else [l1, l2].forEach((t, k) => T(g, t, x, y + 22 + k * 18, { size: 14, weight: on ? 600 : 500, color: on ? theme.ink : theme.ink2 }));
+      if (p) T(g, ['average 2015 to 2019', 'their trend', 'ageing', 'ageing and progress'][i], x, y + 15, { size: 13, color: on ? theme.ink : theme.ink2 }); else if (cw < 190) block(g, i ? `${l1} ${l2}` : 'expected at the average of 2015 to 2019', x, y + 20, { size: ctx.compact ? 13 : 14, width: cw - 12, weight: on ? 600 : 500, color: on ? theme.ink : theme.ink2 }); else [l1, l2].forEach((t, k) => T(g, t, x, y + 22 + k * 18, { size: 14, weight: on ? 600 : 500, color: on ? theme.ink : theme.ink2 }));
     });
   }
 
   // ---------------------------------------------------------------- the published answers
   function scale(g) {
-    if (v.rows < 0.01) return; const b = ctx.box, p = ctx.compact, top = floor() + (p ? 40 : 66), foot = b.b - (p ? 18 : 74), s = p ? 12.5 : 16, x = d => lerp(b.x + (p ? 4 : 10), b.r - 8, (d + 20000) / 240000), n = TEAMS.length, gap = (foot - top) / (n + 0.4), y = i => top + gap * (i + 0.6), mine = S.green ? mineTotal() : NaN, t = v.rows * (n + 2.4);
+    if (v.rows < 0.01) return; const b = ctx.box, p = ctx.compact, top = floor() + (p ? 40 : 66), foot = b.b - (p ? 18 : 74), s = p ? 13 : 16, x = d => lerp(b.x + (p ? 4 : 10), b.r - 8, (d + 20000) / 240000), n = TEAMS.length, gap = (foot - top) / (n + 0.4), y = i => top + gap * (i + 0.6), mine = S.green ? mineTotal() : NaN, t = v.rows * (n + 2.4);
     g.save(); g.globalAlpha = clamp(v.rows * 6); line(g, x(-20000), foot, x(220000), foot, theme.ink3, 1.5);
-    for (const d of [0, 50000, 100000, 150000, 200000]) { line(g, x(d), foot, x(d), top - 4, theme.rule, 1); T(g, fmt.int(d), x(d), foot + s + 3, { size: p ? 11 : 14, color: theme.ink2, align: 'center' }); }
+    for (const d of [0, 50000, 100000, 150000, 200000]) { line(g, x(d), foot, x(d), top - 4, theme.rule, 1); T(g, fmt.int(d), x(d), foot + s + 3, { size: p ? 13 : 14, color: theme.ink2, align: 'center' }); }
     if (!p) T(g, 'excess deaths', b.x, top - 14, { size: 15, weight: 600, color: theme.ink });
     const late = ease.out(clamp((t - n) / 1.2));
     if (late > 0 && mine === mine) { g.globalAlpha = late; const q = x(clamp(mine, -20000, 220000)), l = q > b.x + b.w * 0.75 ? -1 : 1; line(g, q, top - (p ? 6 : 8), q, foot, theme.you, 2.5); dot(g, q, top - (p ? 6 : 8), p ? 6 : 9, theme.you, theme.ground); T(g, `your line: ${round(mine)}`, q + l * (p ? 10 : 16), top - (p ? 2 : 3), { size: p ? 13 : 17, weight: 750, color: theme.you, align: l < 0 ? 'right' : 'left', halo: theme.ground }); }
     TEAMS.forEach(([who, val, first], i) => {
       const k = ease.out(clamp(t - i)); if (k <= 0) return; g.globalAlpha = k; const slide = first ? ease.inOut(clamp(t - n - 0.6)) : 0, d = first ? lerp(first, val, slide) : val, left = d > 115000 && (first ? true : d > 150000);
-      if (first && slide > 0) { line(g, x(d), y(i), x(first), y(i), theme.a('ink', 0.5), 2); dot(g, x(first), y(i), p ? 3.5 : 5, theme.ink2, theme.ground); if (slide > 0.9) T(g, ctx.phone ? 'first' : 'at first', x(first) + (p ? 7 : 11), y(i) + s * 0.36, { size: p ? 11.5 : 14, color: theme.ink2 }); }
+      if (first && slide > 0) { line(g, x(d), y(i), x(first), y(i), theme.a('ink', 0.5), 2); dot(g, x(first), y(i), p ? 3.5 : 5, theme.ink2, theme.ground); if (slide > 0.9) T(g, ctx.phone ? 'first' : 'at first', x(first) + (p ? 7 : 11), y(i) + s * 0.36, { size: p ? 13 : 14, color: theme.ink2 }); }
       const x0 = x(-20000), xx = lerp(x0, x(d), first ? 1 : k); dot(g, xx, y(i), p ? 5 : 8, theme.ink, theme.ground);
       const label = `${fmt.int(Math.round(d / 1000) * 1000)}`, dir = left ? -1 : 1; g.font = `800 ${p ? 14 : 20}px Besley`; const w = g.measureText(label).width;
       T(g, label, xx + dir * (p ? 9 : 16), y(i) + s * 0.4, { size: p ? 14 : 20, weight: 800, face: 'display', align: left ? 'right' : 'left', halo: theme.ground }); T(g, p ? who.replace('World Health Organization', 'WHO').replace('Health Metrics institute, Seattle', 'IHME, Seattle') : who, xx + dir * ((p ? 14 : 25) + w), y(i) + s * 0.38, { size: s, color: theme.ink2, align: left ? 'right' : 'left', halo: theme.ground });
@@ -265,11 +265,11 @@ export default async function (ctx) {
     }
     for (const id in grid) {                                                                          // names last, so that no neighbour's winter lies on them
       const q = grid[id], { avg } = ALL[id]; g.globalAlpha = a0 * (hot && hot !== id ? 0.4 : 1);
-      const size = ctx.phone ? 12 : ctx.compact ? 11.5 : 14, done = clamp((v.cal - 157) / 12); T(g, names[id], q.x, q.foot, { size: names[id].length > 11 && ctx.compact && !ctx.phone ? 10 : size, weight: 600, align: 'center', halo: theme.ground }); if (done) { g.globalAlpha *= done; T(g, `${fmt.signed(100 * avg)}%`, q.x, q.foot + size + 3, { size, color: theme.ink2, align: 'center', halo: theme.ground }); }
+      const size = ctx.compact ? 13 : 14, done = clamp((v.cal - 157) / 12); T(g, names[id], q.x, q.foot, { size: names[id].length > 11 ? 13 : size, weight: 600, align: 'center', halo: theme.ground }); if (done) { g.globalAlpha *= done; T(g, `${fmt.signed(100 * avg)}%`, q.x, q.foot + size + 3, { size, color: theme.ink2, align: 'center', halo: theme.ground }); }
     }
     g.globalAlpha = a0; const k = ALL.DEU.K[clamp(n - 1, 0, 156)], sp = grid.ESP, done = v.cal >= 157, d = new Date(START + (7 * k.i + 3) * DAY).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-    const s = ctx.phone ? 20 : ctx.compact ? 28 : 40; T(g, done ? '2020 to 2022' : d, ctx.box.x, ctx.box.y + s * 0.7, { size: s, weight: 800, face: 'display' }); T(g, ctx.phone ? 'twelve of them; cream: above the average of 2015 to 2019' : ctx.compact ? 'cream: more deaths than the average of 2015 to 2019' : 'one turn a year, new year at the top; cream: more deaths than the average of 2015 to 2019', ctx.box.x, ctx.box.y + s * 0.7 + (ctx.phone ? 16 : 23), { size: ctx.phone ? 12 : 14.5, color: theme.ink2 });
-    if (n > 14 && sp && !hot) { const p = [sp.x + Math.sin(0.2596 * 6.283) * 20967 * sp.r / ALL.ESP.c.M, sp.y - Math.cos(0.2596 * 6.283) * 20967 * sp.r / ALL.ESP.c.M]; g.globalAlpha = a0 * clamp((n - 14) / 8); T(g, '20,967', p[0] - (ctx.phone ? 18 : 17), p[1] - sp.r * (ctx.phone ? 0.65 : 0.8), { size: ctx.phone ? 12 : 15, weight: 750, align: 'center', halo: theme.ground }); }
+    const s = ctx.phone ? 20 : ctx.compact ? 28 : 40; T(g, done ? '2020 to 2022' : d, ctx.box.x, ctx.box.y + s * 0.7, { size: s, weight: 800, face: 'display' }); T(g, ctx.phone ? ctx.box.w < 330 ? 'twelve of the 32; cream: more than average' : 'twelve of them; cream: above the average of 2015 to 2019' : ctx.compact ? 'cream: more deaths than the average of 2015 to 2019' : 'one turn a year, new year at the top; cream: more deaths than the average of 2015 to 2019', ctx.box.x, ctx.box.y + s * 0.7 + (ctx.phone ? 16 : 23), { size: ctx.phone ? 13 : 14.5, color: theme.ink2 });
+    if (n > 14 && sp && !hot) { const p = [sp.x + Math.sin(0.2596 * 6.283) * 20967 * sp.r / ALL.ESP.c.M, sp.y - Math.cos(0.2596 * 6.283) * 20967 * sp.r / ALL.ESP.c.M]; g.globalAlpha = a0 * clamp((n - 14) / 8); T(g, '20,967', p[0] - (ctx.phone ? 18 : 17), p[1] - sp.r * (ctx.phone ? 0.65 : 0.8), { size: ctx.phone ? 13 : 15, weight: 750, align: 'center', halo: theme.ground }); }
     g.globalAlpha = 1;
   }
   const hover = () => { if (ctx.step !== 6 || !ctx.pointer.over || v.small < 1) return null; for (const id in grid) { const q = grid[id]; if (Math.abs(ctx.pointer.x - q.x) < q.w / 2 && ctx.pointer.y > q.y - q.r * 1.9 && ctx.pointer.y < q.foot + 24) return id; } return null; };
@@ -291,16 +291,16 @@ export default async function (ctx) {
   }
   const span = () => (C === DE ? [10000, 30000] : [C.M * 0.5, Math.max(C.M * 1.75, C.max * 1.05)]);
   function play(g) {
-    if (ctx.step !== LAST || v.posts < 0.01) return; const [x, q] = above(S.from, S.to), foot = floor(), all3 = S.from === three[0] && S.to === three[1], hit = C === DE && all3 && Math.abs(x) < 9000, p = ctx.phone, sz = p ? 12.5 : 15;
+    if (ctx.step !== LAST || v.posts < 0.01) return; const [x, q] = above(S.from, S.to), foot = floor(), all3 = S.from === three[0] && S.to === three[1], hit = C === DE && all3 && Math.abs(x) < 9000, p = ctx.phone, sz = p ? 13 : 15;
     const why = S.age ? (S.speed ? `the population aged and death rates fell by ${fmt.num(S.speed, 1)}% a year` : 'the population aged and every risk stayed as it was') : S.speed ? `death rates fell by ${fmt.num(S.speed, 1)}% a year in a population that did not age` : 'every year were the average of 2015 to 2019';
     head(g, plus(x), [], v.posts); g.font = `800 ${big}px Besley`; const w = g.measureText(plus(x)).width, b = ctx.box; g.save(); g.globalAlpha = v.posts;
     T(g, `${x < 0 && q < 0 ? '−' : '+'}${Math.abs(100 * q).toFixed(1)}%`, b.x + w + (p ? 10 : 18), b.y + big * 0.72, { size: big * 0.5, weight: 700, face: 'display', color: theme.ink2 });
     block(g, `deaths in ${data.withThe(names[C.id])}, compared with a line expected if ${why}`, b.x, b.y + big * 0.72 + (p ? 17 : 24), { size: sz, width: hit && !ctx.compact ? b.w * 0.44 : b.w, weight: 600, color: theme.ink2 });
-    if (hit) { const xx = ctx.compact ? b.x + w + (p ? 88 : 150) : b.x + b.w * 0.5, ww = b.r - xx; line(g, xx - (p ? 9 : 14), b.y - (p ? 4 : 0), xx - (p ? 9 : 14), b.y + (p ? 24 : 62), theme.accent, 3); block(g, p ? 'Almost none. The price: no progress in these years.' : 'Almost none. Then you must believe that these years would have brought no progress, although the ten before them did.', xx, b.y + (p ? 6 : 14), { size: p ? 12 : 16, width: ww, weight: 650, color: theme.ink }); }
+    if (hit) { const xx = ctx.compact ? b.x + w + (p ? 88 : 150) : b.x + b.w * 0.5, ww = b.r - xx; line(g, xx - (p ? 9 : 14), b.y - (p ? 4 : 0), xx - (p ? 9 : 14), b.y + (p ? 24 : 62), theme.accent, 3); block(g, p ? 'Almost none. The price: no progress in these years.' : 'Almost none. Then you must believe that these years would have brought no progress, although the ten before them did.', xx, b.y + (p ? 6 : 14), { size: p ? 13 : 16, width: ww, weight: 650, color: theme.ink }); }
     g.globalAlpha = v.posts * clamp((v.k - 0.92) * 12.5);
     [S.from, S.to].forEach((j, e) => { const k = C.wk[Math.min(j, NE - 1)], px = X(e ? C.wk[S.to - 1].u + 0.01 : k.u - 0.01); line(g, px, F.top, px, foot, theme.accent, 2); dot(g, px, F.top, p ? 7 : 8, theme.accent, theme.ground); });
-    const x3 = X(2023), stop = theme.ink2; if (!p) T(g, 'no line after 2022', x3 + 10, foot - 14, { size: 13, color: stop, halo: theme.ground });
-    if (HEAT.includes(C.id)) { const k = C.wk.find(k => k.y === 2026 && k.w === 26), [hx, hy] = [X(k.u), Y(k.d)]; dot(g, hx, hy, 4, theme.ink, theme.ground); (p ? ['heat, June 2026'] : ['heat of late June 2026', `${fmt.int(k.d)}, provisional`]).forEach((t, i) => T(g, t, Math.min(hx + 6, F.x1), hy - (p ? 9 : 30) + i * 18, { size: p ? 11 : 14, weight: i ? 500 : 650, color: i ? theme.ink2 : theme.ink, align: 'right', halo: theme.ground })); }
+    const x3 = X(2023), stop = theme.ink2; if (!p) T(g, 'no line after 2022', x3 + 10, foot - 14, { size: 14, color: stop, halo: theme.ground });
+    if (HEAT.includes(C.id)) { const k = C.wk.find(k => k.y === 2026 && k.w === 26), [hx, hy] = [X(k.u), Y(k.d)]; dot(g, hx, hy, 4, theme.ink, theme.ground); (p ? ['heat, June 2026'] : ['heat of late June 2026', `${fmt.int(k.d)}, provisional`]).forEach((t, i) => T(g, t, Math.min(hx + 6, F.x1), hy - (p ? 9 : 30) + i * 18, { size: p ? 13 : 14, weight: i ? 500 : 650, color: i ? theme.ink2 : theme.ink, align: 'right', halo: theme.ground })); }
     g.restore();
   }
 
@@ -329,7 +329,7 @@ export default async function (ctx) {
     if (i > 4) all();
     yA.to([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(j => +(i === 1 ? j === 3 : i === 6 ? j > 4 && j < 8 : i < 3 ? j < 5 : i < 7 ? j < 8 : true)), { dur: i === 6 ? 300 : 700 });
     v.to({ small: +(i === 6) }, i === 6 ? { dur: 1500, delay: 500 } : { dur: 1100 }); v.to({ rows: 0 }, { dur: 250 });
-    v.to({ one: +(i === 1), exp: +(i > 2), posts: +(i === LAST), paper: +(i === 2 || i === 3 || i === 5), grid: +(i > 1 && i !== 6), foot: i === 5 ? (ctx.compact ? 0.4 : 0.36) : 1 }, { dur: 1100 });
+    v.to({ one: +(i === 1), exp: +(i > 2), posts: +(i === LAST), paper: +(i === 2 || i === 3 || i === 5), grid: +(i > 1 && i !== 6), foot: i === 5 ? (ctx.H < 360 ? 0.24 : ctx.compact ? 0.4 : 0.36) : 1 }, { dur: 1100 });
     if (i !== 6) v.set({ cal: 0 });
     if (i < 2) { v.to({ k: 0, lo: 0, hi: 30000 }, { dur: 1500 }); v.set({ run: 0 }); if (i === 0 && (first || down)) { v.set({ pen: 0 }); v.to({ pen: 5 }, { dur: 5200, delay: 300, ease: 'linear' }); } else v.set({ pen: 5 }); }
     else v.set({ pen: 5 });
@@ -360,7 +360,7 @@ export default async function (ctx) {
     if (ctx.step === 1) { head(g, '+' + round(FLUX), ctx.phone ? ['19 February to', '22 April 2018'] : ['deaths, 19 February', 'to 22 April 2018,', 'against the four', 'years around it'], v.one); note(g, 9.5 / 52, 26777, 29600, ['26,777', 'in one week of March'], v.one); }
     if (ctx.step === 2) { const s = S.mine ? total(0, 105, j => S.mine[j]) : 0; if (s) head(g, fmt.num(s / 1e6, 2) + ' million', ['deaths in two years, by your line', S.upto < 104 ? 'draw on to the end of 2021' : 'scroll on, and the real weeks will come'], v.paper, theme.you); else head(g, '2019', ['Germany, the last week of the year'], v.paper); }
     if (ctx.step === 3) { const n = Math.min(two[1], two[0] + Math.floor(v.run)), x = above(two[0], Math.max(two[0], n))[0] || 0; tell(x); head(g, plus(x), [`deaths against ${S.green ? 'your line' : 'the average of 2015 to 2019'}`, n > two[0] ? (v.run >= 105 ? 'Germany, 2020 and 2021' : `up to ${day(C.wk[n - 1].i, 6)}`) : '']); }
-    if (ctx.step === 5) head(g, '30,000 to 203,000', ['excess deaths in Germany in 2020 and 2021, by six teams'], clamp(v.rows * 6));
+    if (ctx.step === 5) head(g, '30,000 to 203,000', [`excess deaths in Germany${ctx.box.w < 330 ? ',' : ' in'} 2020 and 2021${ctx.box.w < 330 ? '' : ', by six teams'}`], clamp(v.rows * 6));
     board(g); scale(g); clocks(g); play(g);
     return (ctx.step === 2 && !S.mine && !ctx.still) || (ctx.step === 4 && S.ruler < 3) || E.on;
   }

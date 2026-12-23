@@ -145,6 +145,7 @@ export class Scene {
       const mod = await import(new URL((this.root.dataset.module || this.id) + '.js', MODULES).href);
       await document.fonts?.ready;
       this.api = (await mod.default(this)) || {};
+      this.$$('output').forEach(o => o.closest('[aria-live]') || o.setAttribute('aria-live', 'off')); // numbers inside sentences and sliders change many times a second; a screen reader must not announce each
       this._bindPointer();
       this.api.resize?.();
       you.on(p => { if (this.state === 'ready') { this._call('you', p); this.dirty = true; } });

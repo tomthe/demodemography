@@ -228,7 +228,7 @@ export default async function (ctx) {
     const ph = ctx.phone, { plot, cw, col } = G, mag = v.mag, size = ph ? 12.5 : 14, U = unit();
     g.save(); g.globalAlpha = k;
     // the scale: multiples of the average, or per cent from the straight trend once the picture is enlarged
-    const rows = (list, a) => { if (a > 0.01) for (const [e, name] of list) { const y = PY(e); if (y < plot.y - 2 || y > plot.b + 2 || (v.left > 0.01 && y < G.top + 62)) continue; g.save(); g.globalAlpha *= a; col.forEach(x => line(g, x, y, x + cw, y, theme.rule, 1)); text(g, name, col[0] - (ph ? 4 : 9), y + 5, { size: ph ? 12.5 : 14, color: theme.ink3, align: 'right' }); g.restore(); } };
+    const rows = (list, a) => { if (a > 0.01) for (const [e, name] of list) { const y = PY(e); g.font = `500 14px "Familjen Grotesk"`; if (y < plot.y - 2 || y > plot.b + 2 || (v.left > 0.01 && y < G.top + 62)) continue; g.save(); g.globalAlpha *= a; col.forEach(x => line(g, x, y, x + cw, y, theme.rule, 1)); text(g, name, ph ? col[0] - 4 : Math.max(col[0] - 9, 6 + g.measureText(name).width), y + 5, { size: ph ? 12.5 : 14, color: theme.ink3, align: 'right' }); g.restore(); } };
     rows([[Math.log(100), ph ? '100' : '× 100'], [Math.log(10), ph ? '10' : '× 10'], [0, ph ? '1' : 'average'], [-Math.log(10), ph ? '1/10' : '÷ 10'], [-Math.log(100), ph ? '' : '÷ 100']], 1 - smooth(mag * 3)); rows([[Math.log(1.1), '+10%'], [0, ph ? '0' : 'trend'], [Math.log(0.9), '−10%']], smooth(mag * 3 - 2));
     col.forEach((x, j) => {
       line(g, x, plot.mid, x + cw, plot.mid, theme.ink3, 1.5);

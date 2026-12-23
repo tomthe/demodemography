@@ -184,7 +184,7 @@ export default async function (ctx) {
       if (st.hover != null) { const x = X(Y0 + st.hover + 0.5); line(g, x, Y(PIECE[st.hover][0]), x, Y(PIECE[st.hover][CUT]), theme.ink, L.ph ? 2 : 4); }
       // the gap inside one country, on the same scale of ages
       const x = X(2024) + (L.ph ? 26 : 46), y = RICH.map(Y); line(g, x, y[0], x, y[1], theme.ink, 1.5); for (const q of y) line(g, x - 5, q, x + 5, q, theme.ink, 2.5);
-      const s = L.ph ? 12.5 : 14; if (L.ph) { label(g, 'richest', x + 9, y[1] + 4, { size: s }); label(g, 'poorest', x + 9, y[0] + 4, { size: s }); label(g, 'US men', x + 9, (y[0] + y[1]) / 2 + 4, quiet({ size: s })); } else { label(g, 'richest 1%: 87.3', x + 11, y[1] + 2, { size: s }); label(g, 'poorest 1%: 72.7', x + 11, y[0] + 8, { size: s }); ['expected age at', 'death, men of 40,', 'United States,', '2001 to 2014'].forEach((q, i) => label(g, q, x + 11, y[0] + 30 + i * 18, quiet({ size: s }))); }
+      const s = L.ph ? 13 : 14; if (L.ph) { label(g, 'richest', x + 9, y[1] + 4, { size: s }); label(g, 'poorest', x + 9, y[0] + 4, { size: s }); label(g, 'US men', x + 9, (y[0] + y[1]) / 2 + 4, quiet({ size: s })); } else { label(g, 'richest 1%: 87.3', x + 11, y[1] + 2, { size: s }); label(g, 'poorest 1%: 72.7', x + 11, y[0] + 8, { size: s }); ['expected age at', 'death, men of 40,', 'United States,', '2001 to 2014'].forEach((q, i) => label(g, q, x + 11, y[0] + 30 + i * 18, quiet({ size: s }))); }
     });
   }
 
@@ -207,8 +207,8 @@ export default async function (ctx) {
       const i = n - 1, p = ctx.you.get(), done = smooth((t - R1 + 3) / 3) * (1 - small);
       if (done < 1 && !small) { dot(g, X(R0 + i), Y(W[i]), r * 2, theme.ink, theme.ground); label(g, LAND[rec.who[i]], X(R0 + i) + 12, Y(W[i]) + 22); }
       fade(g, done, () => {
-        for (const [y, a, q, al] of L.ph ? [[1866, 45.5, 'Norway']] : [[1842, 42.2, 'Sweden'], [1868, 45.2, 'Norway'], [1932, 59.6, 'Australia'], [1966, 71.2, 'Iceland'], ...(L.c ? [] : [[1991, 77.6, 'Japan']])]) label(g, q, X(y), Y(a), { align: al || (y < 1850 ? 'left' : 'center'), color: theme.ink2, size: L.size });
-        label(g, 'women', X(2024), Y(88.9), { align: 'right', size: L.size - 1 }); label(g, L.ph ? 'both sexes' : 'women and men', X(2024), Y(L.ph ? 73.6 : L.c ? 77 : 80.5), { align: 'right', size: L.size - 1, color: theme.ink2 });
+        for (const [y, a, q, al] of L.ph ? [[1866, 45.5, 'Norway']] : [[1842, 42.2, 'Sweden'], [1868, 45.2, 'Norway'], [1932, 59.6, 'Australia'], [1966, 71.2, 'Iceland'], ...(L.c || ctx.box.w < 720 ? [] : [[1991, 77.6, 'Japan']])]) label(g, q, X(y), Y(a), { align: al || (y < 1850 ? 'left' : 'center'), color: theme.ink2, size: L.size });
+        label(g, 'women', X(2024), Y(88.9), { align: 'right', size: L.size - 1 }); label(g, L.ph || ctx.box.w < 720 ? 'both sexes' : 'women and men', X(2024), Y(L.ph ? 73.6 : L.c || ctx.box.w < 720 ? 77 : 80.5), { align: 'right', size: L.size - 1, color: theme.ink2 });
         dial(g);
       });
       if (p && p.born >= 1850 && p.born <= R1) fade(g, small ? (p.born > 1952 ? 1 : 0) : done, () => { const y = p.born, a = women(y); dot(g, X(y), Y(a), L.ph ? 5 : 7, theme.you, theme.ground); label(g, L.ph ? 'you' : `you, born ${y}: ${fmt.num(a, 1)}`, X(y) - (L.ph ? 7 : 11), Y(a) - (L.ph ? 5 : 8), { color: theme.you, weight: 700, align: 'right' }); });
@@ -243,10 +243,10 @@ export default async function (ctx) {
   function yours(g) {
     if (v.now < 0.005) return; const m = st.mine;
     fade(g, smooth(v.now * 3 - 2), () => {
-      line(g, X(2016), Y(100), L.x1, Y(100), theme.ink, 1.5); label(g, '100 years', X(2016) - 8, Y(100) + 5, { align: 'right' }); if (!L.ph) label(g, L.c ? 'women, best country' : 'the record: women, best country', X(1952), Y(L.c ? 81 : 84), quiet({ halo: theme.ground })); label(g, L.ph ? 'ceiling of 1990: 85' : 'the ceiling of 1990, for women and men together: 85', X(R1) + (L.ph ? 12 : 24), Y(85) + 5, quiet({ size: L.ph ? 12.5 : 14, halo: theme.ground }));
+      line(g, X(2016), Y(100), L.x1, Y(100), theme.ink, 1.5); label(g, '100 years', X(2016) - 8, Y(100) + 5, { align: 'right' }); if (!L.ph) label(g, L.c || ctx.box.w < 720 ? 'women, best country' : 'the record: women, best country', X(1952), Y(L.c ? 81 : ctx.box.w < 720 ? 82.5 : 84), quiet({ halo: theme.ground })); label(g, L.ph ? 'ceiling of 1990: 85' : ctx.box.w < 720 ? 'the ceiling of 1990, for both sexes: 85' : 'the ceiling of 1990, for women and men together: 85', X(R1) + (L.ph ? 12 : 24), Y(85) + 5, quiet({ size: L.ph ? 13 : 14, halo: theme.ground }));
       fade(g, v.refs, () => {
         for (const r of refs) curve(g, END - R1 + 1, i => [X(R1 + i), Y(r(R1 + i))], theme.ink, 2, { dash: [0.1, 5.5] }); curve(g, END - R1, i => [X(R1 + 1 + i), Y(UN(R1 + 1 + i))], theme.ink3, 2, { dash: [0.1, 5.5] });
-        const e = L.x1, o = { align: 'right', size: L.ph ? 12.5 : 15, haloWidth: 6 }; label(g, L.ph ? `6 h a day: ${WHEN[0]}` : `six hours a day: 100 in ${WHEN[0]}`, X(L.ph ? 2077 : 2070), Y(L.ph ? 105 : 103), o); label(g, L.ph ? `3 h a day: ${WHEN[1]}` : `three hours a day: 100 in ${WHEN[1]}`, e, Y(L.ph ? 81.5 : 87.7), o); label(g, L.ph ? 'UN projection: 97.4' : 'UN projection for Japan: 97.4 in 2100', e, Y(L.ph ? 87.6 : 90), { ...o, color: theme.ink2 });
+        const e = L.x1, o = { align: 'right', size: L.ph ? 13 : 15, haloWidth: 6 }; label(g, L.ph ? `6 h a day: ${WHEN[0]}` : `six hours a day: 100 in ${WHEN[0]}`, X(L.ph ? 2077 : 2070), Y(L.ph ? 105 : 103), o); label(g, L.ph ? `3 h a day: ${WHEN[1]}` : `three hours a day: 100 in ${WHEN[1]}`, e, Y(L.ph ? 81.5 : 87.7), o); label(g, L.ph ? 'UN projection: 97.4' : 'UN projection for Japan: 97.4 in 2100', e, Y(L.ph ? 87.6 : 90), { ...o, color: theme.ink2 });
         
       });
       if (m) {
@@ -260,7 +260,7 @@ export default async function (ctx) {
   const reachOf = m => { const i = m.findIndex(a => a >= 100); return i < 0 ? null : R1 + i; };
   function verdict() {
     const m = st.mine; if (!m || !st.done) return ctx.out('result', 'When your line is drawn, others appear beside it.');
-    const y = reachOf(m), h = hours(); ctx.out('result', `${y ? `You say ${y}` : 'You say not before 2100'}, at ${h < 0 ? 'minus ' : ''}${fmt.num(Math.abs(h), 1)} hours a day on average. The old pace gives ${WHEN[0]}, the pace since 2000 gives ${WHEN[1]}. In 2002 the authors of the record line expected 100 in about six decades.`);
+    const y = reachOf(m), h = hours(); ctx.out('result', `${y ? `You say ${y}` : 'You say not before 2100'}, at ${h < 0 ? 'minus ' : ''}${fmt.num(Math.abs(h), 1)} hours a day on average. The old pace gives ${WHEN[0]}, the pace since 2000 gives ${WHEN[1]}. In 2002 the authors of the record line expected 100 in about six decades, if it went on.`);
   }
   function finish() { st.done = true; v.to({ refs: 1 }, { dur: 900, delay: 200 }); verdict(); }
   const start = ui.range(ctx.controls('.slide'), { label: 'Fifty years from', min: Y0, max: Y1 - 50, step: 1, value: 1900, format: y => `${y} to ${y + 50}`, on: y => { st.from = y; ctx.invalidate(); } });
@@ -274,7 +274,7 @@ export default async function (ctx) {
     const m = st.mine, from = first ? R1 : st.pen.y, was = first ? NOW : st.pen.a; if (y >= m.length + R1 || y > from) for (let q = from + 1; q <= y; q++) m[q - R1] = lerp(was, a, (q - from) / (y - from)); else { m.length = y - R1 + 1; m[y - R1] = a; } // going back shortens the line
     st.pen = { y, a }; ctx.invalidate();
   }
-  const near = p => { if (ctx.step !== LAST || p.x < X(R1) - 24 || p.y > L.y1 || p.y < L.y0) return false; const y = Math.round(clamp(R1 + ((p.x - X(R1)) / (X(END) - X(R1))) * (END - R1), R1, END)), a = mineAt(y) ?? NOW; return !L.ph || Math.hypot(p.x - X(R1), p.y - Y(NOW)) < 44 || (st.mine && Math.abs(p.y - Y(a)) < 30); };
+  const near = p => { if (ctx.step !== LAST || p.x < X(R1) - 24 || p.y > L.y1 || p.y < L.y0) return false; const y = Math.round(clamp(R1 + ((p.x - X(R1)) / (X(END) - X(R1))) * (END - R1), R1, END)), a = mineAt(y) ?? NOW; return (!L.ph && !p.touch) || Math.hypot(p.x - X(R1), p.y - Y(NOW)) < 44 || (st.mine && Math.abs(p.y - Y(a)) < 30); };
   function tip(p) {
     if (ctx.step === LAST) ctx.cursor(near(p) ? 'crosshair' : ''); else ctx.cursor('');
     if (ctx.step === 3 || ctx.step === LAST) { const y = Math.round(v.t0 + ((p.x - L.x0) / L.w) * (v.t1 - v.t0)), i = y - R0; if (i >= 0 && i < W.length && p.y > L.y0 && p.y < L.y1 && Math.abs(p.y - Y(W[i])) < 60) return ctx.tip.show(p.x, p.y, `<b>${y}: ${fmt.num(W[i], 1)}</b><br>women, ${data.capital(LAND[rec.who[i]])}<br>${fmt.num(BOTH[i], 1)} women and men, best country`); }
@@ -286,7 +286,7 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- steps
   const SAY = ['Survival curves for Sweden for every year from 1751 to 2024. In 1751 28 of 100 newborns would reach 65, in 2024 93. Life expectancy rose from 38.4 to 83.8 years.',
-    'The gap between the survival curves of 1900 and 1950, coloured by the age whose better survival made it, and the same for 2000 and 2024. The first gain is 18.9 years, 57% from children under 15. The second is 4.1 years, 63% from people aged 65 and over.',
+    'The gap between the survival curves of 1900 and 1950, coloured by the age whose better survival made it, and the same for 2000 and 2024. The first gain is 18.9 years, 56% from children under 15. The second is 4.1 years, 63% from people aged 65 and over.',
     'For every year since 1751 an upright bar from the age at which a quarter have died to the age at which three quarters have. It shrinks from 3 to 68 in 1751 to 79 to 92 in 2024.',
     'The highest life expectancy of women in any country, 1840 to 2023, rises from 46 to 87 years along a nearly straight line and passes the ceilings announced in 1928, 1936 and 1952.',
     'The record from 1950 to 2023 with room to draw it on to 2100.'];

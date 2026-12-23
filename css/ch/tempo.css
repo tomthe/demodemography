@@ -1,6 +1,6 @@
 #tempo .paper { border-top: 5px double var(--ink); padding-top: 9px; color: var(--ink); }
 #tempo .paper .date { font: 500 16px/1.25 var(--text); color: var(--ink-2); font-feature-settings: "tnum"; }
-#tempo .paper .say { font: 900 46px/1.03 var(--display); letter-spacing: -.03em; margin-top: 7px; text-wrap: balance; }
+#tempo .paper .say { font: 900 clamp(34px, 3.4vw, 46px)/1.03 var(--display); letter-spacing: -.03em; margin-top: 7px; text-wrap: balance; }
 #tempo .paper .say span span { display: inline-block; }
 #tempo .paper .old { background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 57% / var(--struck, 0%) .085em; }
 #tempo .result { min-height: 6.2em; font-weight: 500; margin-top: 14px; }

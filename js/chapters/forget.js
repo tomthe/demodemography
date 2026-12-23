@@ -3,7 +3,7 @@
 // the right and loses its dead, and a new column grows in at the left. Nothing else ever happens here.
 // Two skylines can share one horizon: the second hangs below it like a reflection, so equal shapes are symmetrical.
 
-import { clamp, lerp, ease, smooth, sum, linear, fmt, font, text, line, dot, curve, ageGradient, ageStrip, rgba, data, demog } from '../kit/index.js';
+import { clamp, lerp, ease, smooth, sum, linear, fmt, font, text, line, dot, curve, ageGradient, ageStrip, rgba, h, data, demog } from '../kit/index.js';
 
 const N = 101, LAST = 5, LONG = 150;
 const FORGOTTEN = 0.05;                            // fewer than 1 in 20 would have to change their age
@@ -161,7 +161,7 @@ export default async function (ctx) {
   }
   /** the Leslie matrix as a picture of itself: births in the top row, survivors below the diagonal, zeros everywhere else */
   function matrix(g, one, two) {
-    const c = ctx.phone ? 5.4 : ctx.compact ? 7.5 : 12.6, x0 = ctx.box.r - SLOTS * c, y0 = G.sky + (ctx.phone ? 6 : 8), { surv, fert } = cells, most = Math.max(...fert), was = g.globalAlpha, size = ctx.phone ? 13 : 14;
+    const c = ctx.phone ? 5.4 : ctx.compact ? 7.5 : Math.min(12.6, G.room / 27), x0 = ctx.box.r - SLOTS * c, y0 = G.sky + (ctx.phone ? 6 : 8), { surv, fert } = cells, most = Math.max(...fert), was = g.globalAlpha, size = ctx.phone ? 13 : 14;
     g.fillStyle = theme.a('ink3', 0.5); g.beginPath(); for (let i = 0; i < SLOTS; i++) for (let j = 0; j < SLOTS; j++) if (i !== j + 1 && (i || fert[j] < 0.002)) g.rect(x0 + (j + 0.5) * c - 0.7, y0 + (i + 0.5) * c - 0.7, 1.4, 1.4); g.fill();
     const cell = (i, j, part, k) => { const r = c * 0.92 * Math.sqrt(part); g.globalAlpha = was * lerp(0.5, 1, k); g.fillStyle = theme.age(5 * j + 2.5); g.fillRect(x0 + (j + 0.5) * c - r / 2, y0 + (i + 0.5) * c - r / 2, r, r); };
     surv.forEach((s, j) => cell(j + 1, j, s, one)); fert.forEach((f, j) => f > 0.002 && cell(0, j, f / most, two)); g.globalAlpha = was;
@@ -251,10 +251,15 @@ export default async function (ctx) {
   }
   const zone = p => { const s = G.strip; return ctx.step !== LAST ? null : p.x > X(0) - 14 && p.x < X(N) + 10 && p.y > G.sky - 20 && p.y < G.floor + 12 ? 'sky' : p.x > s.x0 - 10 && p.x < s.x1 + 10 && p.y > s.y0 - 12 && p.y < ctx.box.b + 6 ? 'strip' : null; };
   const yearAt = x => ((x - G.strip.x0) / (G.strip.x1 - G.strip.x0)) * T;
+  let from = null; // a finger draws once it goes sideways; going up or down it scrolls the page (touch-action in the stylesheet)
   ctx.onPointer({
-    move(p) { const z = zone(p); ctx.cursor(z === 'sky' ? 'crosshair' : z ? 'ew-resize' : ''); hover = z === 'sky' ? Math.floor(X.invert(p.x)) : -1; },
-    leave() { hover = -1; ctx.cursor(''); },
-    grab(p) { hand = zone(p); if (hand === 'sky') touch(p); else if (hand) seek(yearAt(p.x)); return hand; },
+    move(p) {
+      if (p.touch && from) { if (hand === 'sky') paint(p); else if (Math.abs(p.x - from.x) > Math.max(5, Math.abs(p.y - from.y))) { hand = 'sky'; touch(from); paint(p); } return; }
+      const z = zone(p); ctx.cursor(z === 'sky' ? 'crosshair' : z ? 'ew-resize' : ''); hover = z === 'sky' ? Math.floor(X.invert(p.x)) : -1;
+    },
+    leave() { hover = -1; ctx.cursor(''); if (from) { from = null; if (hand) asked = ctx.now; hand = null; } },
+    tap(p) { if (from) touch(p); from = hand = null; asked = ctx.now; },
+    grab(p) { hand = zone(p); from = null; if (p.touch && hand === 'sky') { from = p; hand = null; } if (hand === 'sky') touch(p); else if (hand) seek(yearAt(p.x)); return hand; },
     drag(p) { if (hand === 'sky') paint(p); else seek(yearAt(p.x)); },
     drop(p) { hand = null; asked = ctx.now; hover = p.touch || zone(p) !== 'sky' ? -1 : Math.floor(X.invert(p.x)); },
   });
@@ -275,7 +280,7 @@ export default async function (ctx) {
   }
   function finger(g, x, y, age) { const r = ctx.compact ? 24 : 17; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.strokeStyle = theme.ink; g.lineWidth = 3; g.stroke(); if (age != null) text(g, `age ${age}`, clamp(x, X(0) + 28, X(N) - 28), Math.max(G.sky - 8, y - r - 12), { size: G.size, weight: 700, color: theme.ink, align: 'center', halo: theme.ground }); }
   function result(g) {
-    const lim = limit(M), alpha = smooth((year - film.end) / 3), s = ctx.phone ? 23 : ctx.compact ? 30 : 44, o = { align: 'right', halo: theme.ground, haloWidth: 8, alpha }; if (!alpha) return;
+    const lim = limit(M), alpha = smooth((year - film.end) / 3), s = ctx.phone ? Math.min(23, ctx.box.w / 14.6) : ctx.compact ? 30 : 44, o = { align: 'right', halo: theme.ground, haloWidth: 8, alpha }; if (!alpha) return;
     const [big, small] = film.dies ? ['Nobody left', 'No one here was young enough to have daughters'] : !film.gone ? ['Nothing to forget', 'This was the final shape already'] : film.gone >= lim ? [`${film.gone} years`, 'Nothing is remembered longer with these rates'] : [`Forgotten after ${film.gone} years`, `The longest possible is ${lim}`];
     text(g, big, ctx.box.r, G.sky + s, { size: s, weight: 800, face: 'display', color: theme.ink, ...o }); text(g, small, ctx.box.r, G.sky + s + G.size * 1.7, { size: G.size, color: theme.ink2, ...o });
   }
@@ -307,6 +312,8 @@ export default async function (ctx) {
   const starts = ui.choice(box, { label: 'Start with', value: 'city', options: [['city', 'A city'], ['newborn', 'Only newborns'], ['forty', 'Only 40-year-olds'], ['upside', 'Upside down'], ['home', `${await nameOf(ctx.home)} 2023`], ['nothing', 'Nobody yet']], on: name => { intro = 1; load(name); } });
   const places = ui.choice(box, { label: 'Birth and death rates of 2023 in', value: 'WLD', options: [['WLD', 'the world'], ['NGA', 'Nigeria'], ['KOR', 'South Korea'], ['own', await nameOf(own())]], on: id => { intro = 1; setRates(id === 'own' ? own() : id); } });
   const slider = ui.range(box, { label: 'Years passed', max: T, step: 1, on: seek });
+  const keys = h('div', { class: 'keys' }), spot = ui.range(keys, { label: 'Draw at age', max: 99, step: 3, value: 30 }); box.append(keys); // the keyboard's way to draw, on screen while it is used
+  ui.range(keys, { label: 'Height of the columns there', max: 100, step: 5, value: 50, format: x => `${x}%`, on: x => touch({ x: X(spot.value + 0.5), y: G.floor - (x / 100) * (G.room - 1) }) });
   function label(y) {
     const s = playing ? 'Pause' : year && year >= film.stop ? 'Again' : year ? 'Go on' : 'Start'; if (s !== said) { said = s; start.text(s, playing ? 'pause' : s === 'Again' ? 'again' : 'play'); } start.disable(film.none);
     if (slider.value !== y) slider.set(y);
@@ -330,7 +337,7 @@ export default async function (ctx) {
     if (v.tower > 0.88) {
       if (v.stand > 0) echoes(g, i === 2 ? passed(ms, G.lexis.T, 1700, 8, 16, 5) : G.lexis.T);
       const s = skylines(g, Math.max(1, i), ms), k = Math.floor(s.t), on = smooth((ms - 900) / 500); busy = s.busy;
-      if (i === 1) { tell([String(k), later], [pct(D[1][k]), short ? 'would have to change their age' : 'would have to change their age to match the other world']); absurd.forEach((a, w) => tag(g, !w, [w ? 'Began as 1,000 women aged 40' : 'Began as 1,000 newborn girls', `now ${fmt.int(a.size[k])}${w && !ctx.compact ? `, drawn ${Math.round(absurd[0].q / absurd[1].q)} times as large` : ''}`], on)); }
+      if (i === 1) { tell([String(k), later], [pct(D[1][k]), short || ctx.box.w < 720 ? 'would have to change their age' : 'would have to change their age to match the other world']); absurd.forEach((a, w) => tag(g, !w, [w ? 'Began as 1,000 women aged 40' : 'Began as 1,000 newborn girls', `now ${fmt.int(a.size[k])}${w && !ctx.compact ? `, drawn ${Math.round(absurd[0].q / absurd[1].q)} times as large` : ''}`], on)); }
       if (i === 2) tell([String(k), later]);
       if (i > 2 && i < LAST) FILM[i].forEach((P, w) => trace(g, P[0], s.scale, v.base + (w ? G.gut : 0), w ? 1 : -1, 0.7 * smooth((ms - 1400) / 600)));
       if (i > 2 && i < LAST) { const a = i === 3 ? 72 : 60, y = v.base - FILM[i][0][0][a] * s.scale - 9; if (y > G.top + (ctx.compact ? 54 : 24) + G.size) text(g, i === 3 ? (short ? 'start' : 'both began like this') : '1950', X(a), y, { size: ctx.compact ? 14 : 15, color: theme.ink2, halo: theme.ground, alpha: smooth((ms - 1600) / 600) }); }

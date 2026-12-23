@@ -97,7 +97,7 @@ export default async function (ctx) {
     const x = P.x(my.year + 0.5), y = P.y(my.bn), way = toPeak(my.year + 0.5, my.bn), r = ph ? 9 : 12; // the reader's own answer
     if (my.moved) dots(g, 40, i => { const [a, b] = way(i / 39); return [P.x(a), P.y(b)]; }, theme.you, ph ? 1.6 : 2.6);
     dot(g, x, y, r, theme.you, theme.ground, 2); 
-    if (!my.moved) text(g, 'drag', x + r + 7, y - 8, { size, weight: 700, color: theme.you, halo: theme.ground }); else { const yy = v.teams > 0.5 && my.bn < popAt(my.year + 0.5) ? y + r + (ph ? 16 : 24) : y - r - (ph ? 8 : 12); text(g, `${my.year}: ${fmt.num(my.bn, 1)}${ph ? '' : ' billion'}`, clamp(x, P.x0 + 70, P.x1 - 60), yy, { size: ph ? 14 : 20, weight: 800, face: 'display', color: theme.you, align: 'center', halo: theme.ground }); }
+    if (!my.moved) text(g, 'drag', x + r + 7, y - 8, { size, weight: 700, color: theme.you, halo: theme.ground }); else { const yy = v.teams > 0.5 && my.bn < popAt(my.year + 0.5) ? y + r + (ph ? 16 : 24) : y - r - (ph ? 8 : 12); text(g, `${my.year}: ${fmt.num(my.bn, 1)}${ph ? '' : ' billion'}`, clamp(x, P.x0 + 70, P.x1 - (ph ? 40 : 82)), yy, { size: ph ? 14 : 20, weight: 800, face: 'display', color: theme.you, align: 'center', halo: theme.ground }); }
     if (v.teams > 0.9 && my.moved) block(g, verdict(), P.x0 + (ph ? 6 : 14), P.y(12) + (ph ? 22 : 34), { width: ph ? 156 : 240, size: ph ? 13 : 16, weight: 600, color: theme.you, alpha: smooth(v.teams * 10 - 9), leading: 1.2, halo: theme.ground });
     g.restore();
   }
@@ -153,7 +153,7 @@ export default async function (ctx) {
     const yc = Y(CALMENT); const xc = lerp(x0 - (ph ? 10 : 20), L + (ph ? 40 : 60), v.play); line(g, xc, yc, R, yc, theme.ink, 1.5); text(g, ph ? 'Calment, 122.4' : 'Jeanne Calment, 122.4', xc, yc - (ph ? 6 : 9), { size: ph ? 13 : 17, weight: 700, color: theme.ink, halo: theme.ground });
     if (field.length && F0 >= best - 110) { const x = X(field[field.length - 1], best) + (best - 110) * py, y = Y(best), near = Math.abs(y - yc) < 26 ? (y > yc ? 14 : 0) : 0; text(g, fmt.num(Math.floor(best * 10) / 10, 1), x - (ph ? 9 : 16), y + (ph ? 5 : 8) + near, { size: ph ? 17 : 28, weight: 800, face: 'display', color: theme.ink, align: 'right', halo: theme.ground }); }
     if (v.play < 0.99) { // the count in the empty corner, bottom right
-      const al = 1 - v.play, t = ctx.step === 3 ? ctx.now - st.run : 1e9, mid = ctx.compact, x = ph ? L + 92 : mid ? L + 128 : R, y = mid ? Y(118.7) : y0 - 86, k = Math.floor(F0), done = F0 >= best - 110, big = { size: ph ? 34 : mid ? 50 : 76, weight: 800, face: 'display', color: theme.ink, align: mid ? 'left' : 'right', alpha: al, halo: theme.ground }, small = { size: ph ? 13 : 17, color: theme.ink, align: mid ? 'left' : 'right', alpha: al, halo: theme.ground, leading: 1.2 };
+      const al = 1 - v.play, t = ctx.step === 3 ? ctx.now - st.run : 1e9, mid = ctx.compact, x = ph ? L + 92 : mid ? L + 128 : R, y = mid ? Y(ph && ctx.H < 360 ? 117.6 : 118.7) : y0 - 86, k = Math.floor(F0), done = F0 >= best - 110, big = { size: ph ? 34 : mid ? 50 : 76, weight: 800, face: 'display', color: theme.ink, align: mid ? 'left' : 'right', alpha: al, halo: theme.ground }, small = { size: ph ? 13 : 17, color: theme.ink, align: mid ? 'left' : 'right', alpha: al, halo: theme.ground, leading: 1.2 };
       if (done) { const sz = ph ? 18 : mid ? 26 : 40; const said = best > CALMENT ? 'falls.' : 'stands.'; block(g, mid ? ['Calment’s record', said] : ['Calment’s', 'record', said], x, y - sz * (mid ? 0.9 : 2), { ...big, size: sz, leading: 1.05 }); block(g, mid ? ['The last one', `died at ${Math.floor(best)}.`] : [`The last of these thousand died at ${Math.floor(best)}.`], x, y + (ph ? 20 : mid ? 26 : 32), small); }
       else { text(g, fmt.int(F0 ? alive : n), x, y, big); block(g, F0 ? ['alive at ' + (110 + k)] : ['people, everyone', 'is 110'], x, y + (ph ? 17 : 30), small); }
     }
@@ -213,10 +213,10 @@ export default async function (ctx) {
   const dim = places.filter(p => p.model && p.kind !== 'aggregate'), dimPeople = dim.reduce((s, p) => s + p.pop, 0);
   ctx.out('dim', fmt.big(dimPeople, 2));
   const TOOLS = [ // where, label place (share of the box), lines: [desktop], [phone]
-    { at: [10, 56], x: 0.33, top: true, big: '6 million', lines: ['people in Denmark’s registers,', 'followed day by day'], few: ['in Denmark’s', 'daily registers'] },
+    { at: [10, 56], x: 0.31, top: true, big: '6 million', lines: ['people in Denmark’s registers,', 'followed day by day'], few: ['in Denmark’s', 'daily registers'] },
     { at: [32, 49], x: 0.65, top: true, big: '5.3 million', lines: ['displaced in Ukraine in three weeks,', 'seen through Facebook’s users'], few: ['displaced in Ukraine,', 'seen on Facebook'] },
     { at: [-112, 38], x: 0.02, top: false, big: '13 million', lines: ['people in one family tree,', 'joined from online profiles'], few: ['people in one', 'family tree'] },
-    { at: [22, -6], x: 0.39, top: false, big: '17,554', lines: ['districts in 99 countries,', 'child deaths mapped in each'], few: ['districts with', 'child deaths'] }];
+    { at: [22, -6], x: 0.39, top: false, big: '17,554', lines: ['districts in 99 countries,', 'mapped by child deaths'], few: ['districts with', 'child deaths'] }];
   function knowing(g) {
     if (v.map <= 0.01 || !land.list.length) return; g.save(); g.globalAlpha = v.map; const hot = st.hover;
     for (const c of land.list) { const k = smooth(v.lit * 1.5 - (c.west + 2.7) / 5.4 * 0.5), med = c.p ? all.at(c.p.id, 'med', 2023) : NaN, counted = c.p && !c.p.model; g.fillStyle = !(med > 0) ? theme.a('ink', 0.08) : theme.age(med, counted ? lerp(0.2, 1, k) : 0.2); g.fill(c.path, 'evenodd'); g.strokeStyle = hot === c ? theme.ink : theme.ground; g.lineWidth = hot === c ? 2 : 0.6; g.stroke(c.path); }
@@ -225,7 +225,7 @@ export default async function (ctx) {
       const n = ph ? 2 : 2, low = ty + (ph ? 34 : 50), lx = clamp(x, tx + 10, tx + (ph ? 90 : 150)); line(g, x, y, lx, t.top ? low + 4 : ty - (ph ? 18 : 30), theme.a('ink', 0.7), 1.2); dot(g, x, y, ph ? 3.5 : 5, theme.ink, theme.ground, 1.5);
       text(g, t.big, tx, ty, { size: ph ? 18 : 30, weight: 800, face: 'display', color: theme.ink, halo: theme.ground }); block(g, ph ? t.few : t.lines, tx, ty + (ph ? 16 : 22), { size: ph ? 13 : 15, color: theme.ink, halo: theme.ground, leading: 1.2 }); g.restore();
     });
-    if (!ph) { const x = L + W * 0.72, y = Math.min(B - 68, land.low + 60); text(g, fmt.big(dimPeople, 2), x, y, { size: 30, weight: 800, face: 'display', color: theme.accent, alpha: smooth(v.lit * 5 - 4) }); block(g, ['people live where ages at', 'death come from a model (dim)'], x, y + 22, { size: 15, color: theme.ink, leading: 1.2, alpha: smooth(v.lit * 5 - 4) }); }
+    if (!ph) { const x = L + W * (ctx.compact ? 0.69 : 0.72), y = Math.min(B - 68, land.low + 60); text(g, fmt.big(dimPeople, 2), x, y, { size: 30, weight: 800, face: 'display', color: theme.accent, alpha: smooth(v.lit * 5 - 4) }); block(g, ctx.compact ? ['people live where ages at', 'death are modelled (dim)'] : ['people live where ages at', 'death come from a model (dim)'], x, y + 22, { size: 15, color: theme.ink, leading: 1.2, alpha: smooth(v.lit * 5 - 4) }); }
     text(g, 'colour: median age, UN estimates 2023', L, B - (ph ? 2 : 8), { size: ph ? 13 : 14, color: theme.ink2 });
     g.restore();
   }

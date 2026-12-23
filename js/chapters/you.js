@@ -145,11 +145,11 @@ export default async function (ctx) {
   }
 
   function numbers(g) { // above the points
-    const k = smooth((z - 0.07) / 0.06) * v.crowd; if (k <= 0.01) return; const b = ctx.box, { T, lo, right, X, top, base } = G, big = ctx.phone ? 30 : clamp(b.w * 0.052, 34, 60), y = b.y + (ctx.phone ? 14 : big * 0.62), sm = ctx.phone ? 13 : 16, n = ALL - lo, yrs = +T.toPrecision(2);
+    const k = smooth((z - 0.07) / 0.06) * v.crowd; if (k <= 0.01) return; const b = ctx.box, { T, lo, right, X, top, base } = G, tight = !ctx.compact && b.w < 800, big = ctx.phone ? 30 : clamp(b.w * 0.052, 34, 60), y = b.y + (ctx.phone ? 14 : big * 0.62), sm = ctx.phone ? 13 : 16, n = ALL - lo, yrs = +T.toPrecision(2);
     g.save(); g.globalAlpha *= k; const o = { size: big, weight: 800, face: 'display', color: theme.ink }, c = { size: sm, color: theme.ink2, weight: 500 };
-    text(g, `${Math.floor(n)} billion`, b.x - 2, y, o); text(g, `born in the last ${fmt.int(z > 0.995 ? 192000 : yrs)} years,`, b.x, y + sm * 1.35 + 2, c); text(g, ctx.phone ? 'a rough estimate' : 'a rough estimate. One point is ten million people', b.x, y + sm * 2.6 + 2, c);
+    text(g, `${Math.floor(n)} billion`, b.x - 2, y, o); text(g, `born in the last ${fmt.int(z > 0.995 ? 192000 : yrs)} years,`, b.x, y + sm * 1.35 + 2, c); text(g, ctx.phone ? 'a rough estimate' : tight ? 'a rough estimate.' : 'a rough estimate. One point is ten million people', b.x, y + sm * 2.6 + 2, c); if (tight) text(g, 'One point is ten million people', b.x, y + sm * 3.85 + 2, c);
     text(g, `${fmt.num(living / 1e9, 1)}${ctx.phone ? ' bn' : ' billion'}`, right, y, { ...o, align: 'right' }); text(g, `alive now, one in ${Math.round((n * 1e9) / living)}`, right, y + sm * 1.35 + 2, { ...c, align: 'right' });
-    const half = smooth((z - 0.93) / 0.07); if (half > 0 && !ctx.compact) { const x = X(when(ALL / 2), ALL / 2); g.globalAlpha *= half; line(g, x, b.y + 6, x, base, theme.ink, 1.5); text(g, 'half of all people', x + 9, b.y + 18, { size: 16, weight: 700, color: theme.ink }); text(g, 'were born by then,', x + 9, b.y + 37, c); text(g, 'about the year 200', x + 9, b.y + 56, c); }
+    const half = smooth((z - 0.93) / 0.07); if (half > 0 && !ctx.compact) { const x = X(when(ALL / 2), ALL / 2), d = tight ? 21 : 0; g.globalAlpha *= half; line(g, x, b.y + 6, x, base, theme.ink, 1.5); text(g, 'half of all people', x + 9, b.y + d + 18, { size: 16, weight: 700, color: theme.ink }); text(g, 'were born by then,', x + 9, b.y + d + 37, c); text(g, 'about the year 200', x + 9, b.y + d + 56, c); }
     g.restore();
   }
 

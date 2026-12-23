@@ -174,7 +174,7 @@ export default async function (ctx) {
       g.lineCap = 'round'; g.lineWidth = ph ? 5 : 9; for (let a = 0; a < Math.ceil(n); a++) { const [p0, q0] = at(a), [p1, q1] = at(Math.min(n, a + 1)); g.strokeStyle = theme.age(a); g.beginPath(); g.moveTo(p0, q0); g.lineTo(p1, q1); g.stroke(); }
       const ey = at(n)[1], ax = x + wall + (ph ? 9 : 15); if (Math.abs(ey - y(r[0])) > 14) arrow(g, ax, y(r[0]), ax, ey, theme.ink, ph ? 2 : 2.6, ph ? 9 : 13); };
     const p1 = ease.inOut(clamp(v.trail)), p2 = ease.inOut(clamp(v.trail - 1)); way(K.one, x1, p1); way(K.two, x2, p2);
-    for (const x of [x1, x2]) ageStrip(g, x, x + wall, f.floor + 8, theme, { ticks: co ? (x === x1 ? [0, 50] : [0, 50, 100]) : [0, 20, 40, 60, 80, 100], size: ph ? 12.5 : 14 });
+    for (const x of [x1, x2]) ageStrip(g, x, x + wall, f.floor + 8, theme, { ticks: co ? (x === x1 ? [0, 50] : [0, 50, 100]) : [0, 20, 40, 60, 80, 100], size: ph ? 13 : 14 });
     if (!ph) text(g, 'age', x1 - 12, f.floor + 32, { size: 14, color: theme.ink2, align: 'right' });
     const say = (n, l, x, yy, a, align) => { text(g, fmt.signed(n, 1), x, yy, { size: ph ? 24 : co ? 32 : 46, weight: 700, face: 'display', color: theme.ink, alpha: a, align, halo: theme.ground }); l.forEach((s, j) => text(g, s, x, yy + (ph ? 17 : 25) + j * (ph ? 15 : 20), { size: ph ? 13 : 16, weight: 600, color: theme.ink2, alpha: a, align, halo: theme.ground })); };
     say(K.age, co ? ['older', 'population'] : ['because the population', 'is older'], x1 + wall * 0.08, y(ph ? 16 : 16.5), smooth(p1 * 4 - 3), 'left');
@@ -191,14 +191,14 @@ export default async function (ctx) {
   const spot = (id, t) => { scales(); return I ? { x: sx(Math.max(sx.domain[0], val(id, 'e0', t))), y: sy(Math.min(sy.domain[1] * 1.015, val(id, 'cdr', t))), r: (ctx.phone ? 1.5 : 3) + Math.sqrt(val(id, 'pop', t) / 1.4e9) * (ctx.phone ? 11 : 24) * (1 + 0.3 * v.zoom) } : { x: ctx.box.cx, y: ctx.box.cy, r: 5 }; };
   function drawCloud(g) {
     if (v.cloud <= 0.01 || !I) return; const ph = ctx.phone, k = smooth(v.cloud * 2 - 1), t = st.year; scales(); g.save(); g.globalAlpha *= k;
-    axisY(g, sy, sx.range[0] - (ph ? 0 : 4), { ticks: v.zoom > 0.5 ? [0, 5, 10, 15, 20].filter(x => x < sy.domain[1]) : [0, 10, 20, 30, 40], color: theme.ink2, rule: theme.rule, grid: ctx.box.r, size: ph ? 12.5 : 14 }); text(g, 'deaths per 1,000 people', sx.range[0] - (ph ? 24 : 34), sy.range[1] - (ph ? 12 : 16), { size: ph ? 13 : 15, weight: 600, color: theme.ink });
+    axisY(g, sy, sx.range[0] - (ph ? 0 : 4), { ticks: v.zoom > 0.5 ? [0, 5, 10, 15, 20].filter(x => x < sy.domain[1]) : [0, 10, 20, 30, 40], color: theme.ink2, rule: theme.rule, grid: ctx.box.r, size: ph ? 13 : 14 }); text(g, 'deaths per 1,000 people', sx.range[0] - (ph ? 24 : 34), sy.range[1] - (ph ? 12 : 16), { size: ph ? 13 : 15, weight: 600, color: theme.ink });
     axisX(g, sx, sy(0), { ticks: (ph ? [30, 50, 60, 70, 80] : [30, 40, 50, 60, 70, 80]).filter(x => x > sx.domain[0] && (!ph || v.zoom > 0.5 || x < 80 && x !== 60)), color: theme.ink2, rule: theme.rule, size: ph ? 12.5 : 14, tick: 4 }); text(g, ph ? 'life expectancy' : 'life expectancy, years', ctx.box.r, sy(0) + (ph ? 32 : 40), { size: ph ? 13 : 15, weight: 600, color: theme.ink, align: 'right' });
     const own = ctx.you.get()?.country, q = big.map(c => ({ c, ...spot(c.id, t) })), join = c => (st.ids0.includes(c.id) ? 1 : v.join); g.save();
     for (const p of q) { const s = join(p.c); if (s <= 0.01) continue; g.globalAlpha = k * s; dot(g, p.x, p.y, p.r * (0.4 + 0.6 * s), theme.age(val(p.c.id, 'med', t)), theme.ground, 0.6); } g.restore();
     const [d, e] = ['DEU', 'EGY'].map(id => q.find(p => p.c.id === id)); line(g, d.x, d.y, e.x, e.y, theme.ground, 6); line(g, d.x, d.y, e.x, e.y, theme.ink, 2.5); for (const p of [d, e]) dot(g, p.x, p.y, p.r, theme.age(val(p.c.id, 'med', t)), theme.ink, 1.5);
     const lab = (p, str, dx, dy, align, main) => text(g, str, p.x + dx, p.y + dy, { size: main ? (ph ? 15 : 18) : ph ? 12.5 : 14, weight: main ? 700 : 600, color: main ? theme.ink : theme.ink2, align, halo: theme.ground, haloWidth: 6 });
     if (own && own !== 'DEU' && own !== 'EGY') { const p = q.find(p => p.c.id === own); if (p) { dot(g, p.x, p.y, p.r + 1, theme.age(val(own, 'med', t)), theme.you, 1.8); text(g, p.c.name, p.x, p.y - p.r - 9, { size: ph ? 14 : 16, weight: 700, color: theme.you, align: p.x > sx(70) ? 'right' : 'center', halo: theme.ground }); } }
-    for (const [id, y0] of [['QAT', 2005], ['NGA', 1950], ['BGR', 1990]]) { const p = q.find(p => p.c.id === id); if (p && own !== id && !(ph && id === 'QAT')) g.save(), (g.globalAlpha *= v.join * smooth((t - y0) / 6 + (y0 === 1950 ? 1 : 0))), lab(p, p.c.name, id === 'NGA' ? 0 : -p.r - 7, id === 'NGA' ? -p.r - 7 : 5, id === 'NGA' ? 'center' : 'right'), g.restore(); }
+    for (const [id, y0] of [['QAT', 2005], ['NGA', 1950], ['BGR', 1990]]) { const p = q.find(p => p.c.id === id); if (p && own !== id && !(ph && (id === 'QAT' || (id === 'BGR' && ctx.H < 400)))) g.save(), (g.globalAlpha *= v.join * smooth((t - y0) / 6 + (y0 === 1950 ? 1 : 0))), lab(p, p.c.name, id === 'NGA' ? 0 : -p.r - 7, id === 'NGA' ? -p.r - 7 : 5, id === 'NGA' ? 'center' : 'right'), g.restore(); }
     lab(d, 'Germany', d.r + 8, -d.r - 6, d.x > sx(74) ? 'right' : 'left', true); lab(e, 'Egypt', -e.r - 7, e.r + (ph ? 9 : 12), 'right', true);
     if (hover?.id) { const p = q.find(p => p.c.id === hover.id); if (p) dot(g, p.x, p.y, p.r, theme.age(val(hover.id, 'med', t)), theme.ink, 1.5); }
     const X1 = ctx.box.r, y = ctx.box.y + (ph ? 44 : 86); g.globalAlpha = k * v.join; text(g, String(Math.floor(t + 1e-6)), X1, y - (ph ? 18 : 24), { size: ph ? 34 : 66, weight: 700, face: 'display', color: theme.ink, align: 'right' });
@@ -292,7 +292,7 @@ export default async function (ctx) {
     drawCrowd(g); drawAxis(g); drawBars(g); drawCloth(g); drawTrail(g); drawTotals(g); names(g); drawCloud(g); drawHover(g); answer(g); source(g);
     return auto;
   }
-  function source(g) { const ph = ctx.phone; if (v.crowd < 0.5) text(g, `UN estimate${ctx.step === 5 ? 's' : `, ${YEAR}`}`, ctx.compact && ctx.step === 5 ? ctx.box.x : ctx.box.r, ctx.H - (ph ? 4 : ctx.compact ? 7 : 16), { size: ph ? 11.5 : 13, color: theme.ink3, align: ctx.compact && ctx.step === 5 ? 'left' : 'right' }); }
+  function source(g) { const ph = ctx.phone; if (v.crowd < 0.5) text(g, `UN estimate${ctx.step === 5 ? 's' : `, ${YEAR}`}`, ctx.compact && ctx.step === 5 ? ctx.box.x : ctx.box.r, ctx.H - (ph ? 4 : ctx.compact ? 7 : 16), { size: ph ? 13 : 14, color: theme.ink3, align: ctx.compact && ctx.step === 5 ? 'left' : 'right' }); }
   function resize() { layout(); ctx.place(hint, { left: Q.x0, bottom: ctx.phone ? 2 : ctx.compact ? 4 : 10 }); if (ctx.step < 0) put(['DEU', 'EGY'], 'WLD', 0); layout(); v.set(room(S.map(s => s.id), st.shown)); }
   return { step, frame, resize };
 }

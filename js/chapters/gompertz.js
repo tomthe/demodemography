@@ -73,8 +73,8 @@ export default async function (ctx) {
   function crowd(g) {
     if (v.field <= 0.004 && v.narrow >= 1 && v.rise >= 1) return false; const t = t0(), a = clamp(10 + t / PACE, 10, 90), whole = Math.floor(a), n = lost(whole), out = v.field * smooth(v.turn * 2.5 - 1.5); let busy = false;
     if (out > 0.004) { g.save(); g.globalAlpha = out; g.translate(0, (1 - out) * -30); drawField(g, whole); const X = Q.fx, b = Q.fy - (Q.ph ? 12 : 20);
-      const w = text(g, `Age ${whole}`, X, b, { size: Q.big, weight: 800, face: 'display', color: theme.ink }); const L = Q.ph ? [`${fmt.int(n)} of 20,000 ${n === 1 ? 'dies' : 'die'}`, 'before the next birthday'] : [`${fmt.int(n)} of 20,000 people ${n === 1 ? 'dies' : 'die'} before the next birthday`, `Germany 2023, UN estimate. One dot is one person.`];
-      L.forEach((s, i) => text(g, s, Q.ph ? ctx.box.r : X + Math.max(w, Q.big * 3.6) + 26, b - (1 - i) * (Q.ph ? 16 : 24) - (Q.ph ? 0 : 3), { size: Q.ph ? 13 : i ? 15 : 18, weight: i && !Q.ph ? 500 : 700, color: i && !Q.ph ? theme.ink2 : theme.ink, align: Q.ph ? 'right' : 'left' })); g.restore(); }
+      const w = text(g, `Age ${whole}`, X, b, { size: Q.big, weight: 800, face: 'display', color: theme.ink }); const L = Q.ph ? [`${fmt.int(n)} of 20,000 ${n === 1 ? 'dies' : 'die'}`, 'before the next birthday'] : [`${fmt.int(n)} of 20,000 ${ctx.box.w < 720 ? '' : 'people '}${n === 1 ? 'dies' : 'die'} before the next birthday`, `Germany 2023, UN estimate. One dot is one person.`];
+      L.forEach((s, i) => text(g, s, Q.ph ? ctx.box.r : X + Math.max(w, Q.big * 3.6) + 26, b - (1 - i) * (Q.ph ? 16 : 24) - (Q.ph ? 0 : 3), { size: Q.ph ? 13 : i ? 15 : ctx.box.w < 720 ? 16 : 18, weight: i && !Q.ph ? 500 : 700, color: i && !Q.ph ? theme.ink2 : theme.ink, align: Q.ph ? 'right' : 'left' })); g.restore(); }
     busy = drawHeaps(g) || t < 80 * PACE; return busy;
   }
 
@@ -120,7 +120,7 @@ export default async function (ctx) {
     const path = B.reverse().concat(P.slice(1)), pale = smooth(v.ruler); g.beginPath(); path.forEach(([x, yy], i) => (i ? g.lineTo(x, yy) : g.moveTo(x, yy))); g.strokeStyle = mix(theme.ground, theme.ink, pale); g.lineWidth = lerp(W, 1.8, pale); g.lineJoin = 'miter'; g.stroke();
     // what each riser multiplies the risk by
     for (let i = v.more > 0.9 ? -2 : 0; i < 7; i++) { const a = FROM + i * TREAD, k = i < 0 ? 1 : smooth((n - i - 0.8) * 5); if (k <= 0 || a + TREAD > 100) continue; const q0 = chance(a), q1 = chance(a + TREAD), yy = Math.max(Q.ph ? 16 : 30, y(q1) - (Q.ph ? 6 : 9)); if (y(q0) < 24 || (v.log > 0 && y(q1) < 14) || (v.log > 0.5 && (i === -1 || (Q.ph && i % 2)))) continue;
-      text(g, '× ' + fmt.num(q1 / q0, 1), sx(a + TREAD) - (y(q1) < 20 ? Q.u * 1.2 : -2), yy, { size: Q.ph ? 13 : 17, weight: 700, color: theme.ink, align: 'right', halo: theme.ground, alpha: k * (1 - v.exact) }); }
+      text(g, '× ' + fmt.num(q1 / q0, 1), sx(a + TREAD) - (y(q1) < 20 ? Q.u * 1.2 : v.log < 0.02 ? (Q.ph ? 6 : 11) : -2), yy, { size: Q.ph ? 13 : 17, weight: 700, color: theme.ink, align: 'right', halo: theme.ground, alpha: k * (1 - v.exact) }); }
     if (v.log < 0.02) { const [x, yy] = P[P.length - 1]; if (yy > 6) dot(g, x, yy, Q.ph ? 5 : 8, theme.age(end), theme.ink, 1.6); else arrow(g, x, Q.ph ? 26 : 40, x, 4, theme.ground, 3, 12); stairNote(g, Math.min(end, FROM + TAPS * TREAD), v.climb); if (n > 0.5) text(g, '7 years', px(FROM + 3.5), y(chance(FROM)) + (Q.ph ? 15 : 20), { size: Q.size, weight: 700, color: theme.ground, align: 'center', alpha: smooth(n * 3 - 1) }); }
     g.restore();
   }
@@ -161,14 +161,14 @@ export default async function (ctx) {
       text(g, ph ? 'grows with age' : 'the part that grows with age', px(99), y(toQ(ramp(s, 99 - (ph ? 92 * Q.z : 205) / Q.u))) + (ph ? 22 : 24), { size: sz, weight: 700, color: theme.ink, align: 'right' }); g.restore();
     }
     const i = Math.round(v.wave + v.slide), [a, b] = SPLIT[clamp(i, 0, NOW)]; g.save(); g.globalAlpha *= smooth(v.swe * 4 - 3); title(g, `${a} to ${b}`, 'Sweden, both sexes', 1); g.restore();
-    if (v.wave > 0.05) { const o = (ctx.step === 5 ? 1 : 1 - v.slide / (NOW - OLD)) * clamp(v.wave * 3); trace(g, pooled[0], theme.a('ink', 0.45), 1.5, { alpha: o }); text(g, '1901 to 1910', px(ph ? 3 : 5), y(at(pooled[0], 5)) - (ph ? 8 : 8), { size: ph ? 12.5 : 15, weight: 600, color: theme.ink2, halo: theme.ground, alpha: o }); }
+    if (v.wave > 0.05) { const o = (ctx.step === 5 ? 1 : 1 - v.slide / (NOW - OLD)) * clamp(v.wave * 3); trace(g, pooled[0], theme.a('ink', 0.45), 1.5, { alpha: o }); text(g, '1901 to 1910', px(ph ? 3 : 5), y(at(pooled[0], 5)) - (ph ? 8 : 8), { size: ph ? 13 : 15, weight: 600, color: theme.ink2, halo: theme.ground, alpha: o }); }
     if (moved > 0) drawPush(g, moved); g.restore();
   }
   const autoPush = () => (st.push != null ? st.push : ctx.step === 6 ? 10 * ease.inOut(clamp((ctx.stepTime - 7000) / 2600)) : 0);
   function drawPush(g, k) {
     const n = autoPush(), L = pooled[OLD], ph = Q.ph; g.save(); g.globalAlpha *= k; if (n > 0.2) trace(g, L, theme.a('ink', 0.3), 1.5, { from: 25 }); trace(g, L, theme.ground, ph ? 5 : 7, { shift: n, from: 25 }); trace(g, L, theme.ink, ph ? 2.2 : 3, { shift: n, from: 25 });
-    const q = at(L, 60), yy = y(q), x0 = px(60), x1 = px(60 + n); text(g, '1950s', px(75) - (ph ? 10 : 16), y(at(L, 75)) - (ph ? 6 : 8), { size: ph ? 13 : 16, weight: 700, color: theme.ink, align: 'right', halo: theme.ground }); if (n < 0.4) text(g, ph ? '2020s' : 'the 2020s', px(76) + (ph ? 10 : 18), y(at(pooled[NOW], 76)) + (ph ? 16 : 20), { size: ph ? 13 : 16, weight: 700, color: theme.ink, halo: theme.ground });
-    if (n > 0.4) { arrow(g, x0, yy, x1, yy, theme.accent, ph ? 3 : 4.5, ph ? 9 : 14); dot(g, x0, yy, ph ? 4 : 6, theme.age(60), theme.ink, 1.5); const X = px(60) - (ph ? 10 : 18); text(g, `${fmt.num(n, n % 1 && st.push != null ? 1 : 0)} ${n === 1 ? 'year' : 'years'}`, X, yy + (ph ? 4 : 8), { size: ph ? 19 : 34, weight: 800, face: 'display', color: theme.accent, align: 'right', halo: theme.ground }); }
+    const q = at(L, 60), yy = y(q), x0 = px(60), x1 = px(60 + n); text(g, '1950s', px(ph ? 75 : 84) - (ph ? 10 : 16), y(at(L, ph ? 75 : 84)) - (ph ? 6 : 4), { size: ph ? 13 : 16, weight: 700, color: theme.ink, align: 'right', halo: theme.ground }); if (n < 0.4) text(g, ph ? '2020s' : 'the 2020s', px(76) + (ph ? 10 : 18), y(at(pooled[NOW], 76)) + (ph ? 16 : 20), { size: ph ? 13 : 16, weight: 700, color: theme.ink, halo: theme.ground });
+    if (n > 0.4) { arrow(g, x0, yy, x1, yy, theme.accent, ph ? 3 : 4.5, ph ? 9 : 14); dot(g, x0, yy, ph ? 4 : 6, theme.age(60), theme.ink, 1.5); const X = px(60) - (ph ? 10 : 18); text(g, `${fmt.num(n, n % 1 && st.push != null ? 1 : 0)} ${n === 1 ? 'year' : 'years'}`, X, ph ? Math.max(yy + 4, ctx.box.y + (n >= 8.8 && n <= 10.6 ? 121 : 0)) : yy + 8, { size: ph ? 19 : 34, weight: 800, face: 'display', color: theme.accent, align: 'right', halo: theme.ground }); }
     if (n >= 8.8 && n <= 10.6) { const s = ph ? 13 : 17; (ph ? ['Ten years. A Swede of 70', 'today has the risk of one', 'of 60 in the 1950s.'] : ['About ten years. A Swede of 70 today has', 'the risk that a Swede of 60 had in the 1950s.']).forEach((t, i) => text(g, t, px(ph ? 9 : 12), ctx.box.y + (ph ? 66 : 122) + i * s * 1.35, { size: s, weight: 700, color: theme.accent, halo: theme.ground })); } g.restore();
   }
 
@@ -203,7 +203,7 @@ export default async function (ctx) {
     const f = demog.fitGompertz(own.b.map(Math.exp)), who = { b: '', f: ' for women', m: ' for men' }[st.sex];
     verdict.textContent = `From 35 to 90 the risk in ${st.c.the} doubles every ${fmt.num(f.doubling, 1)} years on average${who}.`;
     const n = taps(); ctx.describe([`A field of 20,000 people, first of age 10, then older. Of those aged 10, 30, 50, 70 and 90, ${STOPS.map(a => fmt.int(lost(a))).join(', ')} die within a year in Germany in 2023.`,
-      'The chance of dying within a year at every age, on an ordinary axis: flat until about 60, then a wall that reaches 43% at 100.', `A staircase of seven-year steps up the wall. After ${n} steps from age 50 the chance of dying is ${pct(at(D, FROM + n * TREAD))}.`,
+      'The chance of dying within a year at every age, on an ordinary axis: flat until about 60, then a wall that reaches 43% at 100.', `A staircase of seven-year steps up the wall. After ${n} ${n === 1 ? 'step' : 'steps'} from age 50 the chance of dying is ${pct(at(D, FROM + n * TREAD))}.`,
       'The same curve on a logarithmic axis: high at birth, lowest at 10, a rise between 14 and 20, then a straight ramp to 100.', 'A straight line lies along the ramp from 35 to 90. The risk doubles every seven years.',
       'Sweden. Between 1901 and 1960 the part of the risk that is the same at every adult age falls from 5.6 to 0.6 in 1,000, while the part that grows with age hardly changes.', 'Sweden. Since the 1950s the curve has moved to the right by about ten years.',
       `${st.c.name}, ${Math.floor(st.year)}. At ${st.a} the chance of dying within a year is ${fmt.oneIn(at(own.b, st.a))}, at ${st.b} it is ${fmt.num(at(own.b, st.b) / at(own.b, st.a), 1)} times as high.`][Math.max(0, ctx.step)]);

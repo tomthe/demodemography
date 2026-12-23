@@ -134,8 +134,8 @@ export default async function (ctx) {
       g.save(); g.globalAlpha = k * v.two; const bold = { size: S, weight: 700, color: theme.ink, halo: theme.ground }, x = Math.min(X(end) + (ph ? 10 : 20), rgt - (ph ? 62 : 116));
       text(g, ph ? 'frail: 4 times the risk' : 'the frail: four times the risk of the robust', l, lane(AT, LN(TWO.z) + LANE) - (ph ? 7 : 12), bold); text(g, ph ? 'robust' : 'the robust', l, lane(AT, -LANE) + (ph ? 17 : 24), bold);
       for (const f of [true, false]) { const y = lane(AT, f ? LN(TWO.z) : 0), n = Math.round(left(end, f)); text(g, fmt.int(n), x, y + (ph ? 8 : 14), { size: ph ? 32 : 60, weight: 800, face: 'display', color: theme.ink, halo: theme.ground }); text(g, ph ? 'of 500 left' : 'of 500 left', x + 2, y + (ph ? 25 : 38), { size: ph ? 13 : 16, color: theme.ink2, halo: theme.ground }); }
-      const o = { size: ph ? 13 : 16, weight: 600, color: theme.ink, halo: theme.ground }; if (!ph) text(g, 'average risk of those still alive', X(52), lane(AT, LN(m0)) + 44, o);
-      const m = meanTwo(end), sinks = smooth((end - 58) / 8); if (!ph) text(g, `at ${Math.floor(end + 1e-6)}: ${fmt.num(m, 1)} times that of the robust`, X(52), lane(AT, LN(m0)) + 66, { ...o, weight: 500, color: theme.ink2, alpha: sinks });
+      const o = { size: ph ? 13 : 16, weight: 600, color: theme.ink, halo: theme.ground }; if (!ph) text(g, 'average risk of those still alive', l + 4, lane(AT, LN(m0)) + 44, o);
+      const m = meanTwo(end), sinks = smooth((end - 58) / 8); if (!ph) text(g, `at ${Math.floor(end + 1e-6)}: ${fmt.num(m, 1)} times that of the robust`, l + 4, lane(AT, LN(m0)) + 66, { ...o, weight: 500, color: theme.ink2, alpha: sinks });
       else text(g, `average: ${fmt.num(m, 1)} times`, l + 2, lane(AT, LN(m0)) + 24, o); g.restore();
     }
     if (v.words1 > 0.01) {
@@ -162,7 +162,7 @@ export default async function (ctx) {
     if (k > 0.01) {
       const [x, y] = hill(g, v.h, k, true), m = meanMany(v.h), o = { size: S, weight: 600, color: theme.ink, halo: theme.ground, alpha: k }; dot(g, X(v.h), y, ph ? 4 : 6.5, theme.ink, theme.ground, 2);
       text(g, `×${fmt.num(m, 2)}`, X(v.h) + (ph ? 8 : 15), y + (ph ? 6 : 11), { size: ph ? 14 : 34, weight: 800, face: 'display', color: theme.ink, alpha: k });
-      text(g, ph ? 'frailer' : 'higher lane, higher risk', l, top + (ph ? 6 : 8), { ...o, weight: 700 }); text(g, ph ? 'simulated' : '200 simulated lives', rgt, top + (ph ? 6 : 8), { ...o, weight: 500, color: theme.ink2, align: 'right' }); if (v.h > 72) { const alive = 1000 * demog.gammaGompertzS(v.h - AT, MANY.a, MANY.b, MANY.s2), yy = lane(AT, LN(m) + 1); block(g, [`alive at ${Math.round(v.h)}:`, `${fmt.int(alive)} of 1,000`], Math.min(X(v.h) - (ph ? 0 : 4), rgt - (ph ? 36 : 90)), yy - (ph ? 18 : 24), { ...o, weight: 700, align: ph ? 'center' : 'left' }); }
+      text(g, ph ? 'frailer' : 'higher lane, higher risk', l, top + (ph ? 6 : 8), { ...o, weight: 700 }); text(g, ph ? 'simulated' : '200 simulated lives', rgt, top + (ph ? 6 : 8), { ...o, weight: 500, color: theme.ink2, align: 'right' }); if (v.h > 72) { const alive = 1000 * demog.gammaGompertzS(v.h - AT, MANY.a, MANY.b, MANY.s2), yy = lane(AT, LN(m) + 1); block(g, [`alive at ${Math.round(v.h)}:`, `${fmt.int(alive)} of 1,000`], Math.min(X(v.h) - (ph ? 0 : 4), rgt - (ph ? 36 : 90)), yy - (ph ? 23 : 24), { ...o, weight: 700, align: ph ? 'center' : 'left' }); }
     }
   }
 
@@ -176,9 +176,9 @@ export default async function (ctx) {
       dot(g, x, y, rad, theme.age(a), theme.ground, 1.2); });
     const w = wide * smooth((reach - 104) / 5); if (w > 0.01) { const o = { size: S, weight: 600, color: theme.ink, halo: theme.ground, alpha: w }, x = X(105.5), y1 = turned(105.5, GOMPERTZ(105.5)), y2 = turned(105.5, WOMEN[45]);
       line(g, x, y1 + 5, x, y2 - 7, theme.a('accent', w), ph ? 2 : 3); dot(g, x, y1, ph ? 3.5 : 5, theme.a('accent', w)); const big = { size: ph ? 19 : 30, weight: 800, face: 'display', color: theme.ink, halo: theme.ground, alpha: w };
-      text(g, '84', x + (ph ? -6 : -10), y1 - (ph ? 5 : 7), { ...big, align: 'right' }); text(g, '56', x + (ph ? -2 : 0), y2 + (ph ? 22 : 38), { ...big, align: 'center' });
+      text(g, '84', x + (ph ? 7 : low ? 16 : 18), y1 + (ph ? 13 : low ? 15 : 19), big); text(g, '56', x + (ph ? -2 : 0), y2 + (ph ? 22 : 38), { ...big, align: 'center' });
       const a = ph ? 77 : 78; along(g, low ? 'one woman' : 'one woman’s own risk, in the model', low ? 93 : 88.5, 0, -(ph ? 7 : 10), { ...o, weight: 500, color: theme.ink2 });
-      block(g, ph ? ['Gompertz’s line'] : ['Gompertz’s line,', 'fitted at 60 to 85'], X(ph ? 60.5 : 63), turned(68, GOMPERTZ(68)) - (ph ? 26 : low ? 48 : 66), o); if (!ph) text(g, 'the crowd in its lanes', X(93), turned(93, MANY.a * Math.exp(MANY.b * (93 - AT)) * meanMany(93)) + 62, { ...o, weight: 700 }); block(g, ph ? ['French women', 'born 1881–90'] : ['French women', 'born 1881 to 1890'], X(a) + (ph ? 6 : 12), turned(a, WOMEN[Math.floor(a - 60)]) + (ph ? 34 : 40), { ...o, weight: 700 }); }
+      block(g, ph ? ['Gompertz’s line'] : ['Gompertz’s line,', 'fitted at 60 to 85'], X(ph ? 60.5 : low ? 61 : 63), turned(68, GOMPERTZ(68)) - (ph ? 34 : low ? 66 : 66), o); if (!ph) text(g, 'the crowd in its lanes', X(93), turned(93, MANY.a * Math.exp(MANY.b * (93 - AT)) * meanMany(93)) + 62, { ...o, weight: 700 }); block(g, ph ? ['French women', 'born 1881–90'] : ['French women', 'born 1881 to 1890'], X(a) + (ph ? 6 : 12), turned(a, WOMEN[Math.floor(a - 60)]) + (ph ? 34 : 40), { ...o, weight: 700 }); }
     if (close > 0.01) fanOut(g, close); g.restore();
   }
   function fanOut(g, alpha) {
@@ -194,7 +194,7 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- steps 5 and 6: groups A and B
-  const letter = (g, s, x, y, strong) => { const R = ctx.phone ? 9 : 14; dot(g, x, y, R, strong ? theme.ink : theme.ground, theme.ink, 1.2); text(g, s, x, y + R * 0.38, { size: R * 1.2, weight: 700, color: strong ? theme.ground : theme.ink, align: 'center' }); };
+  const letter = (g, s, x, y, strong) => { const R = ctx.phone ? 10 : 14, F = ctx.phone ? 13 : 17; dot(g, x, y, R, strong ? theme.ink : theme.ground, theme.ink, 1.2); text(g, s, x, y + F * 0.34, { size: F, weight: 700, color: strong ? theme.ground : theme.ink, align: 'center' }); };
   let seen = {}; /** the age, if any, at which the death rate of A falls below that of B */
   function crossing(k, z, s) {
     if (seen.k === k && seen.z === z && seen.s === s) return seen.at; const over = a => meanAB(a, k, z, s) >= meanAB(a, 1, AB.zB, AB.share); let at = null;
@@ -213,11 +213,11 @@ export default async function (ctx) {
       line(g, x85, lane(85, LN(AB.zA) + 0.13), x85, base, theme.a('ink', 0.4), 1.2); text(g, '85', x85, base - (ph ? 5 : 8), { ...o, align: 'center' });
       const num = { size: ph ? 24 : 48, weight: 800, face: 'display', color: theme.ink, halo: theme.ground, align: 'right' }; for (const [y, z] of [[yf, AB.zA], [yb, AB.zB]]) { text(g, String(Math.round(1000 * AB.share * demog.gompertzS(35, AB.a * z, AB.b))), rgt, y + (ph ? 3 : 8), num); text(g, ph ? 'of 300' : 'of 300 left at 85', rgt, y + (ph ? 18 : 30), { ...o, size: ph ? 13 : 15, weight: 500, color: theme.ink2, align: 'right' }); }
       if (c) block(g, ph ? ['they cross'] : ['the death rates cross'], X(c) + (ph ? 6 : 14), lane(c, LN(mB(c))) - (ph ? 12 : 20), { ...o, weight: 700, size: ph ? 13 : 17 }); g.restore(); }
-    if (v.play > 0.01) { g.save(); g.globalAlpha = v.play; const q = mA(85) / mB(85) - 1, y85 = lane(85, LN(mA(85))), done = q < -0.0005, x = rgt, big = ph ? 34 : 72, all = Math.round(1000 * v.sa), rest = Math.round(all * demog.gompertzS(35, AB.a * v.ka * v.za, AB.b)) || 'none', are = rest > 1 ? 'are' : 'is'; line(g, X(85), top + (ph ? 62 : 128), X(85), base, theme.a('ink', 0.45), 1.2); text(g, '85', X(85) + (ph ? 5 : 8), base - (ph ? 5 : 8), o); dot(g, X(85), y85, ph ? 4.5 : 7, theme.ink, theme.ground, 2);
+    if (v.play > 0.01) { g.save(); g.globalAlpha = v.play; const q = mA(85) / mB(85) - 1, y85 = lane(85, LN(mA(85))), done = q < -0.0005, x = rgt, big = ph ? 34 : 72, all = Math.round(1000 * v.sa), rest = Math.round(all * demog.gompertzS(35, AB.a * v.ka * v.za, AB.b)) || 'none', are = rest > 1 ? 'are' : 'is'; line(g, X(85), top + (ph ? 62 : 128), X(85), done ? base - (ph ? 44 : 56) : base, theme.a('ink', 0.45), 1.2); if (!done) text(g, '85', X(85) + (ph ? 5 : 8), base - (ph ? 5 : 8), o); dot(g, X(85), y85, ph ? 4.5 : 7, theme.ink, theme.ground, 2);
       const said = Math.abs(q) < 0.0005 ? '0%' : fmt.signed ? `${q > 0 ? '+' : '−'}${fmt.num(Math.abs(q) * 100, Math.abs(q) < 0.0095 ? 1 : 0)}%` : ''; text(g, said, x, top + (ph ? 26 : 56), { size: big, weight: 800, face: 'display', color: done ? theme.accent : theme.ink, align: 'right', halo: theme.ground });
       block(g, ph ? ['A’s death rate at 85,', 'compared with B’s'] : ['the death rate of A at 85,', 'compared with that of B'], x, top + (ph ? 43 : 82), { size: ph ? 13 : 17, weight: 600, color: theme.ink, align: 'right', halo: theme.ground });
       if (done) block(g, ph ? [`A looks safer: of ${all} frail, ${rest} ${are} left.`, 'Nobody in A is better off.'] : [`Now A looks safer at 85. Of its ${all} frail, ${rest} ${are} left.`, 'Nobody in A is better off than the same kind of person in B.'], l + (ph ? 0 : 2), base - (ph ? 26 : 34), { ...o, size: ph ? 13.5 : 18, weight: 700 });
-      text(g, ph ? 'frail in A' : 'the frail of A', l, lane(AT, LN(v.ka * v.za) + 0.105 * Math.min(1.8, v.sa / 0.3)) - (ph ? 6 : 10), o); text(g, ph ? 'frail in B' : 'the frail of B', l, lane(AT, LN(AB.zB) - 0.105) + (ph ? 14 : 20), o); if (!done || !ctx.compact) text(g, 'the robust', l, lane(AT, -0.27) + (ph ? 14 : 20), o); g.restore(); }
+      text(g, ph ? 'frail in A' : 'the frail of A', l, lane(AT, LN(v.ka * v.za) + 0.105 * Math.min(1.8, v.sa / 0.3)) - (ph ? 6 : 10), o); text(g, ph ? 'frail in B' : 'the frail of B', l, lane(AT, LN(AB.zB) - 0.105) + (ph ? 14 : 20), o); if (!done || (!ctx.compact && ctx.box.h > 620)) text(g, 'the robust', l, lane(AT, -0.27) + (ph ? 14 : 20), o); g.restore(); }
   }
 
   ctx.numbers(() => ({ caption: 'Deaths for every 100 years lived. The crowd of the first two steps; French women born 1881 to 1890 and Gompertz’s line fitted to them at 60 to 85.', head: ['Age', 'Frail left', 'Robust left', 'Crowd', 'French women', 'Gompertz’s line', 'The lanes'],

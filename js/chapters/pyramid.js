@@ -15,11 +15,11 @@ const MARKS = { // t: label, s: short label for phones
     { b: [1909, 1927], t: ['Men killed in the', 'Second World War'], s: ['Killed in', 'the war'], side: -1, to: 1996 },
     { b: [1964, 1964], t: ['1964, the largest', 'cohort of the boom'], s: ['Boom,', '1964'], side: 1, from: 1965 },
     { b: [1975, 1975], t: ['1975: births are', 'down by 42%'], s: ['1975'], side: -1, from: 1976 },
-    { b: [1991, 1995], t: ['Births collapse in the', 'east after 1990'], s: ['The east', 'after 1990'], side: 1, from: 1994 },
+    { b: [1991, 1995], t: ['Births fall in the', 'east after 1990'], s: ['The east', 'after 1990'], side: 1, from: 1994 },
   ],
   JPN: [{ b: [1966, 1966], t: ['Born in 1966, the', 'year of the Fire Horse'], s: ['1966'], side: 1 }, { b: [1947, 1949], t: ['Post-war boom,', '1947 to 1949'], s: ['Baby', 'boom'], side: 1 }],
   CHN: [{ b: [1959, 1961], t: ['The famine of', '1959 to 1961'], s: ['Famine,', '1959 to 61'], side: 1 }],
-  ROU: [{ b: [1967, 1967], t: ['Born in 1967, after', 'the ban on abortion'], s: ['1967, after', 'the ban'], side: 1, from: 1968 }, { b: [1966, 1966], t: ['Born in 1966'], s: ['1966'], side: -1, from: 1968 }],
+  ROU: [{ b: [1967, 1967], t: ['Born in 1967,', 'after the ban'], s: ['1967, after', 'the ban'], side: 1, from: 1968 }, { b: [1966, 1966], t: ['Born in 1966'], s: ['1966'], side: -1, from: 1968 }],
 };
 /** Romania: the years pass slowly while the law enters the picture, stand still, and then run on to today */
 const law = q => (q < 0.32 ? lerp(1966, 1970, q / 0.32) : q < 0.45 ? 1970 : lerp(1970, NOW, (q - 0.45) / 0.55));
@@ -112,7 +112,7 @@ export default async function (ctx) {
     g.font = font(size, 600); for (const l of L) l.w = Math.max(...l.t.map(t => g.measureText(t).width));
     for (const side of [-1, 1]) { const q = L.filter(l => l.side === side).sort((p, r) => p.y - r.y); let last = -1e9; for (const l of q) { const hgt = l.t.length * lead; l.ty = Math.max(l.y - hgt / 2 + size * 0.8, last + gap + size * 0.8); last = l.ty + hgt - size * 0.8; } }
     for (const l of L) {
-      const free = l.side > 0 ? ctx.W - 26 - l.w : 8 + l.w, stay = x => (l.side > 0 ? Math.min(x, free) : Math.max(x, free)), edge = solo ? cx + l.side * (gut + half + (ctx.phone ? -2 : 0)) : cx + l.side * half * 0.62, reach = ctx.phone ? 22 : ctx.compact ? 40 : 130, far = stay(l.side > 0 ? Math.max(l.x + (ctx.phone ? 16 : 26), Math.min(edge, l.x + reach)) : Math.min(l.x - (ctx.phone ? 16 : 26), Math.max(edge, l.x - reach)));
+      const free = l.side > 0 ? ctx.W - (ctx.compact ? 26 : 34) - l.w : 8 + l.w, stay = x => (l.side > 0 ? Math.min(x, free) : Math.max(x, free)), edge = solo ? cx + l.side * (gut + half + (ctx.phone ? -2 : 0)) : cx + l.side * half * 0.62, reach = ctx.phone ? 22 : ctx.compact ? 40 : 130, far = stay(l.side > 0 ? Math.max(l.x + (ctx.phone ? 16 : 26), Math.min(edge, l.x + reach)) : Math.min(l.x - (ctx.phone ? 16 : 26), Math.max(edge, l.x - reach)));
       g.save(); g.globalAlpha = l.k * s.v.a; const midY = l.ty + ((l.t.length - 1) * lead) / 2 - size * 0.33;
       line(g, l.x, Y(l.a0), l.x, Y(l.a1), theme.ink, 2.5); g.beginPath(); g.moveTo(l.x, l.y); g.lineTo(lerp(l.x, far, 0.45), l.y); g.lineTo(far - l.side * 6, midY); g.strokeStyle = theme.ink; g.lineWidth = 1.5; g.stroke();
       l.t.forEach((str, i) => text(g, str, far, l.ty + i * lead, { size, weight: 600, color: theme.ink, align: l.side > 0 ? 'left' : 'right', halo: theme.ground, haloWidth: 6 })); g.restore();
@@ -169,8 +169,9 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- steps
   const scale = (id = 'DEU') => longest(id, count, id === 'DEU' ? 1950 : 1966, 2026);
+  const SAY = [ctx.$('canvas').getAttribute('aria-label'), 'Three population pyramids for 2026: Niger, widest at age 0 and narrower with every age; Italy, widest in the fifties on a narrow foot; Qatar, with a bulge of men of working age.', 'The pyramid of Germany in 1950, with dents at the ages of those not born in the First World War, the Great Depression and at the end of the war, and too few men between 25 and 39.', 'The pyramid of Germany from 1950 to 2026. The dents climb by one year of age per year, and the baby boom with its peak of 1964 follows below them.', 'The pyramids of Japan and China in 2026. Japan has a notch one year wide at the people born in 1966, China a gap at those born from 1959 to 1961.', 'The pyramid of Romania from 1966 to 2026. The people born in 1967 stand out like a shelf above those born in 1966.'];
   function step(i, prev) {
-    const jump = prev < 0; hover = null; ctx.tip.hide(); ro.hidden = i !== LAST; ghost.style.opacity = i === 1 || i === 4 ? 0 : ''; if (i !== LAST) when.play(false);
+    if (i < LAST) ctx.describe(SAY[i]); const jump = prev < 0; hover = null; ctx.tip.hide(); ro.hidden = i !== LAST; ghost.style.opacity = i === 1 || i === 4 ? 0 : ''; if (i !== LAST) when.play(false);
     if (i === 0 || i === 2) setYear(i ? 1950 : NOW); v.to({ head: +(i === LAST) }, { dur: 700 });
     v.to({ dots: +(i === 0) }, { dur: i === 0 ? 1 : 700 }); v.to({ marks: +(i > 1 && i < LAST), you: +(i === LAST) }, { dur: 700, delay: i === 2 ? 900 : i === 4 ? 700 : 0 });
     if (i === 0) { fill(0, 'DEU', NOW, { max: scale(), dur: 0 }); alone(jump ? 0 : 700); }
@@ -192,7 +193,7 @@ export default async function (ctx) {
   }
   function resize() {
     const b = ctx.box; layout();
-    ctx.place(ghost, { right: ctx.compact ? 26 : 50, bottom: ctx.compact ? 40 : 60 }); ctx.place(ro, { left: ctx.compact ? b.x : b.x + 70, top: ctx.compact ? 10 : 24 });
+    ctx.place(ghost, { right: ctx.compact ? 26 : 50, bottom: ctx.compact ? 40 : 60 }); ctx.place(ro, { left: b.x, top: ctx.compact ? 10 : 62 });
     if (ctx.step < 0) { fill(0, 'DEU', NOW, { max: scale(), dur: 0 }); S[0].v.set({ x: 0, w: 1, a: 1, solo: 1 }); v.set({ dots: 1 }); ro.hidden = true; setYear(NOW); }
     else if (ctx.step === 1 || ctx.step === 4) step(ctx.step, ctx.step);
   }

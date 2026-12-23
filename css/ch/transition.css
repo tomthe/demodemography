@@ -1,2 +1,2 @@
 #transition .ghost { transition: opacity .4s; z-index: -1; }
-#transition .hint { transition: opacity .4s; }
+#transition .hint { transition: opacity .4s; padding: 1px 8px; border-radius: 12px; background: color-mix(in srgb, var(--ground) 82%, transparent); }

@@ -60,10 +60,10 @@ export default async function (ctx) {
     const b = ctx.box, ph = ctx.phone, co = ctx.compact; U = ph ? 250000 : 100000; big = ph ? 14 : co ? 16 : 17; small = ph ? 13 : co ? 14 : 15; axis = ph ? 13 : co ? 14 : 15;
     P = { x0: b.x + (co ? 20 : 26), x1: b.r - (ph ? 50 : co ? 68 : 86), top: b.y + (co ? 4 : 10), base: b.y + b.h * (ph ? 0.55 : co ? 0.56 : 0.62) }; R = linear([0, TOP], [P.base, P.top]);
     const group = (rows, cols, wide, x1, base) => { const pitch = wide / cols; return { rows, pitch, h: pitch * 2.8, dy: pitch * 2.8 + (ph ? 2 : 3), x1, base }; };
-    G1 = group(ph ? 2 : 3, ph ? 21.5 : 36, P.x1 - P.x0 - (ph ? 62 : co ? 100 : 128), P.x1, b.b - (co ? 18 : 24)); GK = group(ph ? 5 : 7, ph ? 45 : 80, b.w * 0.75, b.r, b.b - (ph ? 20 : co ? 40 : 46)); G2 = { ...GK, x1: b.r - b.w * 0.75 - (ph ? 26 : 52) };
+    G1 = group(ph ? 2 : 3, ph ? 21.5 : 36, P.x1 - P.x0 - (ph ? 62 : co ? 100 : 128), P.x1, b.b - (co ? 18 : 24)); const lowest = b.b - (ph ? 20 : co ? 40 : 46), room = lowest - P.base - axis - (ph ? 12 : 18); GK = group(ph ? 5 : 7, ph ? 45 : 80, Math.min(b.w * 0.75, ph ? 1e9 : (80 * (room / 7 - 3)) / 2.8), b.r, lowest); G2 = { ...GK, x1: b.r - b.w * 0.75 - (ph ? 26 : 52) };
     for (const L of [S, K]) { L.drops = []; for (let j = 1; j < L.grow.length; j++) { const p = L.grow[j - 1] / U, q = L.grow[j] / U; for (let k = Math.floor(p) + 1; k <= q; k++) L.drops[k] = L.y0 + j - 0.5 + (k - p) / (q - p); } L.was = null; L.air.clear(); } rain.length = 0;
-    Fx = linear([0, 9], [b.x + (co ? 22 : 28), b.r]); Fy = linear([10, 100], [b.b - (co ? 34 : 46), b.y + (co ? 17 : 22)]); rk = (ph ? 27 : co ? 36 : 62) / Math.sqrt(1.43e9);
-    Rx = linear([0, 95], [b.x + 8, b.r - 8]); const named = co ? SOME : NAMED, fat = co ? 3.4 : 2.5, u = (b.h - (co ? 36 : 48)) / racers.reduce((s, r) => s + ((r.named = named.includes(r.c.id)) ? fat : 1), 0); let y = b.y; for (const r of racers) { const w = (r.named ? fat : 1) * u; r.y = y + w / 2; r.h = w * (r.named ? 0.66 : 0.6); y += w; } Rx.y = y + 4;
+    Fx = linear([0, 9], [b.x + (co ? 22 : 28), b.r]); Fy = linear([10, 100], [b.b - (co ? 34 : 46), b.y + (co ? 17 : 22)]); rk = (ph ? 27 : co ? 36 : Math.min(62, b.h * 0.1)) / Math.sqrt(1.43e9);
+    Rx = linear([0, 95], [b.x + 8, b.r - 8]); const named = co ? SOME : NAMED, fat = co ? (b.h < 350 ? 5 : 3.4) : b.h < 620 ? 4 : 2.5, u = (b.h - (co ? 36 : 48)) / racers.reduce((s, r) => s + ((r.named = named.includes(r.c.id)) ? fat : 1), 0); let y = b.y; for (const r of racers) { const w = (r.named ? fat : 1) * u; r.y = y + w / 2; r.h = w * (r.named ? 0.66 : 0.6); y += w; } Rx.y = y + 4;
     ctx.place(ghost, { right: co ? 22 : 60, top: b.y + (co ? 8 : 22) }); ctx.place(count, { right: co ? 22 : 60, bottom: ctx.H - Rx.y + (co ? 14 : 26) });
     film.width = Math.round(ctx.W * ctx.dpr); film.height = Math.round(ctx.H * ctx.dpr); exposed = 1950;
   }
@@ -73,7 +73,7 @@ export default async function (ctx) {
     const F = v.fold, k = 1 - smooth(F / 450), sw = lerp(1, 0.5, v.kin); if (F >= FOLD) return;
     if (k > 0.01) {
       g.save(); g.globalAlpha = k; axisY(g, R, P.x0, { ticks: [0, 10, 20, 30, 40, 50], color: theme.ink2, rule: theme.rule, grid: P.x1, size: axis });
-      text(g, ctx.phone ? 'per 1,000 people' : 'Births and deaths per 1,000 people', P.x0 + 2, P.top + (ctx.compact ? 6 : 10), { size: axis, weight: 600, color: theme.ink2, halo: theme.ground });
+      text(g, ctx.phone ? 'per 1,000 people' : 'Births and deaths per 1,000 people', P.x0 + 2, P.top + (ctx.phone ? 0 : ctx.compact ? 6 : 10), { size: axis, weight: 600, color: theme.ink2, halo: theme.ground });
       const w = px(); for (let y = 1750; y <= 2020; y += 10) { const x = X(y), a = (y % 50 ? smooth((w * 10 - 46) / 24) : 1) * smooth(((v.kin > 0.5 ? Math.abs(X(v.ken) - x) : P.x1 - x) - 34) / 22) * +(x > P.x0 - 1); if (a > 0.01) { line(g, x, P.base, x, P.base + 5, theme.ink3, 1.5); text(g, String(y), x, P.base + axis + 8, { size: axis, color: theme.ink2, align: 'center', alpha: a }); } }
       const y = v.kin > 0.5 ? v.ken : v.now; text(g, String(Math.floor(y)), X(y), P.base + axis + 8, { size: axis + 1, weight: 700, color: theme.ink, align: 'center', halo: theme.ground });
       gap(g, S, v.now, lerp(0.3, 0.16, v.kin), sw); if (v.kin > 0.01) gap(g, K, v.ken, 0.3 * v.kin, v.kin);
@@ -123,7 +123,7 @@ export default async function (ctx) {
     if (a09 > 0.01) { T('1809', X(1809.5), R(43.5) - big * 1.2, { alpha: a09, align: 'right', weight: 700 }); T(ph ? 'epidemics' : 'war and epidemics', X(1809.5), R(43.5), { alpha: a09, align: 'right', size: small, color: theme.ink2 }); }
     const aged = alone * smooth((v.now - 2010) / 12), o = { size: ph ? 13 : 15 };
     if (aged > 0.01) { const c = theme.age(S.old[23]); T('in 1773 half of the', X(1773.5) - (ph ? 14 : 0), R(17), { ...o, alpha: aged, color: c }); T('dead were under 21', X(1773.5) - (ph ? 14 : 0), R(17) + big * 1.15, { ...o, alpha: aged, color: c }); T('in 2024 half were over 83', P.x1 - 8, R(3), { ...o, alpha: aged, color: theme.age(S.old[274]), align: 'right' }); }
-    const young = v.kin * smooth((v.ken - 1952) / 3); if (young > 0.01 && !ctx.compact) { const x = X(1950) - 12, c = { ...o, alpha: young, color: theme.age(K.old[0]), align: 'right' }; T('in 1950 half of the', x, R(32), c); T('dead were under 4', x, R(32) + big * 1.15, c); }
+    const young = v.kin * smooth((v.ken - 1952) / 3); if (young > 0.01 && !ctx.compact) { const x = X(1950) - 12, c = { ...o, alpha: young, color: theme.age(K.old[0]), align: 'right' }, y = Math.max(R(32), R(41.5) + 60); T('in 1950 half of the', x, y, c); T('dead were under 4', x, y + big * 1.15, c); }
     for (const [L, a] of [[S, v.kin], [K, v.kin * smooth((v.ken - 1973) / 4)]]) {
       if (a < 0.01) continue; const [y0, y1] = L.wide, b = mean(L.b, L, y0, y1), d = mean(L.d, L, y0, y1), x = X((y0 + y1 + 1) / 2), side = L === S ? 1 : -1; g.save(); g.globalAlpha *= a; line(g, x, R(b), x, R(d), theme.ground, 7); line(g, x, R(b), x, R(d), theme.ink, 3); for (const r of [b, d]) line(g, x - 7, R(r), x + 7, R(r), theme.ink, 3);
       const X0 = L === S ? x : X(1950) - (ph ? 6 : 12), Y0 = L === S ? R(b) - (ph ? 30 : 46) : R(ph ? 40 : 41.5), o = { align: L === S ? 'center' : 'right' }; T(fmt.num(b - d, 0), X0, Y0, { ...o, size: ph ? 26 : 46, weight: 800, face: 'display' }); T(L.c.name, X0, Y0 + (ph ? 15 : 21), { ...o, weight: 700 }); if (!ph) T(`${y0} to ${y1}`, X0, Y0 + 40, { ...o, size: small, color: theme.ink2 }); g.restore();
@@ -177,16 +177,17 @@ export default async function (ctx) {
     }
     return total;
   }
+  const low4 = () => !ctx.compact && Fy(10) - Fy(100) < 560;  // too low for the words to stand under the number: China would cover them
   function field(g, total) {
     const F = v.fold, a = smooth((F - 650) / 500) * (1 - smooth(v.race * 3)); if (a < 0.01) return; g.save(); g.globalAlpha = a; const ph = ctx.phone;
     axisX(g, Fx, Fy(10), { ticks: ph ? [0, 2, 4, 6, 8] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], color: theme.ink2, rule: theme.rule, grid: Fy(100), size: axis, tick: ph ? 3 : 6 }); axisY(g, Fy, Fx(0), { ticks: ph ? [20, 40, 60, 80] : [10, 20, 30, 40, 50, 60, 70, 80, 90], color: theme.ink2, rule: theme.rule, grid: Fx(9), size: axis });
     text(g, 'Children per woman', Fx(9), Fy(10) + (ph ? 30 : 41), { size: axis + 1, weight: 700, color: theme.ink, align: 'right' }); text(g, 'Life expectancy at birth', Fx(0) - (ph ? 18 : 24), Fy(100) - (ctx.compact ? 5 : 7), { size: axis + 1, weight: 700, color: theme.ink });
     if (v.corner > 0.01) {
       g.globalAlpha = a * v.corner; g.fillStyle = theme.a('ink', 0.055); g.fillRect(Fx(5), Fy(50), Fx(9) - Fx(5), Fy(10) - Fy(50)); g.fillRect(Fx(0), Fy(100), Fx(2.5) - Fx(0), Fy(70) - Fy(100));
-      let low = 0, high = 0; for (const c of C) { if (c.f > 5 && c.e < 50) low += c.p; if (c.f < 2.5 && c.e > 70) high += c.p; } const pc = s => fmt.pct(s, s > 0.0005 && s < 0.0095 ? 1 : 0), num = ph ? 27 : ctx.compact ? 40 : 60, o = { size: num, weight: 800, face: 'display', color: theme.ink, halo: theme.ground }, q = { size: small, weight: 500, color: theme.ink2, halo: theme.ground };
+      let low = 0, high = 0; for (const c of C) { if (c.f > 5 && c.e < 50) low += c.p; if (c.f < 2.5 && c.e > 70) high += c.p; } const pc = s => fmt.pct(s, s > 0.0005 && s < 0.0095 ? 1 : 0), flat = low4(), num = ph ? 27 : ctx.compact ? 40 : flat ? 46 : 60, o = { size: num, weight: 800, face: 'display', color: theme.ink, halo: theme.ground }, q = { size: small, weight: 500, color: theme.ink2, halo: theme.ground };
       const say2 = ctx.compact ? [['of humanity'], ['of humanity']] : [['of humanity: more than five', 'children, life expectancy below 50'], ['of humanity: fewer than', '2.5 children, above 70']], lead = small * 1.25, m = ph ? 6 : 12;
       const y1 = Fy(10) - m - lead * (say2[0].length - 1); text(g, pc(low / total), Fx(9) - m, y1 - lead, { ...o, align: 'right' }); say2[0].forEach((s, i) => text(g, s, Fx(9) - m, y1 + i * lead - 2, { ...q, align: 'right' }));
-      const y2 = Fy(100) + num * 0.78 + m; const w2 = text(g, pc(high / total), Fx(0) + m, y2, o); if (ctx.compact && !ph) text(g, say2[1][0], Fx(0) + m + w2 + 8, y2, q); else say2[1].forEach((s, i) => text(g, s, Fx(0) + m, y2 + (i + 1) * lead + 2, q));
+      const y2 = Fy(100) + num * 0.78 + m; const w2 = text(g, pc(high / total), Fx(0) + m, y2, o); if (ctx.compact && !ph) text(g, say2[1][0], Fx(0) + m + w2 + 8, y2, q); else if (flat) say2[1].forEach((s, i) => text(g, s, Fx(0) + m + w2 + 10, y2 + (i - 1) * lead, q)); else say2[1].forEach((s, i) => text(g, s, Fx(0) + m, y2 + (i + 1) * lead + 2, q));
     }
     g.restore();
   }
@@ -267,7 +268,7 @@ export default async function (ctx) {
       if (!q.named) continue; const a = smooth((v.run - q.n) / 2); if (a < 0.01) continue; const size = ph ? 13 : co ? 14 : 16, name = ph && q.c.id === 'GBR' ? 'UK' : ph && q.c.id === 'USA' ? 'USA' : q.c.name, s = `${name} ${q.n}${q.open ? ' so far' : ''}`, long = q.n > 70, x = long ? Rx(q.n) - q.h * 0.5 - 8 : Rx(q.n) + (q.open ? (ph ? 40 : 66) : q.h * 0.5 + 9);
       g.font = font(size, 700); const w = g.measureText(s).width; text(g, s, x, q.y + size * 0.35, { size, weight: 700, color: long ? theme.ground : theme.ink, align: long ? 'right' : 'left', alpha: a, halo: long ? null : theme.ground }); if (!co && q.from) text(g, q.open ? `since ${q.from}` : `${q.from} to ${q.from + q.n}`, x + w + 9, q.y + size * 0.35, { size: small, color: theme.ink2, alpha: a, halo: theme.ground });
     }
-    if (half > 0.01) text(g, ph ? 'half done' : 'After 25 years half of them were done', Rx(25) + (ph ? 5 : 10), Rx.y - (ph ? 5 : 9), { size: ph ? 13 : 15, weight: 600, color: theme.accent, alpha: half, halo: theme.ground });
+    if (half > 0.01) text(g, ph ? 'half done' : 'After 25 years half of them were done', Rx(25) + (ph ? 5 : 10), co ? Rx.y - (ph ? 5 : 9) : (by.THA.racer.y + by.IRN.racer.y) / 2 + 5, { size: ph ? 13 : 15, weight: 600, color: theme.accent, alpha: half, halo: theme.ground });
   }
 
   // ---------------------------------------------------------------- the reader's turn
@@ -276,7 +277,7 @@ export default async function (ctx) {
   const LEAPS = [[1991, 'China'], [2020, 'India']].map(([y, name]) => ({ y, s: `${y}: ${name}, from ${fmt.pct(share(y - 1), 0)} to ${fmt.pct(share(y), 0)}`, found: false })), look = y => { for (const l of LEAPS) if (Math.abs(y - l.y) < 0.6) l.found = true; };
   function play(g, total) {
     const a = v.play * (1 - smooth(v.race * 3)); if (a < 0.01) return; const c = by[st.id], ph = ctx.phone, x = Fx(2.1); let left = 0; for (const q of C) if (q.f < 2.1) left += q.p;
-    g.save(); g.globalAlpha = a; line(g, x, Fy(100), x, Fy(10), theme.accent, 2); const s = left / total, num = ph ? 27 : ctx.compact ? 40 : 56, y = Fy(ph ? 26 : 25), o = { align: 'right', halo: theme.ground };
+    g.save(); g.globalAlpha = a; line(g, x, Fy(100), x, Fy(10), theme.accent, 2); const s = left / total, num = ph ? 27 : ctx.compact ? 40 : Math.min(56, (x - Fx(0) - 16) / 2.7), y = Fy(ph ? (ctx.box.h < 350 ? 34 : 26) : 25), o = { align: 'right', halo: theme.ground };
     text(g, fmt.pct(s, s < 0.0095 ? 1 : 0), x - (ph ? 6 : 12), y, { ...o, size: num, weight: 800, face: 'display', color: theme.accent }); (ph ? ['of humanity'] : ['of humanity is', 'left of this line']).forEach((s, i) => text(g, s, x - (ph ? 6 : 12), y + (i + 1) * small * 1.3 + 3, { ...o, size: small, color: theme.ink2 })); text(g, '2.1', x + 6, Fy(100) + axis, { size: axis + 1, weight: 700, color: theme.accent, halo: theme.ground });
     LEAPS.filter(l => l.found).forEach((l, i) => (ph ? text(g, l.s, Fx(9), Fy(100) + 104 + i * 18, { ...o, size: small, weight: 700, color: theme.accent }) : text(g, l.s, x + 14, y + i * big * 1.5, { size: big, weight: 700, color: theme.accent, halo: theme.ground })));
     if (v.year > 2023.5) text(g, 'projection', ctx.W - (ctx.compact ? 26 : 64), Fy(100) + (ph ? 84 : ctx.compact ? 128 : 226), { size: big, weight: 600, color: theme.ink2, align: 'right', alpha: smooth((v.year - 2023) / 2) }); g.restore();
@@ -355,13 +356,13 @@ export default async function (ctx) {
       const guide = smooth((v.fold - 2100) / 500) * (1 - smooth(v.arrive * 5)); if (guide > 0.01) for (const c of [by.SWE, by.KEN]) { g.save(); g.globalAlpha = guide; line(g, c.x, c.y, c.x, Fy(10), theme.ink2, 1.2, [2, 4]); line(g, c.x, c.y, Fx(0), c.y, theme.ink2, 1.2, [2, 4]); g.restore(); }
       sunk(g, v.trace * flat); dots(g); sunk(g, v.trace * flat, true); follow(g); if (over) { g.beginPath(); g.arc(over.x, over.y, over.r + 2.5, 0, 6.2832); g.strokeStyle = theme.ink; g.lineWidth = 2.5; g.stroke(); }
       if (v.race < 0.3) {
-        const ph = ctx.phone, taken = [], w = ph ? 76 : ctx.compact ? 215 : 236, h = ph ? 46 : ctx.compact ? 84 : 112; if (v.corner > 0.5) taken.push([Fx(9) - w, Fy(10) - h, Fx(9), Fy(10)], [Fx(0), Fy(100), Fx(0) + w * 0.8, Fy(100) + h], [Fx(0), Fy(world) - 22, Fx(ph ? 2.6 : 2.7), Fy(world)], [Fx(4.142) - (ph ? 18 : 48), Fy(51) + 2, Fx(4.142) + (ph ? 18 : 48), Fy(51) + 23]); if (v.trace > 0.5) taken.push([Fx(3.4) - (ph ? 100 : 200), Fy(43.9) - (ph ? 2 : 14), Fx(3.8), Fy(43.9) + (ph ? 20 : 8)]); if (v.play > 0.5) { const n = LEAPS.filter(l => l.found).length, y = ph ? Fy(100) + 88 : Fy(25) - big; taken.push([Fx(0), Fy(ph ? 26 : 25) - (ph ? 24 : 48), Fx(2.1), Fy(10)], [Fx(2.1), Fy(100) - 20, Fx(2.1) + 32, Fy(100) + axis + 6]); if (n) taken.push(ph ? [Fx(9) - 176, y, Fx(9), y + n * 18] : [Fx(2.1), y, Fx(2.1) + big * 16, y + n * big * 1.5]); }
+        const ph = ctx.phone, taken = [], w = ph ? 76 : ctx.compact ? 215 : 236, h = ph ? 46 : ctx.compact ? 84 : 112; if (v.corner > 0.5) taken.push([Fx(9) - w, Fy(10) - h, Fx(9), Fy(10)], [Fx(0), Fy(100), Fx(0) + (low4() ? 310 : w * 0.8), Fy(100) + (low4() ? 58 : h)], [Fx(0), Fy(world) - 22, Fx(ph ? 2.6 : 2.7), Fy(world)], [Fx(4.142) - (ph ? 18 : 48), Fy(51) + 2, Fx(4.142) + (ph ? 18 : 48), Fy(51) + 23]); if (v.trace > 0.5) taken.push([Fx(3.4) - (ph ? 100 : 200), Fy(43.9) - (ph ? 2 : 14), Fx(3.8), Fy(43.9) + (ph ? 20 : 8)]); if (v.play > 0.5) { const n = LEAPS.filter(l => l.found).length, y = ph ? Fy(100) + 88 : Fy(25) - big; taken.push([Fx(0), Fy(ph ? 26 : 25) - (ph ? 24 : 48), Fx(2.1), Fy(10)], [Fx(2.1), Fy(100) - 20, Fx(2.1) + 32, Fy(100) + axis + 6]); if (n) taken.push(ph ? [Fx(9) - 176, y, Fx(9), y + n * 18] : [Fx(2.1), y, Fx(2.1) + big * 16, y + n * big * 1.5]); }
         const me = by[ctx.you.get()?.country] ? [ctx.home] : [], main = ph ? FEW : BIG; busy = label(g, dt, v.arrive < 0.5 ? ['SWE', 'KEN'] : [...new Set([...(i === LAST ? [st.id] : []), ...me, ...main])], taken) || busy;
       }
       finish(g);
     }
     const y = v.fold > 0 ? Math.round(v.year) : v.pack > 0 ? Math.floor(lerp(v.now, v.ken, v.pack)) : Math.floor(v.now); say(ghost, String(y)); say(count, String(Math.floor(Math.min(v.run, 95)))); ghost.style.opacity = v.race > 0.2 ? 0 : ''; count.style.opacity = v.race > 0.8 ? '' : 0;
-    hint.style.opacity = i === LAST && v.play > 0.95 && !held && v.year < 1950.5 ? 1 : 0; if (!held) { const c = by[st.id]; ctx.place(hint, { left: clamp(c.x + 22, 0, W - 150), top: c.y + (c.y > Fy(20) ? -44 : 34) }); }
+    hint.style.opacity = i === LAST && v.play > 0.95 && !held && v.year < 1950.5 ? 1 : 0; if (!held) { const c = by[st.id]; const low = c.y + 72 > Fy(10); ctx.place(hint, { left: low && ctx.phone ? c.x - 128 : clamp(c.x + 22, 0, W - 150), top: c.y + (low ? (ctx.phone ? 8 : -44) : ctx.phone ? 44 : 34) }); }
     return busy;
   }
   return { step, frame, resize, you: p => { if (by[p?.country]) { st.id = p.country; who.set(st.id); } } };

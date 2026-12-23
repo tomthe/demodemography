@@ -87,10 +87,10 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- where things stand
   let L, x, yA, full, halves;
   function layout() {
-    const b = ctx.box, ph = ctx.phone, k = ctx.compact, head = ph ? 82 : k ? 84 : 106, foot = ph ? 66 : 26, gap = ph ? 16 : k ? 26 : 42, lab = ph ? 22 : 32, side = ph ? 0 : k ? 150 : 158;
+    const b = ctx.box, ph = ctx.phone, k = ctx.compact, head = ph ? 82 : k ? 84 : 106, beside = ph && b.h < 350, foot = beside ? 22 : ph ? 66 : 26, gap = ph ? 16 : k ? 26 : 42, lab = ph ? 22 : 32, side = beside ? 78 : ph ? 0 : k ? 150 : 158;
     const a0 = 15, a1 = ph ? 42 : 45, rows = 12.5, room = b.h - head - foot - gap, p = Math.min((b.w - lab - side) / T, room / (a1 - a0 + rows * 1.35)), d = Math.min(2 * p, (room - (a1 - a0) * p) / rows);
     const X0 = b.x + lab, top = b.y + head, low = top + (a1 - a0) * p, base = b.b - foot;
-    L = { p, d, a0, a1, X0, r: X0 + T * p, top, low, base, r1: Math.min(p * (ph ? 0.72 : 0.5), 6.5), r2: d * (ph ? 0.44 : 0.42), sx: X0 + T * p + (k ? 16 : 26), ph, k };
+    L = { p, d, a0, a1, X0, r: X0 + T * p, top, low, base, r1: Math.min(p * (ph ? 0.72 : 0.5), 6.5), r2: d * (ph ? 0.44 : 0.42), sx: X0 + T * p + (ph ? 12 : k ? 16 : 26), ph, k, beside };
     x = t => X0 + t * p; yA = a => low - (a - a0) * p;
     ctx.place(paper, { left: b.x, top: b.y, width: b.w });
     const hy = b.y + (ph ? 108 : k ? 158 : 188), right = b.r - (ph ? 4 : 12); full = { x: b.x + lab + 4, r: right, y: hy, b: b.b - (ph ? 20 : 26) };
@@ -139,7 +139,7 @@ export default async function (ctx) {
     if (alpha <= 0.01) return; const ph = L.ph, S = ph ? 25 : L.k ? 38 : 50, w = ph ? 12.5 : 16, lead = w * 1.2; g.save(); g.globalAlpha *= alpha;
     text(g, n, X - 1, Y, { size: S, weight: 800, face: 'display', color: theme.ink }); words.forEach((s, i) => text(g, s, X, Y + (i + 1) * lead + (ph ? 1 : 5), { size: w, color: theme.ink2 }));
     if (k > 0) {
-      const z = clamp((10 * L.d - 68) / 110, 0.5, 1), step = ph ? 10 : L.k ? 14 : 23 * z, r = step * 0.42, H = ph ? 14 : L.k ? 16 : 38 * z, x0 = L.k ? X + 104 : X + r, foot = ph ? Y + 12 : L.k ? Y + 3 : Y + words.length * lead + 26 * z + H + 2 * step, kp = smooth(k * 4);
+      const z = clamp((10 * L.d - 68) / 110, 0.5, 1), step = ph ? 10 : L.k ? 14 : 23 * z, r = step * 0.42, H = ph ? 14 : L.k ? 16 : 38 * z, x0 = L.k && !L.beside ? X + 104 : X + r, foot = L.beside ? Y + words.length * lead + 42 : ph ? Y + 12 : L.k ? Y + 3 : Y + words.length * lead + 26 * z + H + 2 * step, kp = smooth(k * 4);
       for (let i = 0; i < 5; i++) person(g, x0 + i * step, foot, H, 30, theme.ink3, { alpha: kp });
       list.forEach((i, j) => { const e = ease.inOut(clamp((k * 1.6 - (j / list.length) * 0.6))); if (e <= 0) return; const b = M.births[i], t = M.t[i], tx = x0 + (j % 5) * step, ty = foot - H - 4 - r - Math.floor(j / 5) * step; dot(g, lerp(x(t), tx, e), lerp(yA(t - b.w), ty, e), lerp(L.r1 * 1.25, r, e), theme.age(t - b.w)); });
     }
@@ -159,8 +159,9 @@ export default async function (ctx) {
     for (const i of SHOWN) woman(g, i, v.ex * (1 - dim), true); if (st.hover >= 0 && dim < 0.5) woman(g, st.hover, 1, true);
     if (sweep < T) line(g, x(sweep), L.top - 4, x(sweep), L.base, theme.accent, 2);
     text(g, 'age of the mother', L.X0 + (ph ? 5 : 9), L.top + (ph ? 13 : 20), { size: ph ? 13 : 16, weight: 600, color: theme.ink2, halo: theme.ground, haloWidth: 4 });
-    const w = ph ? ['along the lives'] : ['children per woman,', 'counted along', 'their lives'], u = ph ? [`in year ${Math.round(c + 1)}`] : ['children per woman,', 'counted in', `year ${Math.round(c + 1)}`];
-    if (ph) { tally(g, ctx.box.x, ctx.box.b - 16, v.q.toFixed(2), w, P.life, v.life, done); tally(g, ctx.box.x + 176, ctx.box.b - 16, M.rate(c).toFixed(2), u, P.year, v.year, done); }
+    const w = L.beside ? ['along', 'the lives'] : ph ? ['along the lives'] : ['children per woman,', 'counted along', 'their lives'], u = ph ? [`in year ${Math.round(c + 1)}`] : ['children per woman,', 'counted in', `year ${Math.round(c + 1)}`];
+    if (L.beside) { tally(g, L.sx, L.top + 22, v.q.toFixed(2), w, P.life, v.life, done); tally(g, L.sx, L.base - 10 * L.d + 8, M.rate(c).toFixed(2), u, P.year, v.year, done); }
+    else if (ph) { tally(g, ctx.box.x, ctx.box.b - 16, v.q.toFixed(2), w, P.life, v.life, done); tally(g, ctx.box.x + 176, ctx.box.b - 16, M.rate(c).toFixed(2), u, P.year, v.year, done); }
     else { const S = L.k ? 34 : 42; tally(g, L.sx, L.top + S, v.q.toFixed(2), w, P.life, v.life, done); tally(g, L.sx, L.base - 10 * L.d + (L.k ? 6 : 30), M.rate(c).toFixed(2), u, P.year, v.year, done); }
     g.restore(); return P.busy;
   }
@@ -171,7 +172,7 @@ export default async function (ctx) {
     if (n) {
       const x0 = x(ON + 0.6), x1 = x(Math.min(T, M.ends)), y = lev - (ph ? 4 : 7), t = ph ? 5 : 8, S = ph ? 20 : L.k ? 28 : 42, mid = (x0 + x1) / 2;
       if (!more) for (const [a, b, c, d] of [[x0, y, x1, y], [x0, y, x0, y + t], [x1, y, x1, y + t]]) line(g, a, b, c, d, theme.ink, ph ? 1.8 : 2.4);
-      g.font = `800 ${S}px Besley, serif`; const num = String(n), wn = g.measureText(num).width, words = more ? (ph ? 'births early' : 'births ahead of time') : n === 1 ? 'birth that never came' : 'births that never came', ws = ph ? 13.5 : 18; g.font = `600 ${ws}px "Familjen Grotesk", sans-serif`; const X = more ? x(36) : mid - (wn + 8 + g.measureText(words).width) / 2, Y = y - (ph ? 5 : 9);
+      g.font = `800 ${S}px Besley, serif`; const num = String(n), wn = g.measureText(num).width, words = more ? (ph ? 'births early' : 'births ahead of time') : n === 1 ? 'birth that never came' : 'births that never came', ws = ph ? 13.5 : 18; g.font = `600 ${ws}px "Familjen Grotesk", sans-serif`; const X = more ? Math.min(x(36), L.r - wn - 8 - g.measureText(words).width) : mid - (wn + 8 + g.measureText(words).width) / 2, Y = y - (ph ? 5 : 9);
       text(g, num, X, Y, { size: S, weight: 800, face: 'display', color: theme.ink, halo: theme.ground }); text(g, words, X + wn + 8, Y, { size: ws, weight: 600, color: theme.ink, halo: theme.ground });
     }
     g.restore();
@@ -198,7 +199,7 @@ export default async function (ctx) {
       tip(Y0 + lo, `${C.tfr[lo].toFixed(2)} in ${Y0 + lo}`, lo > 58 ? -6 : 0, L.k ? 18 : 26, { align: lo > 58 ? 'right' : 'center' });
       if (f > 0) { say(low ? q.r : X + (ph ? 6 : 4), low ? Math.min(Y - (ph ? 16 : 34), S.y(Math.max(...C.tfr.slice(48, C.nP))) - 14) : Y - (ph ? 10 : 16), `born in ${B0 + e}: ${C.y[e].toFixed(2)}`, { align: low ? 'right' : 'left', alpha: f }); if (low) say(S.x(D.x[b]) + 6, S.y(D.y[b]) - (ph ? 10 : 16), `born in ${B0 + b}: ${C.y[b].toFixed(2)}`, { alpha: f }); }
     }
-    if (title > 0.01) { const T1 = ph ? 21 : L.k ? 26 : 34; text(g, NOTE[C.id] || C.name, q.x, q.y - (ph ? 14 : 20), { size: T1, weight: 900, face: 'display', color: theme.ink, alpha: title }); text(g, NOTE[C.id] ? C.name : 'children per woman', q.x + 1, q.y - (ph ? 14 : 20) - T1 * 1.12, { size: ph ? 13 : 16, weight: 600, color: theme.ink2, alpha: title }); }
+    if (title > 0.01) { const T1 = ph ? 21 : L.k ? 26 : Math.min(34, (q.r - q.x + 10) / 9.3); text(g, NOTE[C.id] || C.name, q.x, q.y - (ph ? 14 : 20), { size: T1, weight: 900, face: 'display', color: theme.ink, alpha: title }); text(g, NOTE[C.id] ? C.name : 'children per woman', q.x + 1, q.y - (ph ? 14 : 20) - T1 * 1.12, { size: ph ? 13 : 16, weight: 600, color: theme.ink2, alpha: title }); }
     g.restore();
   }
   function sweden(g, k) {
@@ -213,7 +214,7 @@ export default async function (ctx) {
     const f = smooth(v.ans * 2.5 - 1.5); if (f > 0) {
       const e = NB - 1, X = j => S.x(SWE.x[j]), Y = j => S.y(SWE.y[j]);
       text(g, L.k ? 'the generations' : 'children of each generation', X(L.k ? 14 : 15), Y(20) - (ph ? 11 : 18), { ...W, weight: 700, align: 'center', alpha: f });
-      text(g, 'born in 1940', X(5) + 4, Y(5) + 28, { ...W, align: 'right', alpha: ph ? 0 : f }); text(g, 'born in 1974', X(e), Y(e) - (ph ? 11 : 18), { ...W, align: 'center', alpha: f });
+      text(g, 'born in 1940', X(5) + 24, Y(5) + 46, { ...W, align: 'right', alpha: ph ? 0 : f }); text(g, 'born in 1974', X(e), Y(e) - (ph ? 11 : 18), { ...W, align: 'center', alpha: f });
     }
     g.restore();
   }

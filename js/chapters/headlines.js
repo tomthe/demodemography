@@ -17,7 +17,7 @@ const SIX = [
     better: 'At every age, the risk of dying is higher in Egypt', why: 'In Germany 23 of 100 people are 65 or older, in Egypt five. Give both countries the ages of the world, and the death rates turn round: five per 1,000 in Germany, eleven in Egypt.', ch: 'standard',
     almost: { whom: 'Nearly. A death rate for everybody is an average over all ages. So ask about those ages.' } },
   { old: 'In the 18th century life was over at 36', fact: 'Sweden, 1751 to 1800: life expectancy was 36 years.', ask: 'whom', hint: 'This headline lets one number speak for a whole crowd. Who was in it?',
-    better: 'In the 18th century one child in three died before the age of five', why: 'Those children pull the average down. Only six in 100 people died in their thirties, and those who reached 20 had almost 39 more years to live, on average.', ch: 'lifetable',
+    better: 'In the 18th century one child in three died before the age of five', why: 'Those children pull the average down. Six in 100 people died in their thirties, and those who reached 20 had almost 39 more years to live, on average.', ch: 'lifetable',
     almost: { ages: 'Nearly. Ask it about the people inside this number.', ruler: 'Fair, but at 36 nobody was old in Sweden either.' } },
   { old: 'Births at record low', fact: 'Sweden, 1999: 1.5 children per woman.', ask: 'later', hint: 'This headline adds up the births of a single year.',
     better: 'Swedish women have their children later', why: 'Women born in 1970 were in the middle of those years. They ended up with two children each, on average. Ask it every time, because the answer can also be “fewer”: in South Korea it mostly is.', ch: 'tempo',
@@ -25,11 +25,11 @@ const SIX = [
   { old: '1.48 million arrive in a single year', fact: 'Germany, 2025.', ask: 'left', hint: 'This headline watches only one of two doors.',
     better: '235,000 more people come than go', why: '1.24 million people moved out in the same year. And because more people died than were born, Germany ended the year with 110,000 people fewer.', ch: 'flows',
     almost: { ages: 'A good question, for later. Most people who move are young. First, something is missing from the count.' } },
-  { old: 'Twice as many old people as in 1950', fact: 'The world: five of 100 people were 65 or older in 1950, ten in 2023.', ask: 'ruler', hint: 'This headline has drawn a line through the ages.',
+  { old: 'The share of old people has doubled since 1950', fact: 'The world: five of 100 people were 65 or older in 1950, ten in 2023.', ask: 'ruler', hint: 'This headline has drawn a line through the ages.',
     better: 'By years left, the world is younger than in 1950', why: 'Measure from the other end. In 1950 nine of 100 people had fewer than 15 years left, by the death rates of their time. In 2023 it was seven, because people of 65 have more years ahead of them now.', ch: 'old',
     almost: { ages: 'The headline has told you: 65 or older. Ask why 65.', later: 'Fewer births do make a crowd older. But who says where old begins?' } },
   { old: '277,000 more deaths than expected', fact: 'Germany, 2020 to 2022.', ask: 'expect', hint: 'In this headline the deaths were counted. The other number was not.',
-    better: '277,000 more deaths, or 137,000, or 5,500', why: '277,000 more than in three average years between 2015 and 2019. Allow for a population that has grown older, and 5,500 remain. Allow also for death rates that used to fall every year, and it is 137,000.', ch: 'excess',
+    better: '277,000 more deaths, or 137,000, or 5,500', why: '277,000 more than in three average years between 2015 and 2019. Allow for a population that has grown older, and 5,500 remain. Allow also for death rates that had been falling by about 1% a year, and it is 137,000.', ch: 'excess',
     almost: { ages: 'A good one. An older population has more deaths, and that alone changes the number. But who decided what to compare with?', whom: 'Nearly. The comparison is an average of five earlier years. Who chose it?' } },
 ];
 const ORDER = ['later', 'ages', 'expect', 'whom', 'ruler', 'left'];

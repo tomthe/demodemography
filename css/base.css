@@ -89,6 +89,7 @@ dfn { scroll-margin-top: 42vh; }
 .step { min-height: 92vh; min-height: 92svh; display: flex; align-items: center; padding-block: 6vh; }
 .step > * { pointer-events: auto; width: var(--col); }
 .step:last-child { min-height: 122vh; min-height: 122svh; padding-bottom: 36vh; } /* keeps the picture pinned while the reader plays */
+.step :is(input, select, button, summary, a) { scroll-margin-block: 90px; } /* whoever arrives by keyboard sees what has the focus */
 .step h3 { font-size: 30px; margin-bottom: .5em; line-height: 1.08; }
 .step p { font-size: 18.5px; line-height: 1.5; }
 .scrolly.flip .steps { display: grid; justify-items: end; }
@@ -236,6 +237,7 @@ dialog p { font-size: 17px; color: #554b66; }
   .step { min-height: 62vh; min-height: 62svh; align-items: flex-start; padding: 9vh 0 18vh; }
   .step > * { width: 100%; max-width: 37em; }
   .step:last-child { min-height: 62svh; padding-bottom: 26vh; }
+  .step :is(input, select, button, summary, a) { scroll-margin-block: calc(56vh + 60px) 80px; } /* not behind the picture */
   .card { background: none; padding: 0; margin: 0; }
   .ch-foot, .part-card .txt > div, .bands > li { grid-template-columns: minmax(0, 1fr); }
   .bands ol { gap: 0 20px; font-size: 17px; }

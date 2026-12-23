@@ -4,7 +4,7 @@
 // The first count finds 240 = 12 rows of 20, the second 180 = 9 columns of 20, so every group is a rectangle and the corner can only be 8 x 11.
 // A count is a line that passes over the square and leaves a piece of itself with everybody it finds: the first lies under the feet, the second stands beside them.
 
-import { clamp, lerp, ease, smooth, linear, fmt, text, line, dot, person, ageStrip, data, demog } from '../kit/index.js';
+import { clamp, lerp, ease, smooth, linear, fmt, text, line, dot, person, ageStrip, font, data, demog } from '../kit/index.js';
 
 const N = 400, SIDE = 20, ROWS = 12, COLS = 9, TRIES = 100, HIDE = 80, FIRST = 0.6, SECOND = 0.45;
 const SQUARE = 0, AGAIN = 1, FALL_IN = 2, CORNER = 3, HUNDRED = 4, WRONG = 5, AGED = 6, REGISTER = 7, MOTHERS = 8, PLAY = 9; // the steps
@@ -101,7 +101,7 @@ export default async function (ctx) {
   const deep = y => lerp(0.8, 1.2, y);
   function resize() {
     const b = ctx.box, head = ctx.phone ? 52 : ctx.compact ? 66 : 96;
-    R = { x: ctx.compact ? 10 : 26, y: b.y + head - (ctx.compact ? 12 : 26) }; R.w = b.r - R.x + (ctx.compact ? 4 : 10); R.h = ctx.H - (ctx.compact ? 10 : 22) - R.y; u = Math.sqrt((R.w * R.h) / N);
+    R = { x: ctx.compact ? 10 : 26, y: b.y + head - (ctx.compact ? 12 : 18) }; R.w = b.r - R.x + (ctx.compact ? 4 : 10); R.h = ctx.H - (ctx.compact ? 10 : 22) - R.y; u = Math.sqrt((R.w * R.h) / N);
     const W = R.w / u, H = R.h / u, r = demog.rng(7), size = y => deep(y / H), place = p => ({ C: p.C, x: p.x.map(x => R.x + x * u), y: p.y.map(y => R.y + y * u) });
     const a = settle(people, W, H, r, size); A = place(a); B = place(settle(people, W, H, r, size, a.C));
     // the formation: labels beside it where there is room, above and below it on a phone
@@ -195,7 +195,7 @@ export default async function (ctx) {
     FIELDS.forEach((f, j) => {
       const q = box(f), a = j === 3 ? smooth(v.frame * 4) : 1, value = String(j === 3 ? shown : f.w * f.h); if (a <= 0) return;
       if (F.side) { const S = big() * 0.78, left = !f.c, x = left ? q.x - 18 : q.x + q.w + 18, y = q.y + q.h / 2, o = { align: left ? 'right' : 'left', alpha: a }; text(g, value, x, y, { ...o, size: S, weight: 800, face: 'display', color: theme.ink }); f.say.forEach((s, l) => text(g, s, x, y + small() * (1.5 + l * 1.2), { ...o, size: small(), color: theme.ink2 })); }
-      else { const y = f.r ? q.y + q.h + 21 : q.y - 8, w = text(g, value, q.x + (f.c ? 4 : 0), y, { size: 21, weight: 800, face: 'display', color: theme.ink, alpha: a }); text(g, f.s, q.x + (f.c ? 4 : 0) + w + 5, y, { size: 13, color: theme.ink2, alpha: a }); }
+      else { const y = f.r ? q.y + q.h + 21 : q.y - 8, w = text(g, value, q.x + (f.c ? 4 : 0), y, { size: 21, weight: 800, face: 'display', color: theme.ink, alpha: a }); g.save(); g.font = font(13); const s = w + 9 + g.measureText(f.s).width > q.w + F.gap ? f.s.replace(/^on | only$/, '') : f.s; g.restore(); text(g, s, q.x + (f.c ? 4 : 0) + w + 5, y, { size: 13, color: theme.ink2, alpha: a }); }
     });
     g.restore();
   }
@@ -295,6 +295,7 @@ export default async function (ctx) {
     });
     g.globalAlpha = show; [[N1, 'children born', G.y1], [N2, 'are alive', G.y2]].forEach(([k, s, y]) => {
       if (p) { const w = text(g, String(k), b.x, y - 5, { size: 17, weight: 800, face: 'display', color: theme.ink }); text(g, s, b.x + w + 5, y - 5, ink); }
+      else if (!ctx.compact && G.y2 - G.y1 < 56) { const w = text(g, String(k), b.x, y + G.step * 1.5 + 10, { size: 30, weight: 800, face: 'display', color: theme.ink }); text(g, s, b.x + w + 7, y + G.step * 1.5 + 10, ink); }
       else { const S = ctx.compact ? 26 : 34; text(g, String(k), b.x, y + G.step * 1.5 + S * 0.1, { size: S, weight: 800, face: 'display', color: theme.ink }); text(g, s, b.x, y + G.step * 1.5 + S * 0.1 + z * 1.15, ink); }
     });
     const all = queue.length === WOMEN && open.v.every(o => o >= 1), x1 = pool(born - 1, 0)[0] + G.step * 1.6, x2 = pool(born - lost, 0)[0] + G.step * 0.4, y = G.y2 + G.step * 3 + 5, yy = b.b + (p ? 4 : 8);

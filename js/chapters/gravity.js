@@ -70,7 +70,7 @@ export default async function (ctx) {
     text(g, '1 in 5', x, y, { size: ctx.phone ? 36 : big ? 76 : 54, weight: 800, face: 'display', color: ink });
     text(g, ctx.phone ? '21-year-olds moved within' : '21-year-olds in Sweden moved to', x, y + size * 1.55, { size, weight: 600, color: theme.ink2 }); text(g, ctx.phone ? 'a year, Sweden 2024' : 'another municipality in 2024', x, y + size * 2.85, { size, weight: 600, color: theme.ink2 });
     const lab = (a, n, lines, dx, dy, al = 'left') => { const px = X(a + 0.5), py = YP(n) - 4; line(g, px, py - 3, px + dx * 0.7, py - dy + 4, theme.ink2, 1.3); lines.forEach((s, i) => text(g, s, px + dx, py - dy + (i - lines.length + 1) * size * 1.2, { size: size - 1, weight: i ? 500 : 700, color: i ? theme.ink2 : ink, align: al, halo: theme.ground })); };
-    lab(1, 13, ctx.phone ? ['age 1', '1 in 15'] : ['age 1: 1 in 15', 'they move with', 'their parents'], ctx.phone ? 0 : 2, ctx.phone ? 26 : 34);
+    lab(1, 13, ctx.phone ? ['age 1', '1 in 15'] : ['age 1: 1 in 15', 'with their', 'parents'], ctx.phone ? 0 : 2, ctx.phone ? 26 : 34);
     lab(35, 13, ['age 35: 1 in 15'], ctx.phone ? 14 : 30, ctx.phone ? 24 : 34); lab(80, 2, ['age 80: 1 in 100'], ctx.phone ? -6 : 0, ctx.phone ? 34 : 50, 'center');
   }
   function notesTokyo(g, big) {
@@ -78,9 +78,9 @@ export default async function (ctx) {
     [[1, 'moved into Tokyo', young[0]], [-1, 'moved out of Tokyo', young[1]]].forEach(([d, s, q]) => {
       const y = d > 0 ? mid - (ctx.phone ? 86 : big ? 200 : 130) : Math.min(mid + (ctx.phone ? 96 : 150), b.b - size * 2.9), n = Math.max(...P.filter(p => p.up === d).map(p => p.kb)) + 1, yb = d > 0 ? mid - 6 - n * pitch - 9 : mid + 14 + n * pitch + 9;
       line(g, X(15), yb, X(30), yb, ink, 2); line(g, X(15), yb, X(15), yb + d * 6, ink, 2); line(g, X(30), yb, X(30), yb + d * 6, ink, 2); text(g, '15 to 29', X(22.5), yb + (d > 0 ? -7 : 18), { size: size - 1, weight: 600, color: theme.ink2, align: 'center' });
-      text(g, `${Math.round(q * 100)} of 100`, x, y, { size: ctx.phone ? 25 : big ? 46 : 36, weight: 800, face: 'display', color: ink }); text(g, `who ${s} in 1970`, x, y + size * 1.5, { size, weight: 600, color: theme.ink2 }); text(g, 'were aged 15 to 29', x, y + size * 2.75, { size, weight: 600, color: theme.ink2 });
+      text(g, `${Math.round(q * 100)} of 100`, x, y, { size: ctx.phone ? 25 : big ? 46 : 36, weight: 800, face: 'display', color: ink }); text(g, `who ${s}${ctx.phone ? '' : ' in 1970'}`, x, y + size * 1.5, { size, weight: 600, color: theme.ink2 }); text(g, `${ctx.phone ? 'in 1970 ' : ''}were aged 15 to 29`, x, y + size * 2.75, { size, weight: 600, color: theme.ink2 });
     });
-    for (const q of [20, 40, 60, 80]) text(g, String(q), X(q), mid + 7, { size: 12, weight: 700, color: theme.ink, align: 'center', halo: theme.ground, haloWidth: 5 });
+    for (const q of [20, 40, 60, 80]) text(g, String(q), X(q), mid + 7, { size: ctx.phone ? 13 : 14, weight: 700, color: theme.ink, align: 'center', halo: theme.ground, haloWidth: 5 });
   }
 
   // ================================================================ act 2: places, flows and the law
@@ -187,7 +187,7 @@ export default async function (ctx) {
   function names(g, k) {
     const W = v.world > 0.5, N = W ? WLD : SWE, ph = ctx.phone, size = ph ? 13 : 15, alpha = k * Math.abs(v.world * 2 - 1);
     for (let [n, side] of Object.entries(NAMES[W ? 'W' : 'S'])) {
-      if (ph && !FEW.includes(n)) continue; if (ctx.compact && ['CAN', 'GBR', 'SAU', 'Västra Götaland', 'Gotland'].includes(n)) continue; if (ph && n === 'Norrbotten') side = 'l'; const j = W ? id(n) : SWE.p.findIndex(p => p.name === n), a = N.at[j], R = Math.max(a.R, N.c * Math.sqrt(W ? Math.max(N.hold[j], (lawful[j] / N.U) * (TOLD.includes(n) ? 1 : 1 - v.real)) : Math.max(N.hold[j], N.m / N.n))) + 4, x = a.x + (side === 'l' ? -R - 2 : side === 'r' ? R + 2 : 0), y = a.y + (side === 't' ? -R - 3 : side === 'b' ? R + size * 0.9 : 5), o = { size, weight: 600, color: theme.ink, align: side === 'l' ? 'right' : side === 'r' ? 'left' : 'center', halo: theme.ground, haloWidth: 5 };
+      if (ph && !FEW.includes(n)) continue; if (ctx.compact && ['CAN', 'GBR', 'SAU', 'Västra Götaland', 'Gotland'].includes(n)) continue; if (ph && n === 'Norrbotten') side = 'l'; if (n === 'AUS' && v.hill > 0.5 && st.won.W) continue; if (b.w < 330 && (n === 'Stockholm' || (n === 'DEU' && v.real > 0.5))) continue; const j = W ? id(n) : SWE.p.findIndex(p => p.name === n), a = N.at[j], R = Math.max(a.R, N.c * Math.sqrt(W ? Math.max(N.hold[j], (lawful[j] / N.U) * (TOLD.includes(n) ? 1 : 1 - v.real)) : Math.max(N.hold[j], N.m / N.n))) + 4, x = a.x + (side === 'l' ? -R - 2 : side === 'r' ? R + 2 : 0), y = a.y + (side === 't' ? -R - 3 : side === 'b' ? R + size * 0.9 : 5), o = { size, weight: 600, color: theme.ink, align: side === 'l' ? 'right' : side === 'r' ? 'left' : 'center', halo: theme.ground, haloWidth: 5 };
       const told = W && v.real > 0.01 && TOLD.includes(n) && !(ph && n === 'CHN'), up = told && side === 't' ? size * 1.2 : 0; text(g, SHORT[n] || (W ? N.p[j].name : n), x, y - up * v.real, { ...o, alpha });
       if (told) { const m = x => fmt.num(x / 1e6, x < 1e7 ? 1 : 0), str = `${m(N.into[j])} million, law ${m(lawful[j])}`; g.font = font(size, 600); text(g, str, Math.max(x, g.measureText(str).width / 2 + 8), y - up + size * 1.2, { ...o, color: theme.ink2, alpha: alpha * v.real }); }
     }
@@ -201,9 +201,9 @@ export default async function (ctx) {
       g.globalAlpha = a * (1 - v.real); text(g, String(Math.round(v.now * 100)), nx, ny, { size: num, weight: 800, face: 'display', color: theme.accent }); g.font = font(num, 800, 'display'); const w = g.measureText(String(Math.round(v.now * 100))).width;
       if (ph) { text(g, 'of 100 in the', nx, ny + 19, { size, weight: 600, color: theme.ink }); text(g, 'right ' + what, nx, ny + 35, { size, weight: 600, color: theme.ink }); } else { text(g, 'of 100 in the', nx + w + 12, ny - size * 1.25, { size: size + 2, weight: 600, color: theme.ink }); text(g, 'right ' + what, nx + w + 12, ny, { size: size + 2, weight: 600, color: theme.ink }); }
       if (v.bars > 0.01) { // what every ingredient has added
-        const bx = W ? q.x + q.w * (ph ? 0.36 : 0.36) : q.x, by = W ? q.y + (ph ? 8 : 14) : ny + (ph ? 66 : 64), bw = W ? q.w - (bx - q.x) : q.w - (ph ? 0 : 20), row = ph ? (W ? 31 : 44) : W ? (big ? 44 : 38) : 58, val = W ? [v.w0, v.w1, v.w2] : [v.s0, v.s1, v.s2], X = x => bx + x * (bw - (ph ? 24 : 36)); let last = -1; val.forEach((x, i) => { if (x > 0.005) last = i; });
+        const slim = big && b.w < 700, bx = W ? q.x + q.w * (slim ? 0.42 : 0.36) : q.x, by = W ? q.y + (ph ? 8 : 14) : ny + (ph ? 66 : 64), bw = W ? q.w - (bx - q.x) : q.w - (ph ? 0 : 20), row = ph ? (W ? 31 : 44) : W ? (slim ? 40 : big ? 44 : 38) : 58, val = W ? [v.w0, v.w1, v.w2] : [v.s0, v.s1, v.s2], X = x => bx + x * (bw - (ph ? 24 : 36)); let last = -1; val.forEach((x, i) => { if (x > 0.005) last = i; });
         val.forEach((x, i) => { if (x <= 0.005) return; const y = by + i * row, on = i === last; g.globalAlpha = a * v.bars * (1 - v.real); text(g, SAY[i], bx, y + size * 0.8, { size, weight: 600, color: on ? theme.ink : theme.ink2 }); const yb = y + size * 1.45, h = ph ? 5 : 8; g.fillStyle = theme.rule; g.fillRect(bx, yb, X(1) - bx, h); g.fillStyle = on ? theme.accent : theme.ink2; g.fillRect(bx, yb, X(x) - bx, h); text(g, String(Math.round(x * 100)), X(1) + (ph ? 5 : 9), yb + h / 2 + 5, { size, weight: 700, color: on ? theme.accent : theme.ink2 });
-          if (W) { const s = X(SWE.score(+(i > 0), +(i > 1))); line(g, s, yb - 4, s, yb + h + 4, theme.ink, 2); if (!i) text(g, 'Sweden', s, yb - 9, { size: size - 1, weight: 600, color: theme.ink, align: 'center' }); } });
+          if (W) { const s = X(SWE.score(+(i > 0), +(i > 1))); line(g, s, yb - 4, s, yb + h + 4, theme.ink, 2); if (!i) text(g, 'Sweden', s, yb - 9, { size: ph ? 13 : size - 1, weight: 600, color: theme.ink, align: 'center' }); } });
       }
     }
     g.globalAlpha = a; key(g, q, W, N, what, size); if (W && v.real > 0.01) { g.globalAlpha = a * v.real; corridors(g, true, q.x, q.y + (ph ? 14 : 24), q.w, size); } if (!W && big && v.bars > 0.01 && v.c0 > 0) { g.globalAlpha = a * v.bars; corridors(g, false, q.x, ny + 262, q.w, size, Math.max(0, Math.floor((b.b - 74 - ny - 262) / 172))); } if (v.hill > 0.01) { g.globalAlpha = a * v.hill; hill(g, q, W, N, size); }
@@ -211,7 +211,7 @@ export default async function (ctx) {
   }
   /** what a dot is, what a ring is */
   function key(g, q, W, N, what, size) {
-    const ph = ctx.phone, L = [[theme.accent, `right ${what}`], [wrongInk(), `wrong ${what}`], [null, ph ? 'really arrived' : 'as many as really arrived']], unit = W ? `1 dot = ${fmt.int(N.U)} people${ph ? ' (UN, 2024)' : ', UN estimate 2024'}` : `1 dot = ${N.U} moves`, r = ph ? 3 : 4.5; let x = q.x, y = b.b - (ph ? 0 : 4);
+    const ph = ctx.phone, slim = W && b.w < 740, L = [[theme.accent, `right ${what}`], [wrongInk(), `wrong ${what}`], [null, ph || slim ? 'really arrived' : 'as many as really arrived']], unit = W ? `1 dot = ${fmt.int(N.U)} people${ph || slim ? ' (UN, 2024)' : ', UN estimate 2024'}` : `1 dot = ${N.U} moves`, r = ph ? 3 : 4.5; let x = q.x, y = b.b - (ph ? 0 : 4);
     const put = ([c, s], x, y) => { if (c) { g.beginPath(); g.arc(x + r, y - size * 0.32, r, 0, 7); g.fillStyle = c; g.fill(); } else { g.beginPath(); g.arc(x + r, y - size * 0.32, r + 1, 0, 7); g.strokeStyle = theme.ink; g.lineWidth = 1.4; g.stroke(); } text(g, s, x + r * 2 + 7, y, { size: size - (ph ? 0 : 1), color: theme.ink2 }); g.font = font(size - (ph ? 0 : 1), 500); return r * 2 + 7 + g.measureText(s).width + (ph ? 12 : 22); };
     if (!W) { const lh = size * 1.45, y0 = y - lh * 3; text(g, unit, x, y0, { size: size - (ph ? 0 : 1), weight: 600, color: theme.ink2 }); L.forEach((l, i) => put(l, x, y0 + lh * (i + 1))); return; }
     if (ph) { L.splice(0, 3, [theme.accent, 'right'], [wrongInk(), 'wrong']); } text(g, unit, x, y, { size: ph ? size : size - 1, weight: 600, color: theme.ink2 }); g.font = font(ph ? size : size - 1, 600); x += g.measureText(unit).width + (ph ? 16 : 26); for (const l of L) x += put(l, x, y);
@@ -228,15 +228,15 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- the last step: a hill that the reader walks along
-  const st = { where: 'S', g: { S: 0.3, W: 0.3 }, seen: { S: [0.3, 0.3], W: [0.3, 0.3] }, won: { S: false, W: false }, real: false }, GMAX = 4, TOP = { S: 1, W: 2.35 }, FIT = { S: 0.74, W: 1.33 };
+  const st = { where: 'S', g: { S: 0.3, W: 0.3 }, seen: { S: [0.3, 0.3], W: [0.3, 0.3] }, won: { S: false, W: false }, real: false }, GMAX = 4, TOP = { S: 1, W: 2.35 }, FIT = { S: 0.74, W: 1.32 };
   function hill(g, q, W, N, size) {
-    const ph = ctx.phone, w = st.where, x0 = W ? q.x + q.w * (ph ? 0.36 : 0.42) : q.x, x1 = b.r - (ph ? 2 : 6), y1 = W ? b.b - (ph ? 40 : 62) : ph ? q.y + 236 : Math.min(q.y + 400, b.b - 150), y0 = W ? q.y + (ph ? 0 : 10) : ph ? q.y + 128 : Math.max(q.y + 130, y1 - 210), X = linear([0, GMAX], [x0, x1]), Y = linear(W ? [0, 0.3] : [0.4, 0.88], [y1, y0]), [a, c] = st.seen[w], f = x => N.score(1, x);
-    line(g, x0, y1, x1, y1, theme.ink3, 1.2); for (const t of ph ? [0, 2, 4] : [0, 1, 2, 3, 4]) text(g, String(t), X(t), y1 + 16, { size: size - 1, color: theme.ink2, align: t ? (t === GMAX ? 'right' : 'center') : 'left' });
-    if (!ph) text(g, 'strength of distance', x1, y1 + 35, { size: size - 1, color: theme.ink2, align: 'right' });
-    line(g, X(FIT[w]), y1, X(FIT[w]), y1 - 9, theme.ink, 2); text(g, String(FIT[w]), X(FIT[w]) + (ph ? 0 : 3), ph ? y1 + 16 : y1 - 14, { size: size - (ph ? 1 : 2), weight: 600, color: ph ? theme.ink : theme.ink2, align: ph ? 'center' : 'right' });
+    const ph = ctx.phone, w = st.where, x0 = W ? q.x + q.w * (ph ? 0.36 : b.w < 700 ? 0.46 : 0.42) : q.x, x1 = b.r - (ph ? 2 : 6), y1 = W ? b.b - (ph ? 40 : 62) : ph ? Math.min(q.y + 236, b.b - 94) : Math.min(q.y + 400, b.b - 150), y0 = W ? q.y + (ph ? 0 : 10) : ph ? Math.min(q.y + 128, y1 - 84) : Math.max(q.y + 130, y1 - 210), X = linear([0, GMAX], [x0, x1]), Y = linear(W ? [0, 0.3] : [0.4, 0.88], [y1, y0]), [a, c] = st.seen[w], f = x => N.score(1, x);
+    line(g, x0, y1, x1, y1, theme.ink3, 1.2); for (const t of ph ? [0, 2, 4] : [0, 1, 2, 3, 4]) text(g, String(t), X(t), y1 + 16, { size: ph ? 13 : size - 1, color: theme.ink2, align: t ? (t === GMAX ? 'right' : 'center') : 'left' });
+    if (!ph) text(g, 'strength of distance', x1, y1 + 35, { size: ph ? 13 : size - 1, color: theme.ink2, align: 'right' });
+    line(g, X(FIT[w]), y1, X(FIT[w]), y1 - 9, theme.ink, 2); text(g, String(FIT[w]), X(FIT[w]) + (ph ? 0 : 3), ph ? y1 + 16 : y1 - 14, { size: ph ? 13 : 14, weight: 600, color: ph ? theme.ink : theme.ink2, align: ph ? 'center' : 'right' });
     const n = Math.max(2, Math.round((c - a) / 0.05) + 1); curve(g, n, i => { const x = a + ((c - a) * i) / (n - 1); return [X(x), Y(f(x))]; }, theme.ink, 2.2);
     const x = X(st.g[w]), y = Y(f(st.g[w])); line(g, x, y1, x, y, theme.accent, 1.4); g.beginPath(); g.arc(x, y, ph ? 5 : 7, 0, 7); g.fillStyle = theme.accent; g.fill(); chart = { x0, x1, y0, y1 };
-    if (st.won[w]) { const lines = W ? ['The top, at 2.35:', '71 of 100 stay wrong'] : ['The top, at 1.0:', 'twice as far, half as many'], tx = clamp(X(TOP[w]), x0 + (ph ? 62 : 90), x1 - (ph ? 60 : 90)); lines.forEach((s, i) => text(g, s, W ? tx : tx + (ph ? 0 : 0), Y(f(TOP[w])) - (ph ? 24 : 34) + i * (size + 3), { size: ph ? 12 : size, weight: 700, color: theme.ink, align: 'center', halo: theme.ground })); }
+    if (st.won[w]) { const lines = W ? ['The top, at 2.35:', '71 of 100 stay wrong'] : ['The top, at 1.0:', 'twice as far, half as many'], tx = clamp(X(TOP[w]), x0 + (ph ? 62 : 90), x1 - (ph ? 60 : 90)); lines.forEach((s, i) => text(g, s, W ? tx : tx + (ph ? 0 : 0), Y(f(TOP[w])) - (ph ? 24 : 34) + i * (size + 3), { size: ph ? 13 : size, weight: 700, color: theme.ink, align: 'center', halo: theme.ground })); }
   }
 
   // ---------------------------------------------------------------- controls

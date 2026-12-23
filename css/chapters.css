@@ -69,7 +69,7 @@
 /* tempo */
 #tempo .paper { border-top: 5px double var(--ink); padding-top: 9px; color: var(--ink); }
 #tempo .paper .date { font: 500 16px/1.25 var(--text); color: var(--ink-2); font-feature-settings: "tnum"; }
-#tempo .paper .say { font: 900 46px/1.03 var(--display); letter-spacing: -.03em; margin-top: 7px; text-wrap: balance; }
+#tempo .paper .say { font: 900 clamp(34px, 3.4vw, 46px)/1.03 var(--display); letter-spacing: -.03em; margin-top: 7px; text-wrap: balance; }
 #tempo .paper .say span span { display: inline-block; }
 #tempo .paper .old { background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 57% / var(--struck, 0%) .085em; }
 #tempo .result { min-height: 6.2em; font-weight: 500; margin-top: 14px; }
@@ -97,12 +97,14 @@
 
 /* transition */
 #transition .ghost { transition: opacity .4s; z-index: -1; }
-#transition .hint { transition: opacity .4s; }
+#transition .hint { transition: opacity .4s; padding: 1px 8px; border-radius: 12px; background: color-mix(in srgb, var(--ground) 82%, transparent); }
 
 /* momentum */
 #momentum .result { margin-top: 16px; min-height: 5.4em; font-weight: 500; }
 
 /* forget */
+#forget .stage { touch-action: pan-y; }
+#forget .keys:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #forget .readouts { flex-wrap: nowrap; gap: 0 40px; }
 #forget .readout { flex: none; }
 #forget .readout b { font-size: 40px; }
@@ -137,11 +139,13 @@
   #forget .euler math { font-size: 24px; }
   #forget .euler small { font-size: 13px; max-width: 5em; }
 }
+@media (max-width: 380px) { #forget .euler { gap: 3px 2px; } #forget .euler math { font-size: 22px; } }
 
 /* future */
 #future .big { font-size: clamp(44px, 4.6vw, 70px); }
 #future .big small { max-width: 15em; }
 #future .big small b { display: block; font: 800 27px/1.1 var(--display); letter-spacing: -.02em; color: var(--ink); margin-bottom: 3px; font-feature-settings: "tnum"; }
+@media (min-width: 1000px) { #future .big.wide small { max-width: 27em; } }
 #future .again { margin-top: 18px; }
 @media (max-width: 999px) { #future .big small { margin-top: 5px; font-size: 14px; } #future .big small b { font-size: 21px; } }
 @media (max-width: 600px) { #future .big { font-size: 34px; } #future .big small { font-size: 13px; line-height: 1.2; max-width: 9em; } #future .big small b { font-size: 16px; } }

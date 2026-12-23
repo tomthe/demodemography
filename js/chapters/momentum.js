@@ -118,12 +118,12 @@ export default async function (ctx) {
   function outline(g, F, o, k, name, side = 1) {
     if (k <= 0.01 || !F.was) return; g.save(); g.globalAlpha *= k; g.strokeStyle = theme.ink2; g.lineWidth = ctx.phone ? 1 : 1.5; g.lineJoin = 'round';
     for (const s of [-1, 1]) { g.beginPath(); g.moveTo(o.cx + s * o.gut, o.base); for (let i = 0; i < 52; i++) { const w = F.was[s][i], x = o.cx + s * (o.gut + w * o.p); g.lineTo(x, Y(o, i * R)); if (!w) break; g.lineTo(x, Y(o, (i + 1) * R)); } g.stroke(); }
-    if (name) { const w = F.was[side], i = w.indexOf(Math.max(...w.slice(5)), 5); text(g, name, o.cx + side * (o.gut + w[i] * o.p + 7), Y(o, i * R + 1) + 5, { size: ctx.phone ? 12.5 : 14, weight: 600, color: theme.ink2, align: side > 0 ? 'left' : 'right' }); }
+    if (name) { const w = F.was[side], from = !ctx.phone && 14.5 * o.p < 160 ? 8 : 5, i = w.indexOf(Math.max(...w.slice(from)), from); text(g, name, o.cx + side * (o.gut + Math.max(w[i - 1], w[i]) * o.p + 7), Y(o, i * R + 1) + 5, { size: ctx.phone ? 12.5 : 14, weight: 600, color: theme.ink2, align: side > 0 ? 'left' : 'right' }); }
     g.restore();
   }
   /** places that were taken at the switch and are empty at the end: small holes */
   function holes(g, F, o, k) { if (k > 0.01) for (const s of [-1, 1]) for (let i = 0; i < 52; i++) for (let j = F.is[s][i]; j < F.was[s][i]; j++) dot(g, X(o, s, j), Y(o, i * R + 1), o.p * 0.13 * wave(k, i * R + 1), theme.ink2); }
-  const ages = (g, o, k, to = 90) => { if (k > 0.01) for (let a = 0; a <= to; a += ctx.phone ? 20 : 10) text(g, String(a), o.cx, Y(o, a) + 5, { size: ctx.compact ? 12.5 : 14, color: theme.ink2, align: 'center', alpha: k }); };
+  const ages = (g, o, k, to = 90) => { if (k > 0.01) for (let a = 0; a <= to; a += ctx.phone ? 20 : 10) text(g, String(a), o.cx, Y(o, a) + 5, { size: ctx.compact ? 13 : 14, color: theme.ink2, align: 'center', alpha: k }); };
   /** the switch rides up between the last people born before it and the first born after it */
   function brake(g, F, o, T, k) { if (k <= 0.01 || T <= F.cut) return; const w = o.gut + (F.at('brim', T) + 1.2) * o.p, y = Y(o, T - F.cut); for (const s of [-1, 1]) line(g, o.cx + s * o.gut, y, o.cx + s * w, y, theme.a('accent', k), ctx.phone ? 2 : 2.5); }
   function sexes(g, o, k) { if (k > 0.01) for (const [s, name] of [[-1, 'Men'], [1, 'Women']]) text(g, name, o.cx + s * (o.gut + (ctx.phone ? 8.5 : 6.5) * o.p), Y(o, ctx.phone ? 40 : 58), { size: ctx.phone ? 13 : 16, weight: 600, color: theme.ink, align: s > 0 ? 'left' : 'right', alpha: k }); }
@@ -148,7 +148,7 @@ export default async function (ctx) {
   const draw = (g, p, color, w, dash) => curve(g, p.length, i => p[i], color, w, dash ? { dash } : {});
   const fill = (g, p, y0, alpha) => { g.save(); g.globalAlpha *= alpha; g.beginPath(); g.moveTo(p[0][0], y0); for (const c of p) g.lineTo(...c); g.lineTo(p.at(-1)[0], y0); g.closePath(); g.fillStyle = theme.ink; g.fill(); g.restore(); };
   function axes(g, q, S, ticksY, ticksX) {
-    const sz = ctx.compact ? 12.5 : 14; for (const t of ticksY) { line(g, q.x, S.y(t), q.r, S.y(t), t ? theme.rule : theme.ink3, t ? 1 : 1.5); if (t) text(g, fmt.short(t), q.x - 7, S.y(t) + 5, { size: sz, color: theme.ink2, align: 'right' }); }
+    const sz = ctx.compact ? 13 : 14; for (const t of ticksY) { line(g, q.x, S.y(t), q.r, S.y(t), t ? theme.rule : theme.ink3, t ? 1 : 1.5); if (t) text(g, fmt.short(t), q.x - 7, S.y(t) + 5, { size: sz, color: theme.ink2, align: 'right' }); }
     ticksX.forEach((t, i) => text(g, String(t), S.x(t), q.base + sz + 6, { size: sz, color: theme.ink2, align: S.x(t) > q.r - 12 ? 'right' : S.x(t) < q.x + 12 ? 'left' : 'center' }));
   }
   /** solid as far as the estimates go, dotted beyond, with a dot at the tip */
@@ -159,7 +159,7 @@ export default async function (ctx) {
   /** the total of one country. The part that was alive at the switch is filled like its dots, everybody born since is the empty wedge above it */
   function graph(g, F, q, T, S, ticksX, note, ticksY = S.y.ticks(4)) {
     const ph = ctx.phone, c = clamp((T - F.cut) / 6), x = S.x(F.cut); axes(g, q, S, ticksY, ticksX); fill(g, path(F, 'old', S, F.y0, T), S.y(0), 0.2);
-    if (c > 0) { line(g, x, S.y(0), x, q.y - (ph ? 0 : 4), theme.a('accent', c), ph ? 1.5 : 2); note.forEach((s, i) => text(g, s, x - 6, q.y + (ph ? 10 : 14) + i * (ph ? 14 : 17), { size: ph ? 12.5 : 14, weight: 600, color: theme.accent, align: 'right', alpha: c })); }
+    if (note.length > 1 && x - q.x < 78) note = note.slice(-1); if (c > 0) { line(g, x, S.y(0), x, q.y - (ph ? 0 : 4), theme.a('accent', c), ph ? 1.5 : 2); note.forEach((s, i) => text(g, s, x - 6, q.y + (ph ? 10 : 14) + i * (ph ? 14 : 17), { size: ph ? 12.5 : 14, weight: 600, color: theme.accent, align: 'right', alpha: c })); }
     total(g, F, S, T, F.y0);
   }
   /** the year at the top left, with a word on where its numbers come from */
@@ -167,7 +167,7 @@ export default async function (ctx) {
     const b = ctx.box, ph = ctx.phone, w = ph ? 13 : 16, y = b.y + (ph ? 30 : ctx.compact ? 44 : 58); g.save(); g.globalAlpha *= k;
     text(g, String(Math.floor(T + 1e-6)), b.x - 2, y, { size: ph ? (ctx.W < 380 ? 32 : 38) : ctx.compact ? 56 : Math.min(80, b.h * 0.1), weight: 800, face: 'display', color: theme.ink, halo: theme.ground }); if (tag) text(g, tag, b.x + 1, y + w * 1.5, { size: w, color: theme.ink2, halo: theme.ground }); g.restore();
   }
-  function headline(g, q, n, words) { const ph = ctx.phone, x = q.x - (ph ? 26 : 38); text(g, n, x, q.y - (ph ? 34 : 38), { size: ph ? 23 : ctx.compact ? 32 : 44, weight: 800, face: 'display', color: theme.ink }); text(g, words, x + 1, q.y - (ph ? 17 : 15), { size: ph ? 13 : 16, color: theme.ink2 }); }
+  function headline(g, q, n, words) { const ph = ctx.phone, x = ph ? Math.min(q.x - 26, ctx.box.r - n.length * 13) : q.x - 38; text(g, n, x, q.y - (ph ? 34 : 38), { size: ph ? 23 : ctx.compact ? 32 : 44, weight: 800, face: 'display', color: theme.ink }); text(g, words, x + 1, q.y - (ph ? 17 : 15), { size: ph ? 13 : 16, color: theme.ink2 }); }
 
   // ---------------------------------------------------------------- the reader's guess
   const st = { guess: null };
@@ -240,7 +240,7 @@ export default async function (ctx) {
     // underneath: what would come without a switch, the number to aim for, earlier attempts, the rest of this one
     g.save(); g.beginPath(); g.rect(q.x, q.y - 3, q.r - q.x + 3, q.base - q.y + 6); g.clip(); const free = D.free.map((p, i) => [S.x(NOW + i), S.y(all(p))]); draw(g, free, theme.ink3, 1.6, [0.1, 5]);
     for (const G of [...my.ghosts, ...(rest ? [F] : [])]) draw(g, path(G, 'total', S, G.cut, FAR), theme.ink2, 1.4, [0.1, 4]); g.restore();
-    const out = free.findIndex(p => p[1] < q.y), [fx, fy] = free[out < 0 ? free.length - 1 : out]; if (!ph) out < 0 ? text(g, 'no switch', q.r, fy + 17, { ...name, align: 'right' }) : text(g, 'no switch', fx + 9, q.y + 13, name);
+    const out = free.findIndex(p => p[1] < q.y), [fx, fy] = free[out < 0 ? free.length - 1 : out]; if (!ph) out < 0 ? text(g, 'no switch', q.r, fy + (fy + 22 > q.base ? -6 : 17), { ...name, align: 'right' }) : text(g, 'no switch', fx + 9, q.y + 13, name);
     if (my.goal && F.M !== 0) { const y = S.y(my.goal); line(g, q.x, y, q.r, y, theme.ink, 1.5); text(g, fmt.short(my.goal), q.x - 7, y + 5, { size: ph ? 12.5 : 15, weight: 700, color: theme.ink, align: 'right' }); text(g, 'aim', q.x + 3, y - 6, { ...name, color: theme.ink, weight: 600 }); }
     graph(g, F, q, T, S, ph ? [2050, 2100] : [2000, 2050, 2100], ph ? [String(B)] : ['the switch,', String(B)], S.y.ticks(4).filter(t => !my.goal || !F.M || Math.abs(S.y(t) - S.y(my.goal)) > 14));
     for (const G of my.ghosts.toReversed()) { const y = S.y(G.at('total', FAR)) - 6; if (G.name === F.name || y < q.y || used.some(u => Math.abs(u - y) < 15)) continue; used.push(y); text(g, G.name, q.r, y, { ...name, align: 'right' }); }
