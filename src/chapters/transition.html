@@ -1,0 +1,70 @@
+<section class="chapter dark p6" id="transition" data-ch="transition" data-toc="The great transition">
+  <header class="ch-head">
+    <h2>The great transition</h2>
+    <p class="lede">In 1749 Sweden began to count every birth and every death, and it has never stopped. Out of the books come two lines that run together, part, and meet again. The time in between is when a population multiplies. Sweden took two centuries over it. Mauritius did it in seventy years.</p>
+  </header>
+  <div class="scrolly">
+    <div class="stage">
+      <canvas aria-label="Births and deaths per 1,000 people in Sweden from 1750 to 1811, two high and nervous lines close together."></canvas>
+      <div class="over"><div class="ghost year" aria-hidden="true"></div><div class="ghost count" aria-hidden="true"></div></div>
+    </div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>Two lines, close together</h3>
+        <p>Two pens write down births and deaths in Sweden, per 1,000 people and year. Both run high, both tremble, and they nearly cancel out. In 1773, the famine year, there are twice as many deaths as births.</p>
+        <p>Below stand the people, in order of age, the youngest on the right. </p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Deaths fall first</h3>
+        <p>The pens write on. From about 1820 the death rate falls for good, from about 1880 the birth rate follows. Until then the gap between them drops people into the crowd: one dot for each figure.</p>
+        <p>By 2025 the lines have met again, a third as high as before. 1.8 million people have become 10.6 million, although 1.2 million left between 1875 and 1930.</p>
+        <p>The lower line wears the age of the dead. In 1773 half of them were under 21, in 2024 half were over 83.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Kenya, on the same scale</h3>
+        <p>Kenya’s lines run in on the same axes. In 1950 it had fewer people than Sweden, 5.8 million against 7.0. Then deaths fell within decades while births stayed high, and in the ten widest years the gap was almost three times as wide as Sweden’s ever was.</p>
+        <p>By 2023 Kenya had 55 million people. Its gap is closing too.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>A country becomes a dot</h3>
+        <p>Now the lines let go of the calendar. Births lie down and measure children per woman, deaths stand up and measure life expectancy. Where the two meet, a whole country in one year is a single dot. Its area is the number of people, its colour their median age.</p>
+        <p>This is everybody in 1950: two crowds, and hardly anyone in between.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Let it run</h3>
+        <p>The years run to 2023, and the lower crowd dissolves. Not one of the 237 countries and areas has a lower life expectancy than in 1950. The lowest of all, Nigeria’s 54.5 years, would have been above the world average then.</p>
+        <p>This shift from high to low death and birth rates is the <dfn>demographic transition</dfn>. It is a description, not a law. In France both rates fell at about the same time, and nobody has found one cause that fits everywhere.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Ninety-five years, or nine</h3>
+        <p>The dots line up for a race. They start when women last had more than six children on average and stop when they first had fewer than three. Of the 53 larger countries that have done it since 1950, half took 25 years or less.</p>
+        <p>China and Iran needed about a decade. China’s fall came before the one-child policy of 1980, in a campaign that was itself coercive. Britain had taken 95 years. Kenya is still on the way, like 38 others.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Pull a country through time</h3>
+        <p>Take hold of any dot and pull it along its path. The year follows, and so does everybody else. After 2023 the dots are hollow: a projection by the United Nations.</p>
+        <p>The upright line marks 2.1 children, where one generation replaces the next. The share of humanity to its left makes two great leaps. Find the years, and the two countries behind them.</p>
+        <div class="controls"></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">First deaths fall, then births, and in the time between a population multiplies.</p>
+    <div class="notes">
+      <details class="maths"><summary>The maths</summary><div class="body">
+        <p>A population grows by its <b>crude birth rate</b> <i>b</i> minus its <b>crude death rate</b> <i>d</i> plus its net migration rate <i>m</i>, all per person and year:</p>
+        <math display="block"><mrow><mi>r</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mi>b</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>−</mo><mi>d</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>+</mo><mi>m</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></math>
+        <p>Rates of growth add up in the exponent, so</p>
+        <math display="block"><mrow><mi>P</mi><mo>(</mo><mi>T</mi><mo>)</mo><mo>=</mo><mi>P</mi><mo>(</mo><mn>0</mn><mo>)</mo><mspace width="0.2em"/><mi>exp</mi><mo>(</mo><msubsup><mo>∫</mo><mn>0</mn><mi>T</mi></msubsup><mi>r</mi><mo>(</mo><mi>t</mi><mo>)</mo><mspace width="0.17em"/><mi>d</mi><mi>t</mi><mo>)</mo></mrow></math>
+        <p>The area between the two lines is therefore the logarithm of the growth that births and deaths alone would have brought. For Sweden, 1750 to 2025, it is <output data-out="area">1.83</output>, a factor of <output data-out="factor">6.2</output>. The population grew by a factor of 6.0; migration made the difference. For Kenya, 1950 to 2023, the area is <output data-out="areaK">2.37</output> in little more than a quarter of the time.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>Sweden in the first three steps: <a href="https://www.statistikdatabasen.scb.se/pxweb/en/ssd/START__BE__BE0101__BE0101G/BefUtvKon1749/">Statistics Sweden</a>, births, deaths and population every year; rates per 1,000 of the mean population. Its ages and ages at death: <a href="https://www.mortality.org">Human Mortality Database</a>, estimated from five-year age groups before 1861. Official figures understate emigration in the 19th century.</p>
+        <p>Kenya, and every country from 1950 on: United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>, estimates to 2023, medium projection afterwards. Dots of places with fewer than about two million people are drawn a little too large, or they would vanish.</p>
+        <p>Sweden’s path from 1891 to 1949: children per woman from the <a href="https://www.humanfertility.org">Human Fertility Database</a>, life expectancy from the Human Mortality Database; in 1950 they agree with the UN’s figures.</p>
+        <p>The race: last year above six and first year below three children per woman in the UN’s estimates, for places with at least a million people in 2023. The United Kingdom and the United States finished before 1950; their times are from <a href="https://ourworldindata.org/global-decline-fertility-rate">Our World in Data</a>, where older sources give Iran 10 years and China 11. On China’s campaign of the 1970s: Whyte, M. K., Feng, W. &amp; Cai, Y. (2015). <i>The China Journal</i> 74, 144–159. <a href="https://doi.org/10.1086/681664">doi:10.1086/681664</a>.</p>
+        <p>To read on: Bongaarts, J. (2009). Human population growth and the demographic transition. <i>Phil. Trans. R. Soc. B</i> 364, 2985–2990. <a href="https://doi.org/10.1098/rstb.2009.0137">doi:10.1098/rstb.2009.0137</a> (short and free). Lee, R. (2003). The demographic transition: three centuries of fundamental change. <i>Journal of Economic Perspectives</i> 17(4), 167–190. <a href="https://doi.org/10.1257/089533003772034943">doi:10.1257/089533003772034943</a>. Kirk, D. (1996). Demographic transition theory. <i>Population Studies</i> 50(3), 361–387. <a href="https://doi.org/10.1080/0032472031000149536">doi:10.1080/0032472031000149536</a>. Dribe, M. &amp; Scalone, F. (2014). Social class and net fertility before, during, and after the demographic transition. <i>Demographic Research</i> 30(15), 429–464. <a href="https://doi.org/10.4054/DemRes.2014.30.15">doi:10.4054/DemRes.2014.30.15</a>.</p>
+      </div></details>
+    </div>
+  </div>
+</section>

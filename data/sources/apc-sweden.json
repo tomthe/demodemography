@@ -1,0 +1,23 @@
+{
+ "id": "apc-sweden",
+ "title": "Age, period and cohort effects on Swedish death rates, 1950-2024",
+ "publisher": "Computed from the Human Mortality Database (Max Planck Institute for Demographic Research, University of California Berkeley, INED)",
+ "url": "https://www.mortality.org",
+ "licence": "CC BY 4.0 (HMD)",
+ "citation": [
+  "HMD. Human Mortality Database. Max Planck Institute for Demographic Research (Germany), University of California, Berkeley (USA), and French Institute for Demographic Studies (France). Available at www.mortality.org.",
+  "Clayton, D. & Schifflers, E. (1987). Models for temporal variation in cancer rates. II: Age-period-cohort models. Statistics in Medicine 6(4), 469-481. https://doi.org/10.1002/sim.4780060406"
+ ],
+ "retrieved": "2026-12-23",
+ "version": "HMD release 2025-09-25, copy in the Our World in Data catalogue (garden/hmd/2025-10-22)",
+ "what_we_did": "data/apc-sweden.json: an age-period-cohort model of Swedish death rates, both sexes together, single ages 40-89, single calendar years 1950-2024 (3,750 cells, 5.42 million deaths).\n\n* Model: deaths in each cell are Poisson with mean exposure x exp(age effect + period effect + cohort effect), cohort = year - age; 50 + 75 + 124 effects; maximum likelihood by iteratively reweighted least squares.\n* The design matrix has rank 246: two dimensions are lost to the shared constant, the third is the linear trend that can be moved freely between age, period and cohort.\n* What is stored: mu (the level), the deviations kA, kP, kC of each set of effects from its own straight line (least squares), and the two sums of slopes that the data determine: age + period = 0.086565 and period + cohort = -0.015642 per year.  Any age slope can then be chosen; the fitted rates do not depend on the choice.\n* Fit: median absolute error 3.4 % of the observed death rate, 90th percentile 9.7 %.",
+ "caveats": [
+  "No choice of the three slopes is better supported by these data than any other; whatever is shown as a trend of one of the three is an assumption.",
+  "Real surfaces are not perfectly additive: deviance 11,237 on 3,504 degrees of freedom. Epidemics, for example, hit ages unequally.",
+  "A cell of one year of age and one calendar year mixes two birth years; \"born 1920\" stands for year minus age = 1920.",
+  "The oldest and the youngest generations are seen in a few cells only, so that their effects are uncertain."
+ ],
+ "files": [
+  "data/apc-sweden.json"
+ ]
+}

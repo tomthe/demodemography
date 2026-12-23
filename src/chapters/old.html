@@ -1,0 +1,79 @@
+<section class="chapter dark p6" id="old" data-ch="old" data-toc="When does old age begin?">
+  <header class="ch-head">
+    <h2>When does old age begin?</h2>
+    <p class="lede">Whoever says that the world is growing old has first decided who counts as old. Usually that is everybody from 65 up. It is a habit. Measure from the other end of life, and part of the story turns round.</p>
+  </header>
+  <div class="scrolly">
+    <div class="stage">
+      <canvas aria-label="The world as 100 people sorted by age, each a horizontal line as long as their life so far: 1950 to the left, 2023 to the right."></canvas>
+    </div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>A hundred people</h3>
+        <p>Shrink the world of 1950 to a hundred people and sort them by age, the oldest on top. Each line is one life so far. On the right, the years run on to 2023.</p>
+        <p>The lines grow longer. In 1950 the person in the middle was 23, in 2023 it is somebody of 31. This is the <dfn>median age</dfn>: half are younger, half are older.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Who drew the line?</h3>
+        <p>To count the old, somebody has to draw a line. A German pension law of 1889 drew it at 70. In 1916 it moved to 65, where the United Nations start counting today.</p>
+        <p>In 1950 five of the hundred stood beyond it, in 2023 ten. The share has doubled.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Years behind, years ahead</h3>
+        <p>A birthday counts the years behind a person. Now add the years ahead, one dot for each: what people of that age would still live on average if the death rates of the day never changed. This is their <dfn>remaining life expectancy</dfn>.</p>
+        <p>Look at the two who have just turned 65. One has 11 years ahead, the other 18.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Turn the ruler round</h3>
+        <p>So measure from the other end. Push every life outwards until all the ends meet, and call old whoever has fewer than 15 years to go.</p>
+        <p>The 65-year-old of 1950 still counts as old. The one of 2023 no longer does, because the line has moved from 59 to 69. The count turns round: nine of a hundred in 1950, seven in 2023. By this ruler the world has grown younger.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>A hundred and fifty years</h3>
+        <p>Fold every life into a dot, and give each year its own hundred people. The thin line marks the age of 65, the thick one the last 15 years. In the mid-1990s they cross.</p>
+        <p>In the UN’s projection both sink into the crowd. Ageing is real by either ruler, but by the new one only about half as steep.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Is Japan the oldest country?</h3>
+        <p>By birthdays it is, among places with at least a million people: 30 of a hundred are 65 or older. Bulgaria has 22. Turn the ruler, and Bulgaria is ahead, 19 to 18. People there reach their last 15 years at 67, in Japan at 74.</p>
+        <p>Neither ruler can see who is healthy, who works and who needs care. And 15 years is a habit as well.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Your two crowds</h3>
+        <p>Choose two places or two years. Which side is older, and do both rulers agree? Drag the line. Point at anyone, and the person with as many years ahead lights up on the other side.</p>
+        <div class="controls"></div>
+        <p class="verdict" aria-live="polite"></p>
+        <p class="mine" hidden></p>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">Age counts the years behind us. How old a population is depends as much on the years ahead.</p>
+    <div class="notes">
+      <details class="maths"><summary>Both rulers in symbols</summary><div class="body">
+        <p>Take the life table of one place and one year. Of the people born into it, <i>l</i>(<i>x</i>) are still alive at age <i>x</i>, and together they will live <i>T</i>(<i>x</i>) more years. The years ahead of one of them are the average:</p>
+        <math display="block"><mrow><mi>e</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>T</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mrow><mi>l</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mfrac></mrow></math>
+        <p>The new line stands at the age <i>x</i>* from which 15 years are left. It may fall between two birthdays: 58.7 in the world of 1950, 68.7 in 2023.</p>
+        <math display="block"><mrow><mi>e</mi><mo>(</mo><msup><mi>x</mi><mo>*</mo></msup><mo>)</mo><mo>=</mo><mn>15</mn></mrow></math>
+        <p>Pointing at a person solves the same equation for two life tables. Whoever is <i>x</i> years old in one of them has the <dfn>prospective age</dfn> <i>a</i> in the other, where people of age <i>a</i> have as many years ahead:</p>
+        <math display="block"><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>(</mo><mi>a</mi><mo>)</mo><mo>=</mo><msub><mi>e</mi><mn>2</mn></msub><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>
+        <p>In Germany, 70 in 2023 corresponds to 61 in 1950. In Japan, 60 corresponds to 45.</p>
+        <p>The usual measure of ageing compares the old with those of working age. The <dfn>old-age dependency ratio</dfn> is the number of people aged 65 or over per 100 people aged 20 to 64. In the world it rose from 10 in 1950 to 18 in 2023. The prospective ratio moves both limits: people beyond <i>x</i>* per 100 people between 20 and <i>x</i>*. It fell from 19 to 12.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p>The years ahead come from the death rates of a single year. If these keep falling, people who are 65 now will live longer on average than the dots say.</p>
+        <p>15 years is a convention. It was the remaining life expectancy at 65 in Europe in 1980. With 10, 12, 18 or 20 years the world of 2023 also comes out younger than that of 1950.</p>
+        <p>Where lives are shorter, the new line lies below 65 and counts more people as old. That is so in 84 of 237 countries and areas. In Nigeria it stood at 60 in 2023: 5 of 100 people were beyond it, only 3 were 65 or older.</p>
+        <p>Averages hide differences. In Sweden around 2010, women reached their last 15 years at 72, men at 69.</p>
+        <p>For 1950 the death rates of many countries are estimated from thin data. The first dent in the thick line is the famine in China of 1959 to 1961, the second the Covid-19 pandemic.</p>
+        <p>None of this says from what age people should receive a pension. It only shows how much of the ageing in a statistic comes from the ruler.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>: people on 1 July and death rates of the calendar year, by single year of age, women and men together; estimates to 2023, medium projection afterwards. Life tables, ages and shares are computed from them. The person in row <i>i</i> is older than <i>i</i> − ½ of a hundred people.</p>
+        <p>The pension laws of 1889 and 1916: Federal Agency for Civic Education, <a href="https://www.bpb.de/themen/soziale-lage/rentenpolitik/289619/bismarcks-sozialgesetze/">Bismarck’s social laws</a> and <a href="https://www.bpb.de/themen/soziale-lage/rentenpolitik/289633/die-entwicklung-bis-1945/">the development up to 1945</a> (in German). The lower limit applied to all insured workers.</p>
+        <p>The idea of letting old age begin where a fixed number of years is left goes back to N. B. Ryder (1975), <a href="https://doi.org/10.2307/2734140">Notes on Stationary Populations</a>, <i>Population Index</i> 41(1). W. C. Sanderson and S. Scherbov worked it out: <a href="https://doi.org/10.1038/nature03593"><i>Nature</i> 435 (2005)</a>, <a href="https://doi.org/10.1126/science.1193647"><i>Science</i> 329 (2010)</a>, <a href="https://doi.org/10.1111/j.1728-4457.2013.00633.x"><i>Population and Development Review</i> 39(4) (2013)</a>, with the values for Sweden, and in the book <a href="https://doi.org/10.4159/9780674243316"><i>Prospective Longevity</i></a> (2019).</p>
+        <p>The United Nations use the prospective ratio in <a href="https://digitallibrary.un.org/record/3846855/files/WorldPopulationAgeing2019-Highlights.pdf"><i>World Population Ageing 2019: Highlights</i></a>. Why 15 years: A. Balachandran and others (2020), <a href="https://doi.org/10.1177/0898264318824180"><i>Journal of Aging and Health</i> 32(5–6)</a>.</p>
+      </div></details>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,2 @@
+#surface .stage { touch-action: pan-y; }
+#surface .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px; }

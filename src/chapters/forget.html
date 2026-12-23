@@ -1,0 +1,66 @@
+<section class="chapter dark p6" id="forget" data-ch="forget" data-toc="The population that forgets">
+  <header class="ch-head">
+    <h2>The population that forgets</h2>
+    <p class="lede">Make up any population you like: only babies, only women of forty, a row of towers. Give it one set of birth and death rates, keep them fixed and wait. After a century or two, depending on the rates, nobody can tell from its shape what you started with.</p>
+  </header>
+  <div class="scrolly">
+    <div class="stage">
+      <canvas aria-label="The women of the world in 2023 as coloured dots in twenty slots by age. With every turn all dots move one slot up and new dots fly into the first slot."></canvas>
+      <div class="over">
+        <div class="euler" hidden>
+          <span><math><mn>1</mn></math><small>born today</small></span>
+          <span><math><mo>=</mo></math><small></small></span>
+          <span><math><munder><mo>∑</mo><mi>a</mi></munder></math><small></small></span>
+          <span><math><msup><mi>e</mi><mrow><mo>−</mo><mi>r</mi><mi>a</mi></mrow></msup></math><small>born <i>a</i> years ago</small></span>
+          <span><math><mi>l</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></math><small>still alive</small></span>
+          <span><math><mi>m</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></math><small>daughters at age <i>a</i></small></span>
+        </div>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>A machine with two rules</h3>
+        <p>These are the women of the world in 2023, <output data-out="unit">10</output> million to a dot, in slots of five years of age. Each turn of the machine takes five years.</p>
+        <p>First, everyone moves up one slot, and those who die drop out. Follow the dot with the ring. Then the women between 15 and 49 fill the first slot with daughters.</p>
+        <p>Written as a table, the machine is called a <dfn>Leslie matrix</dfn>. Men are left out: births are counted by the mother, and one sex is enough to run it.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Feed it nonsense</h3>
+        <p>Now one column for each year of age, and two absurd worlds. Above the line live newborn girls and nobody else. Below it, like a reflection, women of 40 and nobody else. Both get the birth and death rates of the whole world in 2023.</p>
+        <p>After 100 years, <output data-out="d100">6.6%</output> of the women in one world would have to change their age to match the other. After 150 years it is <output data-out="d150">0.8%</output>.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Echoes</h3>
+        <p>How does it forget? Stand the newborn world upright and pull it through time. The girls grow up together and have their daughters at about the same time, and so do the daughters. Every generation is an echo of the first, <output data-out="gen">29</output> years after the last.</p>
+        <p>Each echo is wider than the one before, because some women are mothers at 20 and others at 40. With these rates an echo loses half its strength every <output data-out="half">17</output> years.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>What survives</h3>
+        <p>Turn the experiment round: the same start, different rates. The world above gets those of Niger in 2023 and ends up doubling every <output data-out="dbl">21</output> years. The one below gets South Korea’s and halves every <output data-out="hlv">22</output>.</p>
+        <p>So the rates alone decide the shape, and the <dfn>intrinsic growth rate</dfn> <i>r</i>, the only number that solves Euler and Lotka’s equation. A population that has settled into its shape is called <dfn>stable</dfn>. Its size need not be.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Even when the rates change</h3>
+        <p>No country keeps its rates for a century. So take two real populations, Germany’s above and Nigeria’s below, and send both through the birth and death rates that Nigeria had, year by year.</p>
+        <p>In 1950 they are <output data-out="g0">24%</output> apart. By 2020 it is <output data-out="g1">1.2%</output>. Populations that live through the same history forget what made them different.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Draw your own</h3>
+        <p>Drag across the columns to draw a population, then press Start. The dotted outline is where these rates will take it, whatever you draw.</p>
+        <p>Call it forgotten when fewer than 1 in 20 women would have to change their age to fit the outline. With these rates nothing can be remembered for more than <output data-out="limit">116</output> years. How close can you get?</p>
+        <div class="controls"></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">Birth and death rates decide the shape a population ends up with. Its history decides only the size.</p>
+    <div class="notes">
+      <details class="maths"><summary>The maths</summary><div class="body">
+        <p>TODO</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>TODO</p>
+      </div></details>
+    </div>
+  </div>
+</section>

@@ -15,7 +15,7 @@ The seven parts open with full-screen posters: `js/chapters/openers.js`.
 
 ## The visual grammar (rules, not suggestions)
 
-1. **Colour means age.** `theme.age(35)` is the colour of a 35-year-old: yellow, orange, coral, raspberry, plum, violet, night blue. Anything that has an age wears it: people, lines, bars of a pyramid, dots of the dead (age at death), countries (their median age). A curve over age is stroked with a horizontal age gradient (`ageGradient(g, theme, x0, x100, 1, true)`), a picture with age on the vertical axis with a vertical one.
+1. **Colour means age.** `theme.age(35)` is the colour of a 35-year-old: yellow, orange, coral, raspberry, plum, violet, night blue. Anything that has an age wears it: people, lines, bars of a pyramid, dots of the dead (age at death), countries (their median age). A curve over age is stroked with a horizontal age gradient (`ageGradient(g, theme, x0, x100, 1, true)`), a picture with age on the vertical axis with a vertical one. Where age runs to the right, the strip of age colours lies under the axis (`ageStrip(g, x0, x1, y, theme, { ticks: [0, 20, 40, 60, 80, 100], label: 'age' })`).
 2. **Things without an age are ink**, or `theme.accent` for the one thing that matters now. A second series is ink too: thinner, dashed or lighter, and labelled directly on the line. Never a rainbow of categories, never a colour legend for countries.
 3. **Green is the reader** (`theme.you`) and nothing else.
 4. **Women and men** are told apart by position and words (women right, men left in a pyramid), never by pink and blue.

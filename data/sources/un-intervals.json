@@ -1,0 +1,23 @@
+{
+ "id": "un-intervals",
+ "title": "Prediction intervals of the UN's probabilistic projections: population, total fertility rate and life expectancy for 237 countries and areas and the world, 2024-2100",
+ "publisher": "United Nations, Department of Economic and Social Affairs, Population Division",
+ "url": "https://population.un.org/wpp/",
+ "licence": "CC BY 3.0 IGO",
+ "citation": [
+  "United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition. File WPP2024_Demographic_Indicators_OtherVariants.csv.gz.",
+  "Raftery, A. E., Li, N., Ševčíková, H., Gerland, P., Heilig, G. K. (2012). Bayesian probabilistic population projections for all countries. PNAS 109(35), 13915-13921. https://doi.org/10.1073/pnas.1211452109"
+ ],
+ "retrieved": "2026-12-23",
+ "version": "WPP 2024, scenarios \"Lower 95 PI\", \"Lower 80 PI\", \"Upper 80 PI\" and \"Upper 95 PI\"",
+ "what_we_did": "Took the lower and upper bounds of the 80 and the 95 per cent prediction interval for the population on 1 July, the total fertility rate and the life expectancy at birth of both sexes, for 2024, 2025 and then every fifth year up to 2100, and packed them into one file. Population bounds are rounded to at most 1/30,000 of the largest value of each place, fertility to 0.001 children, life expectancy to 0.01 years. Order of the values: for every place in `ids` the four `bounds`, each with the 17 `years`; `pop` has one list per place, `tfr` and `e0` one for all. Units are persons, children per woman and years.",
+ "caveats": [
+  "An interval holds the middle 80 or 95 per cent of the simulated futures of the UN's model. It covers the uncertainty that the model knows, and no wars, pandemics or errors in the base data beyond that.",
+  "The bounds belong to single years. A line along the upper bound is not a possible future.",
+  "The errors of countries partly cancel out, so the bounds of countries must not be added up to those of the world.",
+  "The population bounds of Togo are left out: the UN's interim update of January 2026 lowered its population by about a tenth, and the published bounds are from before."
+ ],
+ "files": [
+  "data/un-intervals.json"
+ ]
+}

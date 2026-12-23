@@ -1,0 +1,87 @@
+<section class="chapter dark p7" id="apc" data-ch="apc" data-toc="The puzzle without a solution">
+  <header class="ch-head">
+    <h2>The puzzle without a solution</h2>
+    <p class="lede">How old you are, what year it is, when you were born: three clocks, and any two of them give away the third. That sounds harmless. It is why death rates alone can never say whom to thank for our longer lives, the times or the generations.</p>
+  </header>
+  <div class="scrolly flip">
+    <div class="stage"><canvas aria-label="A table of death rates from tuberculosis among men in Massachusetts, 1880 to 1930, drawn as a map with calendar years to the right and ages upwards."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>One table, two readings</h3>
+        <p>Men dying of tuberculosis in Massachusetts. Read up the column for 1930, and the danger peaks at 50 to 59: a disease of older men, it seems.</p>
+        <p>Now follow the same men back along the diagonal. Their worst years had been their twenties. Wade Hampton Frost’s table appeared in 1939, a year after his death.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Three clocks</h3>
+        <p>One step up: the same year, but older men, born ten years earlier. One step right: the same age, born ten years later. Along the diagonal: the same men, ten years on.</p>
+        <p>Every step moves two clocks. None moves only one.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Two routes, one square</h3>
+        <p>A finer map: Sweden, 1950 to 2024. One year older in the same year, the death rate is 10.7% higher on average. One year later at the same age, it is 1.5% lower. A life does both at once: 9.1% more every year.</p>
+        <p>Both routes end in the same square, so the third number is no news. Two facts, three clocks.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Take the map apart</h3>
+        <p>Give every age, every year and every birth year one number, its <dfn>effect</dfn> on the death rate. These 249 numbers rebuild all 3,750 squares, half of them to within 3.4%.</p>
+        <p>They tell a sensible story: the risk doubles every 6.8 years of age, and each calendar year is 1.6% safer than the last.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Suppose nobody ages</h3>
+        <p>Absurd, of course. Flatten the age curve, and the map breaks. Make every calendar year 9.0% deadlier than the last: worse.</p>
+        <p>Now make every birth year 9.7% safer than the one before, and the map is back. Not one square has changed.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Every tilt fits</h3>
+        <p>Lean all three together: they swing like the arms of a balance, and the map stands still. Stop here, and progress belongs to the generations. The calendar does nothing, and the risk doubles every 8.0 years.</p>
+        <p>Without outside information, no data of this kind can say which story is true.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>What no tilt can touch</h3>
+        <p>Fold the fans, and every story leaves the same three lines. Only the straight trends are lost. The bends are known: the risk climbs faster from about 65, the years turn for the better around 1980, the generations around 1930, and 2020 stands out.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Bring in a belief</h3>
+        <p>Pull the lever, or a curve. Then switch on a belief about the average trend and see which stories survive. With both, only a sliver is left: the risk doubles every 6.8 to 8.0 years.</p>
+        <div class="controls"></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">Age, year and birth year are three names for two things. The data show where each of them bends. Which one leans, only outside knowledge can say.</p>
+    <div class="notes">
+      <details class="maths"><summary>Why the tilt never shows</summary><div class="body">
+        <p>The map is rebuilt from an <dfn>age-period-cohort model</dfn>. Period is the calendar year, cohort the year of birth. The logarithm of the death rate <i>m</i> at age <i>a</i> in year <i>p</i> is a level <i>μ</i> plus one effect of each kind:</p>
+        <math display="block"><mrow><mi>ln</mi><mo>⁡</mo><mi>m</mi><mo>=</mo><mi>μ</mi><mo>+</mo><mi>A</mi><mo>(</mo><mi>a</mi><mo>)</mo><mo>+</mo><mi>P</mi><mo>(</mo><mi>p</mi><mo>)</mo><mo>+</mo><mi>C</mi><mo>(</mo><mi>c</mi><mo>)</mo></mrow></math>
+        <math display="block"><mrow><mi>c</mi><mo>=</mo><mi>p</mi><mo>−</mo><mi>a</mi></mrow></math>
+        <p>Choose any number <i>t</i>. Add a straight line with slope <i>t</i> to the age effects, take one away from the period effects, add one to the cohort effects:</p>
+        <math display="block"><mrow><mi>A</mi><mo>(</mo><mi>a</mi><mo>)</mo><mo>+</mo><mi>t</mi><mo>(</mo><mi>a</mi><mo>−</mo><msub><mi>a</mi><mn>0</mn></msub><mo>)</mo></mrow></math>
+        <math display="block"><mrow><mi>P</mi><mo>(</mo><mi>p</mi><mo>)</mo><mo>−</mo><mi>t</mi><mo>(</mo><mi>p</mi><mo>−</mo><msub><mi>p</mi><mn>0</mn></msub><mo>)</mo></mrow></math>
+        <math display="block"><mrow><mi>C</mi><mo>(</mo><mi>c</mi><mo>)</mo><mo>+</mo><mi>t</mi><mo>(</mo><mi>c</mi><mo>−</mo><msub><mi>c</mi><mn>0</mn></msub><mo>)</mo></mrow></math>
+        <p>With <i>c</i><sub>0</sub> = <i>p</i><sub>0</sub> − <i>a</i><sub>0</sub> the three lines cancel in every square, whatever <i>t</i> is. The curves on the stage swing around the middle of the Swedish map: age 64.5 in 1987, born 1922.5.</p>
+        <p>The data do fix two sums of slopes. For Sweden, per year:</p>
+        <math display="block"><mrow><msub><mi>s</mi><mi>A</mi></msub><mo>+</mo><msub><mi>s</mi><mi>P</mi></msub><mo>=</mo><mn>0.0866</mn></mrow></math>
+        <math display="block"><mrow><msub><mi>s</mi><mi>P</mi></msub><mo>+</mo><msub><mi>s</mi><mi>C</mi></msub><mo>=</mo><mo>−</mo><mn>0.0156</mn></mrow></math>
+        <p>That makes two equations for three unknowns. The second sum, the yearly change at a fixed age, is called <dfn>net drift</dfn>. If neither <i>s<sub>P</sub></i> nor <i>s<sub>C</sub></i> is above zero, <i>s<sub>A</sub></i> must lie between 0.0866 and 0.1022.</p>
+        <p>Counting says the same. The model has 50 + 75 + 124 = 249 effects, but the rank of its matrix is 246. Two are lost because a constant can be moved from one set to another. The third is the tilt.</p>
+      </div></details>
+      <details><summary>What researchers do about it</summary><div class="body">
+        <p>Some report only what every story shares: the bends, the jumps, the rebuilt map and the net drift. Some state their beliefs and work out the range these allow, as in the last step; Ethan Fosse and Christopher Winship made a method of it in 2019. Some replace one of the clocks by what it stands for, such as smoking, a war or a vaccine. And some fix one line and say so openly.</p>
+        <p>A program that returns one neat answer has made the assumption for you. Liying Luo showed this in 2013 for a popular method, the intrinsic estimator. To break the link itself, wrote Andrew Bell, it would take “some kind of ageing technology” or “a time machine”.</p>
+        <p>The choice matters. In 1934 the chemist William Kermack, blinded in a laboratory accident, the army doctor Anderson McKendrick and P. L. McKinlay wrote the death rates of Britain and Sweden as birth year times age. That is the story of the generations. In Germany, happiness follows its famous U over age “only under the untestable condition that the linear time trend is negative and that the linear trend across birth cohorts is practically flat”, wrote Joppe de Ree and Rob Alessie in 2011.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p>Frost’s table is shown from age 10. Below the age of five the rate was high as well: 760 per 100,000 boys in 1880, 41 in 1930. He concluded that “the present high rates in old age are the residuals of higher rates in earlier life”.</p>
+        <p>A square of the Swedish map holds the people of one completed year of age in one calendar year. They were born in two different years; “born 1920” means year minus age. Finer data would not help: the straight trends stay lost.</p>
+        <p>No real map is exactly the product of three sets of effects. The epidemic of 2020, for example, did not hit all ages equally. The first and the last generations appear in few squares, and their effects are uncertain.</p>
+        <p>Women and men are taken together. The map holds 5.4 million deaths at ages 40 to 89.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>Sweden: <a href="https://www.mortality.org">Human Mortality Database</a>, death rates by single year of age and calendar year, release of September 2025. The effects are computed for this page from its deaths and person-years, by maximum likelihood for Poisson counts. The slopes 10.7%, −1.5% and 9.1% are averages over the observed map, without a model.</p>
+        <p>W. H. Frost (1939), <a href="https://doi.org/10.1093/oxfordjournals.aje.a118570">The age selection of mortality from tuberculosis in successive decades</a>, <i>American Journal of Hygiene</i> 30; <a href="https://www.milbank.org/wp-content/uploads/mq/volume-18/issue-01/18-1-The-Age-Selection-of-Mortality-From-Tuberculosis-in-Successive-Decades.pdf">free reprint of 1940</a>.</p>
+        <p>To read on: A. Bell (2020), <a href="https://eprints.whiterose.ac.uk/154233/">Age period cohort analysis: a review of what we should and shouldn’t do</a>, <i>Annals of Human Biology</i> 47(2).</p>
+        <p>W. O. Kermack, A. G. McKendrick and P. L. McKinlay (1934), <a href="https://doi.org/10.1017/S0022172400043230"><i>Journal of Hygiene</i> 34(4)</a>. K. O. Mason and others (1973), <a href="https://doi.org/10.2307/2094398"><i>American Sociological Review</i> 38(2)</a>. D. Clayton and E. Schifflers (1987), <a href="https://doi.org/10.1002/sim.4780060406"><i>Statistics in Medicine</i> 6(4)</a>. J. de Ree and R. Alessie (2011), <a href="https://doi.org/10.1016/j.socscimed.2011.04.008"><i>Social Science &amp; Medicine</i> 73(1)</a>. L. Luo (2013), <a href="https://doi.org/10.1007/s13524-013-0243-z"><i>Demography</i> 50(6)</a>. E. Fosse and C. Winship (2019), <a href="https://doi.org/10.1007/s13524-019-00801-6"><i>Demography</i> 56(5)</a>.</p>
+      </div></details>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,7 @@
+#old .ctl[hidden] { display: none; }
+#old .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+#old .two .controls { margin-top: 0; gap: 12px; }
+#old .two select { padding-right: 32px; }
+#old .step .verdict { margin-top: 16px; font-size: 17px; }
+#old .step .mine { font-size: 17px; color: var(--you); }
+#old .mine[hidden] { display: none; }

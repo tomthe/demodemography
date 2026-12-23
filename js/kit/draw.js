@@ -116,3 +116,14 @@ export function ageGradient(g, theme, y0, y100, alpha = 1, horizontal = false) {
   for (let i = 0; i <= 12; i++) gr.addColorStop(i / 12, rgba(theme.ageRGB((i / 12) * 100), alpha));
   return gr;
 }
+
+/** The strip of age colours that goes under every horizontal age axis: from age 0 at x0 to age `to` at x1, its top at y.
+ *  With ticks it also writes the ages below: ageStrip(g, x0, x1, y, theme, { ticks: [0, 20, 40, 60, 80, 100], label: 'age' }). */
+export function ageStrip(g, x0, x1, y, theme, { from = 0, to = 100, height = 6, ticks, label, size = 14, alpha = 1, color, format = String } = {}) {
+  if (alpha <= 0.01) return; g.save(); g.globalAlpha *= alpha;
+  const k = (x1 - x0) / (to - from), grad = g.createLinearGradient(x0, 0, x1, 0);
+  for (let i = 0; i <= 40; i++) grad.addColorStop(i / 40, theme.age(from + ((to - from) * i) / 40)); g.fillStyle = grad; g.fillRect(Math.min(x0, x1), y, Math.abs(x1 - x0), height);
+  if (ticks) for (const a of ticks) text(g, format(a), x0 + (a - from) * k, y + height + size + 3, { size, weight: 600, color: color || theme.ink2, align: 'center' });
+  if (label) text(g, label, x1, y + height + size * 2 + 7, { size, color: color || theme.ink3, align: 'right' });
+  g.restore();
+}

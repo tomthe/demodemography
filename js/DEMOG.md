@@ -240,7 +240,7 @@ const old = threshold => (100 * demog.popBetween(pop.f, threshold)) / demog.popB
 | 16 life tables (4 places, 1950 and 2023) | World Population Prospects 2024, with its a(0) | rounding (0.00005 years) |
 | 8 life tables between 1751 and 2022, to age 110 | Human Mortality Database | rounding (0.006 years) |
 | projection 2024 to 2100, all 161 countries above 1 million | UN medium variant | 0.09% in any year, median 0.003% in 2100 |
-| growth rate, waves, 7,991 schedules | eigenvalues of the matrix (numpy) | 1e-12 |
+| growth rate, waves, 7,991 schedules | eigenvalues of the matrix (numpy) | 1e-12, half-life of the waves 1e-9 years |
 | kinship recursion, 14 kinds of relatives | programs of Caswell 2019 and 2022, ported to Python | 1e-7 |
 | `kinship()` | 1.4 million families simulated person by person | 0.2%, great-grandparents 0.5% |
 | Kaplan-Meier, Cox | statsmodels, lifelines on the 6-MP trial | 1e-6 |

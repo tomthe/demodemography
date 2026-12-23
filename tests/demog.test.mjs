@@ -94,6 +94,7 @@ describe('life tables', () => {
   test('mode: ln(b/a)/b under the law of Gompertz', () => {
     const a = 2e-5, b = 0.1, t = D.lifeTable(range(101, x => (D.gompertz(x, a, b) * Math.expm1(b)) / b));
     near(t.mode, Math.log(b / a) / b, 0.05);
+    const late = new Float64Array(101).fill(1e-4); late[99] = 1; assert.equal(D.lifeTable(late).mode, 99.5, 'at the last closed age'); assert.equal(D.lifeTable([0.1, 0.1, 0.1, 0.1, 0.1]).mode, 3.5, 'a short table');
   });
 
   test('exact ages: l, e and probabilities between birthdays', () => {
@@ -359,6 +360,7 @@ describe('migration', () => {
   test('Rogers and Castro 1981, table 1: men leaving Stockholm, 1974', () => {
     const x = range(12001, i => i / 100), m = D.rogersCastro(x, D.ROGERS_CASTRO_STOCKHOLM, null), top = (from, to, sign = 1) => x.slice(from * 100, to * 100).reduce((k, _, i) => (sign * m[from * 100 + i] > sign * m[k] ? from * 100 + i : k), from * 100);
     assert.deepEqual(D.ROGERS_CASTRO, { a1: 0.02, alpha1: 0.1, a2: 0.06, mu2: 20, alpha2: 0.1, lambda2: 0.4, c: 0.003 }, 'table 17, the simplified basic standard schedule');
+    assert.deepEqual(D.ROGERS_CASTRO_STOCKHOLM, { a1: 0.033, alpha1: 0.097, a2: 0.059, mu2: 20.8, alpha2: 0.077, lambda2: 0.374, a3: 0.059 * 0.003, mu3: 76.55, alpha3: 0.776, lambda3: 0.145, c: 0.003 }, 'table 1; a3 from the printed ratio a3/a2');
     // printed there: low point 16.39, high peak 24.68, retirement peak 64.80, jump 0.029. The parameters are rounded to three decimals.
     near(x[top(5, 22, -1)], 16.39, 0.2); near(x[top(18, 40)], 24.68, 0.1); near(x[top(55, 80)], 64.8, 0.1); near(m[top(18, 40)] - m[top(5, 22, -1)], 0.029, 0.002);
   });
@@ -439,6 +441,7 @@ describe('healthy, ill, dead', () => {
   test('no risk at all, and the case in which both ways out of health and illness are equally fast', () => {
     const calm = D.multistate({ onset: [0, 0.1, 0.1], recovery: [0, 0, 0], mortH: [0, 0.02, 0.02], mortI: [0, 0.12, 0.12] }), e = Math.exp(-0.12); // illness: 0.1 t e^(-0.12 t)
     allNear([calm.healthy[1], calm.ill[1], calm.LH[0], calm.LI[0]], [1, 0, 1, 0], 1e-15); allNear([calm.healthy[2], calm.ill[2]], [e, 0.1 * e], 1e-12); near(calm.LH[1], (1 - e) / 0.12, 1e-12); near(calm.LI[1], (0.1 * (1 - 1.12 * e)) / 0.12 ** 2, 1e-12);
+    const tiny = 5e-4, rare = D.multistate({ onset: [tiny, 1], recovery: [0, 1], mortH: [0, 1], mortI: [tiny, 1] }); near(rare.LI[0], tiny * (1 / 2 - tiny / 3 + tiny ** 2 / 8), 1e-15, 'the same with rare events');
   });
   test('agrees with 30,000 simulated lives', () => {
     const r = D.rng(8), N = 30000; let ill = 0, ill2 = 0, all = 0, all2 = 0;
@@ -484,6 +487,12 @@ describe('kinship', () => {
     allNear(['siblings', 'niecesNephews', 'auntsUncles', 'cousins', 'children', 'grandchildren', 'greatGrandchildren'].map(t => k.count(t, 60) + k.lost(t, 60)), [T, T * both, 2 * T, 2 * T * both, T, T * both, 0], 1e-9);
     near(k.count('greatGrandchildren', 90) + k.lost('greatGrandchildren', 90), T * both * both, 1e-9);
     near(k.count('siblings', 60, 'm') / k.count('siblings', 60, 'f'), 1.05, 1e-12); near(k.motherAge, 24, 0.3); near(D.mac(k.ages('mother', 12.5)) - 12.5, k.motherAge, 0.5 + 1e-9); near(k.count('children', 99.5), (k.count('children', 99) + k.count('children', 100)) / 2, 1e-12); near(k.count('children', 100), T, 1e-12);
+  });
+
+  test('the same risk of death at every age: the mother of an x-year-old is alive with probability (1 - q)^x', () => {
+    const k = D.kinship({ asfr: schedule('DEU', 2023), mxF: new Float64Array(101).fill(0.02) }), stay = 1 - 0.02 / 1.01;
+    for (const x of [0, 1, 50, 99, 100]) for (const who of ['mother', 'father']) near(k.count(who, x), stay ** x, 1e-12, `${who} at ${x}`);
+    near(k.count('mother', 99.5), (stay ** 99 + stay ** 100) / 2, 1e-12); near(k.count('grandparents', 30), k.count('grandparents', 0) * stay ** 30, 1e-12); near(k.lost('mother', 100), 1 - stay ** 100, 1e-12); near(sum(k.ages('father', 100)), stay ** 100, 1e-12);
   });
 
   const input = (id, year, o) => ({ asfr: schedule(id, year), mxF: table(id, year, 'f').mx, mxM: table(id, year, 'm').mx, srb: srb(id, year), ...o });
