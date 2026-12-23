@@ -1,0 +1,79 @@
+<section class="chapter light p3" id="frailty" data-ch="frailty" data-toc="Survivors are not like the rest of us">
+  <header class="ch-head">
+    <h2>Survivors are not like the rest of us</h2>
+    <p class="lede">Among the very old, the death rate climbs more slowly than Gompertz’s law says. It looks as if ageing relents. Another explanation begins with those who are missing.</p>
+  </header>
+  <div class="scrolly flip">
+    <div class="stage"><canvas aria-label="Life lines of 1,000 people from the age of 50, in two lanes. The lines of the frail end sooner."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>Two kinds of people</h3>
+        <p>A thousand people set off at 50. The robust walk in the lower lane, the frail, at four times the risk, in the upper one. Nobody ever changes lane. Each line is <output data-out="per">five</output> people and ends where they die.</p>
+        <p>At 80, 334 of 500 robust people are left and 100 of 500 frail. At 90 it is 135 and 3.</p>
+        <p>The black line is the average risk of those still alive. It sinks, although nobody has become safer.</p>
+        <div class="controls march"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>Tilt the lanes</h3>
+        <p>Everybody’s risk doubles every six years. Lift the lanes to that slope, and height is the death rate.</p>
+        <p>The black line is now the death rate of the crowd. It starts near the upper ramp, ends on the lower one, and doubles every eight years on the way. Nobody in the crowd ages that slowly.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>A lane for everyone</h3>
+        <p>Lay the lanes flat again, now one for each person. Its height is their <dfn>frailty</dfn>: a factor that multiplies their risk at every age. James Vaupel, Kenneth Manton and Eric Stallard named it in 1979.</p>
+        <p>Nobody can measure it. The hill shows the lanes of those still alive. At 100 their average frailty is half of what it was.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The bend in real people</h3>
+        <p>Tilt once more. The dots are women born in France between 1881 and 1890. The straight line is Gompertz’s law, fitted at 60 to 85.</p>
+        <p>At 105 it has 84 deaths for every 100 years lived. There were 56. With the right spread of frailty, the black line bends with the women. So selection can make the bend. That is no proof that it did.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Does it level off?</h3>
+        <p>In 2018 a study of 3,836 Italians found a <dfn>plateau</dfn>: from 105 on, just under half died each year. In 2023 another, of 3,789 French people, found a risk that went on rising, by 6% a year.</p>
+        <p>Here a hundred simulated studies look for a true rise of 6%. The red ones cannot rule out a plateau. A few wrong ages can fake one, too.</p>
+        <div class="controls size"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>Lines that cross</h3>
+        <p>Two groups with the same robust people. The frail of A have five times their risk, the frail of B two and a half times.</p>
+        <p>Yet from 85 on, A has the lower death rate. Of its 300 frail 29 are left, of B’s 93. A low death rate among the old can be the trace of a high one before.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Make A look safer</h3>
+        <p>Everyone in A now has 1.2 times the risk of the same kind of person in B. <b>Bring A’s death rate at 85 below that of B.</b> Only one slider can do it.</p>
+        <div class="controls play"></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">A crowd can change although nobody in it does, because some leave sooner than others.</p>
+    <div class="notes">
+      <details class="maths"><summary>The maths</summary><div class="body">
+        <p>A person with the frailty <i>z</i> has at age <i>x</i> the risk <i>z</i> times that of a reference person, whose risk follows Gompertz’s law:</p>
+        <math display="block"><mrow><mi>μ</mi><mo>(</mo><mi>x</mi><mo>|</mo><mi>z</mi><mo>)</mo><mo>=</mo><mi>z</mi><mo>⁢</mo><mi>a</mi><msup><mi>e</mi><mrow><mi>b</mi><mi>x</mi></mrow></msup></mrow></math>
+        <p>The death rate of the crowd uses the average frailty of those still alive, <span style="text-decoration:overline"><i>z</i></span>(<i>x</i>). In logarithms the two add up:</p>
+        <math display="block"><mrow><mi>ln</mi><mover><mi>μ</mi><mo>¯</mo></mover><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>ln</mi><mi>a</mi><mo>+</mo><mi>b</mi><mi>x</mi><mo>+</mo><mi>ln</mi><mover><mi>z</mi><mo>¯</mo></mover><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>
+        <p>This is the tilt. The height of a lane is ln <i>z</i>. Add the slope <i>b</i>, and each lane becomes a ramp and the black line the death rate. The bend is the fall of the average, seen from the side.</p>
+        <p>If frailty follows a gamma distribution with mean 1 and variance <i>σ</i><sup>2</sup> at the start, and <i>H</i>(<i>x</i>) = (<i>a</i>/<i>b</i>)(<i>e<sup>bx</sup></i> − 1) is the risk added up so far, then</p>
+        <math display="block"><mrow><mover><mi>z</mi><mo>¯</mo></mover><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>σ</mi><mn>2</mn></msup><mi>H</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mfrac><mo>,</mo><mspace width="1em"></mspace><mover><mi>μ</mi><mo>¯</mo></mover><mo>(</mo><mi>x</mi><mo>)</mo><mo>→</mo><mfrac><mi>b</mi><msup><mi>σ</mi><mn>2</mn></msup></mfrac></mrow></math>
+        <p>So the crowd’s rate ends on a plateau while every single risk goes on rising. In general the average rate changes by the average change of the single risks minus the variance of the risks among the survivors.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p><b>Frailty is a model.</b> It is a fixed factor, not a diagnosis, and it is inferred from the bend that it is meant to explain. Another shape of the single ramps would fit the same dots. The spread is no constant of nature either: it differs between birth years, countries, and women and men.</p>
+        <p><b>The lanes of the third and fourth step</b> are simulated: <i>b</i> = 0.112, <i>σ</i><sup>2</sup> = 0.128, fitted for this page to the French women from 75 to 109. Below 75 other causes, unrelated to age, add to the risk, so the black line begins there. Few women are behind the last dots: 54 deaths at 109.</p>
+        <p><b>A crossing in real tables.</b> In the United States’ life tables for 2023, Black Americans have the higher risk of dying up to age 85, 2.4 times that of white Americans at 20, and the lower one from 86 on. Two explanations are offered, and both may hold. Unequal lives had taken many of those most at risk before. And ages can be wrong: for people who died in 1985, checked against censuses of their childhood, the crossing vanished. The categories mark unequal conditions of life, not biology, and the crossing is no sign of strength.</p>
+        <p><b>A crossing needs inequality.</b> If everybody in one group has the same multiple of the risk in the other, the two rates approach each other and, with the numbers of the last step, never cross.</p>
+        <p><b>The hundred studies</b> each follow people from their 105th birthday to the last death, at a risk of 0.56 a year that rises by 6% with every year of age. A study is red if a rise is not significant at the 5% level. In the long run that happens to about two of three studies with 300 people, to one of five with 1,000 and to hardly any with 3,800, if every age is right and everybody is followed to the end. Very small shares of wrong ages can produce a plateau, but whether the Italian records contain that many is disputed.</p>
+        <p><b>A plateau is not immortality.</b> At a constant risk of 0.7 a year, one person in about 1,100 survives ten more years. Gompertz himself knew a table in which a quarter died in every year from 92 to 99.</p>
+        <p><b>The same trick elsewhere.</b> The longer ago people left prison, the smaller the share who go back in the next month, even if nobody’s own risk has changed. Those most likely to return have already done so.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>French women born 1881 to 1890: death rates by age and birth year, pooled, from the <a href="https://www.mortality.org">Human Mortality Database</a>, release of 25 September 2025. The two groups, the lanes and the hundred studies are calculated for this page.</p>
+        <p>J. W. Vaupel, K. G. Manton and E. Stallard (1979), <a href="https://doi.org/10.2307/2061224">The impact of heterogeneity in individual frailty on the dynamics of mortality</a>, <i>Demography</i> 16. To read on: J. W. Vaupel and A. I. Yashin (1985), <a href="https://doi.org/10.1080/00031305.1985.10479424">Heterogeneity’s ruses</a>, <i>The American Statistician</i> 39. J. W. Vaupel and Z. Zhang (2010), <a href="https://doi.org/10.4054/DemRes.2010.23.26">Attrition in heterogeneous cohorts</a>, <i>Demographic Research</i> 23. D. Steinsaltz and K. W. Wachter (2006), <a href="https://doi.org/10.1080/08898480500452117">on mortality rate deceleration and heterogeneity</a>, <i>Mathematical Population Studies</i> 13.</p>
+        <p>The plateau: E. Barbi and others (2018), <a href="https://doi.org/10.1126/science.aat3119">The plateau of human mortality</a>, <i>Science</i> 360; L. H. K. Dang and others (2023), <a href="https://doi.org/10.4054/DemRes.2023.48.11">on the French data</a>, <i>Demographic Research</i> 48; S. J. Newman (2018), <a href="https://doi.org/10.1371/journal.pbio.2006776">on errors as a cause of plateaus</a>, <i>PLoS Biology</i> 16, with a reply by K. W. Wachter in the same volume; C. G. Camarda (2022), <a href="https://doi.org/10.1016/j.tpb.2022.01.002">on what samples of this size can show</a>, <i>Theoretical Population Biology</i> 144.</p>
+        <p>The crossing: E. Arias, J. Xu and K. Kochanek (2025), <a href="https://doi.org/10.15620/cdc/174591">United States life tables, 2023</a>, <i>National Vital Statistics Reports</i> 74(6), Black and white people both without Hispanic origin; S. H. Preston and others (1996), <a href="https://doi.org/10.2307/2061872">on ages at death of older African Americans</a>, <i>Demography</i> 33. B. Gompertz (1825), <i>Philosophical Transactions of the Royal Society</i> 115.</p>
+      </div></details>
+    </div>
+  </div>
+</section>

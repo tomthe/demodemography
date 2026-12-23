@@ -1,0 +1,79 @@
+<section class="chapter dark p7" id="states" data-ch="states" data-toc="Well, ill, well again">
+  <header class="ch-head">
+    <h2>Well, ill, well again</h2>
+    <p class="lede">In the European Union women live 5.2 years longer than men. By their own account, 0.7 of these years are free of health limits (2024). Neither ruler of old age could see that. Healthy years are harder to count than years, because people fall ill and most get well again.</p>
+  </header>
+  <div class="scrolly flip">
+    <div class="stage"><canvas aria-label="Three rooms: well, ill and dead. A hundred people grow up together and move between them."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>Three rooms</h3>
+        <p>A hundred newborns grow up together. Each is always in one of three rooms: well, ill or dead. “Ill” means what the EU’s survey asks: limited by one’s health for at least six months.</p>
+        <p>The arrows are as wide as the yearly risks, and there is a way back. In New Haven, USA, 420 people aged 70 and over came to need help with bathing, dressing or walking. 342 managed alone again, most of them not for good.</p>
+        <p class="aside">A model, tuned to Europe. The people are simulated.</p>
+        <div class="controls film"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>A line for every life</h3>
+        <p>Each person leaves a line: thick while well, a third as wide while ill. Then the lines lie down, the longest at the bottom.</p>
+        <p>Follow the white one. Ten of the hundred fall ill once and stay ill. All others come back at least once. An average life holds three illnesses of 5.7 years.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The thick ink sinks</h3>
+        <p>Go through the ages and sort whoever is alive. The thick ink sinks, the thin ink floats, and nothing is lost.</p>
+        <p>Shared out among the hundred, the thick ink makes 64.5 years each: the <dfn>healthy life expectancy</dfn>. Eurostat’s figure for 2024 is 65.2 of 81.5 years.</p>
+        <p>It is a sum over whole lives. Illness does not begin at 65: nearly half of the ill years here come before that birthday.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>One survey, two worlds</h3>
+        <p>Every survey finds the same in these two worlds: at 80, 56% of the living are ill.</p>
+        <p>Pull the threads apart. <output data-out="one">On the left</output> illness comes about once in a life and stays 16 years. <output data-out="two">On the right</output> it comes seven times and leaves after two and a half.</p>
+        <p>A photograph of a population cannot tell them apart. Somebody has to ask the same people again. Most official figures rest on photographs.</p>
+        <div class="controls reading"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>Will longer lives be healthier lives?</h3>
+        <p>Three futures leave today’s curves. If illness starts five years later, ill years shrink. James Fries expected this in 1980: the <dfn>compression of morbidity</dfn>.</p>
+        <p>If the ill live as long as the well, life gains 3.8 years, 3.0 of them ill, years that today are not lived at all. With both, the ill years stay as they are.</p>
+        <p>What has happened depends on what you count. In England women of 65 gained 3.6 years from 1991 to 2011: 4.4 without cognitive impairment, 0.5 without disability.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Three more years</h3>
+        <p><b>Add three years of life with less than one healthy year among them.</b></p>
+        <p>Then keep the three years and bring the ill ones back to 17. How much later must illness start?</p>
+        <div class="controls play"></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">Healthy years are a sum over a life with ways back. To see the ways, one has to follow the people.</p>
+    <div class="notes">
+      <details class="maths"><summary>The maths</summary><div class="body">
+        <p><i>H</i>(<i>x</i>) and <i>I</i>(<i>x</i>) are the shares of a birth cohort that are well and ill at age <i>x</i>. Four rates move people: onset <i>o</i>, recovery <i>r</i>, and the death rates <i>m<sub>H</sub></i> of the well and <i>m<sub>I</sub></i> of the ill.</p>
+        <math display="block"><mrow><mfrac><mrow><mi>d</mi><mi>H</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>=</mo><mo>−</mo><mo>(</mo><mi>o</mi><mo>+</mo><msub><mi>m</mi><mi>H</mi></msub><mo>)</mo><mi>H</mi><mo>+</mo><mi>r</mi><mi>I</mi></mrow></math>
+        <math display="block"><mrow><mfrac><mrow><mi>d</mi><mi>I</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>=</mo><mi>o</mi><mi>H</mi><mo>−</mo><mo>(</mo><mi>r</mi><mo>+</mo><msub><mi>m</mi><mi>I</mi></msub><mo>)</mo><mi>I</mi></mrow></math>
+        <p>The area under <i>H</i> is the number of years well, the area under <i>I</i> the number of years ill, and together they are life expectancy. This is a <dfn>multistate life table</dfn>: a life table in which people can come back.</p>
+        <p>In the model <i>o</i> = 0.020 + 0.0227 e<sup>0.0619 (<i>x</i> − 50)</sup> and <i>r</i> = 0.15 e<sup>−0.02 (<i>x</i> − 50)</sup> a year, <i>m<sub>I</sub></i> = 2 <i>m<sub>H</sub></i>, and everybody together dies at the rates of the EU in 2023. An arrow marked “13 of 100” means 13 moves in 100 years lived in that room.</p>
+        <p>Daniel Sullivan’s shortcut of 1971 needs no moves, only a life table and the share <i>p</i>(<i>a</i>) of ill people of each age in a survey. <i>L</i>(<i>a</i>) are the years that the table’s people live at age <i>a</i>, <i>l</i>(<i>x</i>) those who reach <i>x</i>:</p>
+        <math display="block"><mrow><msub><mi>e</mi><mi>H</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>l</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mfrac><munder><mo>∑</mo><mrow><mi>a</mi><mo>≥</mo><mi>x</mi></mrow></munder><mi>L</mi><mo>(</mo><mi>a</mi><mo>)</mo><mo>(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo>(</mo><mi>a</mi><mo>)</mo><mo>)</mo></mrow></math>
+        <p>That is the sunken tapestry, column by column.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p><b>What counts as healthy.</b> Eurostat’s <i>healthy life years</i> are years without limits in usual activities, as people say themselves. The World Health Organization’s <i>healthy life expectancy</i> counts every year in part, by the severity of illness. For the same Swedish women, Eurostat has 66.0 healthy years (2024), the WHO 70.9 (2023). Answers also depend on language and habit: on paper Bulgarian women have 71.4 healthy years, Swiss women 56.5. Do not rank countries by them.</p>
+        <p><b>Women and men.</b> In the EU of 2024 women could expect 84.1 years, 65.5 of them without limits, men 78.9 and 64.8. The survey leaves out people in nursing homes.</p>
+        <p><b>The world.</b> By the WHO’s modelled estimates life grew by 6.2 years from 2000 to 2023, 4.9 of them healthy.</p>
+        <p><b>The shortcut reacts late.</b> If the risk of falling ill were halved overnight, the healthy years of the model would jump from 64.5 to 72.0. Sullivan’s method, fed with surveys, would show 65.2 after one year and 71.1 after ten, because people who are already ill still answer. For slow change it works well.</p>
+        <p><b>The model has no memory.</b> It forgets how long somebody has been ill. In New Haven 81% of those who came to need help recovered, but only 60% of those who had needed it for three months. That the ill die at twice the rate of the well, and how fast they recover, are assumptions. Among Belgian adults followed from 2001 to 2010 it was 1.8 times with some limits and 3.0 times with severe ones.</p>
+        <p><b>Three names for the future.</b> Fries spoke of compression, and it needs illness to retreat faster than death. Ernest Gruenberg wrote in 1977 of the opposite, more years with illness because medicine keeps the ill alive. Those years are lives that would have ended. Kenneth Manton expected in 1982 more ill years, but milder ones.</p>
+        <p><b>The machine is old.</b> In 1760 Daniel Bernoulli sorted people into those who had never had smallpox, those immune to it and the dead. Without smallpox, he found, life would last 29 years and 9 months instead of 26 years and 7 months. With other names on the rooms the same arithmetic gives a working life: 37.5 years in the EU of 2025.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>Healthy life years, share of people with limits by age, working life: Eurostat, <a href="https://ec.europa.eu/eurostat/databrowser/view/hlth_hlye">hlth_hlye</a>, hlth_silc_06 and lfsi_dwl_a, read in December 2026. Death rates of the EU, 2023: United Nations, <i>World Population Prospects 2024</i>. WHO figures: Global Health Observatory, life expectancy and healthy life expectancy at birth, revision of October 2026.</p>
+        <p>The hundred lives are simulated. Onset and recovery are fitted to the share of people with limits in the EU’s survey of 2024. The lives were drawn many times and those kept that together come closest to the exact curves, within four in a hundred at every birthday. In the two worlds the shares of ill people differ by at most one point at every age from 16, where the EU’s survey begins.</p>
+        <p>New Haven: S. E. Hardy and T. M. Gill (2005), <a href="https://doi.org/10.1001/archinte.165.1.106">Factors associated with recovery of independence among newly disabled older persons</a>, <i>Archives of Internal Medicine</i> 165; and (2004), <a href="https://doi.org/10.1001/jama.291.13.1596">Recovery from disability among community-dwelling older persons</a>, <i>JAMA</i> 291. England: C. Jagger and others (2016), <a href="https://doi.org/10.1016/S0140-6736(15)00947-2">A comparison of health expectancies over two decades in England</a>, <i>Lancet</i> 387. Belgium: N. Berger and others (2015), <a href="https://doi.org/10.1186/s13690-015-0073-0"><i>Archives of Public Health</i> 73</a>.</p>
+        <p>D. F. Sullivan (1971), <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC1937122/">A single index of mortality and morbidity</a>, <i>HSMHA Health Reports</i> 86. J. F. Fries (1980), <a href="https://doi.org/10.1056/NEJM198007173030304">Aging, natural death, and the compression of morbidity</a>, <i>New England Journal of Medicine</i> 303. E. M. Gruenberg (1977), <a href="https://doi.org/10.2307/3349592">The failures of success</a>, and K. G. Manton (1982), <a href="https://doi.org/10.2307/3349767">Changing concepts of morbidity and mortality in the elderly population</a>, both <i>Milbank Memorial Fund Quarterly</i>. C. D. Mathers and J.-M. Robine (1997), <a href="https://doi.org/10.1136/jech.51.1.80">How good is Sullivan’s method?</a>, <i>Journal of Epidemiology and Community Health</i> 51.</p>
+        <p>D. Bernoulli, translated by S. Blower (2004), <a href="https://doi.org/10.1002/rmv.443">An attempt at a new analysis of the mortality caused by smallpox</a>, <i>Reviews in Medical Virology</i> 14. A. Rogers, R. G. Rogers and A. Belanger (1990), <a href="https://doi.org/10.1093/geront/30.5.640">Longer life but worse health?</a>, <i>The Gerontologist</i> 30. To read on: Eurostat, <a href="https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Healthy_life_years_statistics">Healthy life years statistics</a>.</p>
+      </div></details>
+    </div>
+  </div>
+</section>

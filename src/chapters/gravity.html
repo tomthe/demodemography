@@ -1,0 +1,74 @@
+<section class="chapter dark p5" id="gravity" data-ch="gravity" data-toc="When and where people move">
+  <header class="ch-head">
+    <h2>When and where people move</h2>
+    <p class="lede">Why somebody moves is a private matter. How many do, at what age and to which place, can be calculated. It works well, as far as the next border.</p>
+  </header>
+  <div class="scrolly flip">
+    <div class="stage"><canvas aria-label="A wall of people of every age. Those who moved within a year fall out of it and form a curve with its peak at 21."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>One in five at 21</h3>
+        <p>Sweden in 2024: 200 people of every age, from 1 to 99. Everybody who stays in the same municipality all year fades away. Those who move drop down.</p>
+        <p>At 21 it is one in five, at 80 one in 100. One-year-olds move as often as 35-year-olds, because their parents do.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The young come, all ages go</h3>
+        <p>Now a capital. Above the line are people who moved into Tokyo, below it those who moved out, the same number of dots each.</p>
+        <p>Rates of moving by age are called a <dfn>migration schedule</dfn>. Andrei Rogers and Luis Castro compared more than 500 of them from seven countries. The hill in the early twenties kept coming back.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Where do they go?</h3>
+        <p>In Sweden 231,048 moves in 2024 led to another county. The dots first stand in the county they left. A ring shows how many really arrived.</p>
+        <p>Suppose we knew nothing and gave each the same share. Pink dots are right by luck: 58 of 100.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Add size</h3>
+        <p>Now a county with twice the people gets twice the share. Dots leave the north and jump to Stockholm, Skåne and Västra Götaland, around Gothenburg.</p>
+        <p>74 of 100 are right.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Add distance</h3>
+        <p>Divide by the distance: twice as far, half as many. Dots jump back to the neighbours, and 85 of 100 are right.</p>
+        <p>This is the <dfn>gravity model</dfn>, named after Newton’s formula. George Zipf published it in 1946. No force pulls anybody.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The same law for the world</h3>
+        <p>Now 276 million people who live in a country they were not born in, sent out by the same rules: 12, 13, 21.</p>
+        <div class="controls three"></div>
+        <p>Inside Sweden, size and distance nearly do it. Between countries there are borders.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>What the law does not know</h3>
+        <p>Every dot now jumps to where people really live. India empties, the United States fills up.</p>
+        <p>The law’s largest corridor on Earth runs from India to China, with 4.2 million people. There are 7,765. From Mexico to the United States it has 1.9 million, and there are 11.3 million. Wages, visas, languages, wars and relatives who went first are not in the formula.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Turn the distance up</h3>
+        <p>At 0 distance does not matter, at 1 twice as far means half as many, at 2 a quarter. Which strength puts most people in the right place? Find the top of the hill in Sweden, then in the world.</p>
+        <div class="controls play"></div>
+        <p>The small tick is the textbook fit. Point at a place or tap it: the people who left it light up.</p>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">People move young, to large places and to near ones. Inside a country that nearly tells you where they go. Between countries it is right about one person in five.</p>
+    <div class="notes">
+      <details class="maths"><summary>The maths</summary><div class="body">
+        <math display="block"><mrow><msub><mi>T</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>O</mi><mi>i</mi></msub><mo>·</mo><mfrac><mrow><msub><mi>P</mi><mi>j</mi></msub><mo>/</mo><msubsup><mi>d</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>γ</mi></msubsup></mrow><mrow><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>P</mi><mi>k</mi></msub><mo>/</mo><msubsup><mi>d</mi><mrow><mi>i</mi><mi>k</mi></mrow><mi>γ</mi></msubsup></mrow></mfrac></mrow></math>
+        <p><i>T</i> is the number of people the law sends from place <i>i</i> to place <i>j</i>, <i>O</i> the number who left <i>i</i>, <i>P</i> the population of a possible destination, <i>d</i> its distance and <i>γ</i> the strength of distance. Equal shares means <i>P</i> = 1 and <i>γ</i> = 0, size alone <i>γ</i> = 0, size ÷ distance <i>γ</i> = 1.</p>
+        <p>People in the right place: for every pair take the smaller of law and fact, add up, divide by everybody who moved. The leavers of each place are given, so the law is spared the harder half of the question.</p>
+        <p>The textbook form predicts that half too: <math><mrow><mi>T</mi><mo>=</mo><mi>k</mi><msubsup><mi>P</mi><mi>i</mi><mi>α</mi></msubsup><msubsup><mi>P</mi><mi>j</mi><mi>β</mi></msubsup><mo>/</mo><msup><mi>d</mi><mi>γ</mi></msup></mrow></math>, a straight line in logarithms. Fitted to the 420 flows between Swedish counties, <i>γ</i> is 0.74 and size and distance explain 81 per cent of the variation. Fitted to 6,823 pairs of countries it is 1.33, and they explain 38 per cent. These are the ticks in the last step. They differ from the top of the hill because a fit in logarithms gives a flow of ten people the same weight as one of ten thousand.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p>The Swedish figures count moves in one year, the figures for the world people alive in 2024, whenever they came. Part of the gap between 85 and 21 comes from that. The migrant numbers are UN estimates. Included are pairs with at least 1,000 people between 160 countries with more than a million inhabitants.</p>
+        <p>The distance between countries runs from the middle of one population to the middle of the other. By that measure Mexico and the United States lie 2,500 km apart, although they touch.</p>
+        <p>The law describes a map. It does poorly as a forecast: for a single pair of countries the usual models did worse than the plain average of its past flows in about nine cases out of ten (Beyer and others, 2022).</p>
+        <p>The curves for Tokyo are the smooth schedules that Rogers and Castro fitted to the moves of 1970, drawn from age 1 and to the same area. Registers miss moves that nobody reports. The numbers beside the maps are exact, the dots are rounded so that their pink share agrees with them. Places are pushed apart a little so that their rings fit.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>Moves in Sweden by age and between counties, 2024: own calculation from open data of <a href="https://www.statistikdatabasen.scb.se/">Statistics Sweden</a>. Migrants by country of birth and residence, 2024: United Nations, <a href="https://www.un.org/development/desa/pd/content/international-migrant-stock"><i>International Migrant Stock 2024</i></a>. Outline and positions: Natural Earth.</p>
+        <p>A. Rogers and L. J. Castro (1981), <a href="https://pure.iiasa.ac.at/id/eprint/1543/"><i>Model Migration Schedules</i></a>, IIASA. E. G. Ravenstein (1885), <a href="https://doi.org/10.2307/2979181">The laws of migration</a>, <i>Journal of the Statistical Society of London</i> 48(2), who found that most migrants go only a short distance. G. K. Zipf (1946), <a href="https://doi.org/10.2307/2087063">The P₁P₂/D hypothesis</a>, <i>American Sociological Review</i> 11(6). S. A. Stouffer (1940), <a href="https://doi.org/10.2307/2084520">Intervening opportunities</a>, <i>American Sociological Review</i> 5(6), who counted the chances on the way instead of the kilometres. J. E. Cohen and others (2008), <a href="https://doi.org/10.1073/pnas.0808185105">International migration beyond gravity</a>, <i>PNAS</i> 105(40). R. M. Beyer, J. Schewe and H. Lotze-Campen (2022), <a href="https://doi.org/10.1057/s41599-022-01067-x">Gravity models do not explain, and cannot predict, international migration dynamics</a>, <i>Humanities and Social Sciences Communications</i> 9.</p>
+      </div></details>
+    </div>
+  </div>
+</section>
