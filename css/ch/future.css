@@ -4,3 +4,6 @@
 #future .again { margin-top: 18px; }
 @media (max-width: 999px) { #future .big small { margin-top: 5px; font-size: 14px; } #future .big small b { font-size: 21px; } }
 @media (max-width: 600px) { #future .big { font-size: 34px; } #future .big small { font-size: 13px; line-height: 1.2; max-width: 9em; } #future .big small b { font-size: 16px; } }
+#future .result { margin-top: 14px; min-height: 7.4em; font-size: 16.5px; line-height: 1.42; font-weight: 500; }
+#future .controls.play { gap: 13px; }
+@media (max-width: 600px) { #future .big.wide small { max-width: 17em; } }

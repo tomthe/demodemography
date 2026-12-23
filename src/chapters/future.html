@@ -1,48 +1,67 @@
 <section class="chapter dark p6" id="future" data-ch="future" data-toc="Projecting the future">
   <header class="ch-head">
     <h2>Projecting the future</h2>
-    <p class="lede">Six of seven people who will be alive in 2100 have not been born yet. Still, the United Nations publishes their number, by age and sex, for 237 countries and areas. The machine that does it has only three moves.</p>
+    <p class="lede">The United Nations publishes how many people will be alive in 2100, by age and sex, for 237 countries and areas. Six in seven of them have not been born yet. The machine behind these numbers has only three moves.</p>
   </header>
   <div class="scrolly flip">
     <div class="stage"><canvas aria-label="Population pyramid of Canada made of dots, projected in turns of five years from 2025 to 2100."></canvas></div>
     <div class="steps">
       <div class="step"><div>
         <h3>One turn, three moves</h3>
-        <p>Canada on 1 January 2025. A dot is <output data-out="dot">20,000</output> people, a layer five years of age. Now five years pass.</p>
-        <p>Everybody moves up one layer, except <output data-out="dead">1.69 million</output> people who die on the way. <output data-out="come">1.45 million</output> more people come than go. Women aged 15 to 49 have <output data-out="born">1.81 million</output> children.</p>
-        <p>Survive, move, give birth: this is the <dfn>cohort-component method</dfn>. The UN turns the crank year by year.</p>
+        <p>This is the machine of the last chapter, with three things added: men, migrants, and rates that change. In it is Canada on 1 January 2025, <output data-out="dot">20,000</output> people to a dot. Now five years pass.</p>
+        <p>Everybody moves up one layer, except <output data-out="dead">1.69 million</output> people who die on the way. <output data-out="come">1.45 million</output> more people come than go. Women have <output data-out="born">1.81 million</output> children.</p>
+        <p>Survive, move, give birth: this is the <dfn>cohort-component method</dfn>.</p>
         <div class="again"></div>
       </div></div>
       <div class="step"><div>
         <h3>Fourteen more turns</h3>
         <p>Keep turning. Rings are people who were not born when we started.</p>
-        <p>In 2100 everybody over 75 is someone who is alive today. For all the others the machine needs rates of birth, death and migration that nobody has seen yet. From 2075 on, every newborn even has a mother who was not born in 2025.</p>
-        <p>That is why the result is called a <dfn>projection</dfn>: it follows if the assumptions hold.</p>
+        <p>In 2100 only the people over 75 were alive in 2025. For all the others the machine needs birth, death and migration rates that nobody has seen yet.</p>
+        <p>So the result is a <dfn>projection</dfn>: it says what follows if the assumptions hold. A forecast says what will happen.</p>
       </div></div>
       <div class="step"><div>
         <h3>All countries together</h3>
-        <p>All of Canada is now <output data-out="canada">a single dot</output> of <output data-out="unit">50 million</output> people. The UN turns the crank for 237 countries and areas and adds up the results.</p>
-        <p>World population passed 8 billion in 2022.</p>
+        <p>All of Canada is now <output data-out="canada">a single dot</output> of <output data-out="unit">50 million</output> people. The UN runs the machine for every country and adds up the results.</p>
+        <p>Its medium projection has 10.3 billion people in 2084, and slightly fewer after that. The yellow layers at the bottom have stopped growing: the number of children under 15 was highest in 2020. Most of the growth to come is above 65, in violet.</p>
       </div></div>
       <div class="step"><div>
         <h3>How sure is that?</h3>
-        <p>Text.</p>
+        <p>Nobody knows the rates of 2060. So the UN runs its machine thousands of times and lets chance bend them. Here are <output data-out="runs">200</output> runs of our own, simplified version. Point at one to see what happened in it.</p>
+        <p>In 95 of 100 UN runs, between 9.0 and 11.4 billion people are alive in 2100. This is the <dfn>95% prediction interval</dfn>. For 2050 it is still narrow, because two thirds of the people of 2050 are already here.</p>
       </div></div>
       <div class="step"><div>
         <h3>How good were earlier projections?</h3>
-        <p>Text.</p>
+        <p>Each line is an old UN projection, measured against what the UN estimates today. For the world, every total for 1980 to 2020 was within about 5%.</p>
+        <p>Now nine single countries, as projected in 1992. For 2020, Iran came out 51% too high. The UN had assumed 4.9 children per woman for the years after 2000. Today it puts the number at 1.8.</p>
+        <p>On average, a projection for one country is off by 17% after thirty years. In the world total many of these errors cancel out.</p>
       </div></div>
       <div class="step"><div>
         <h3>You are the statistician</h3>
-        <p>Text.</p>
-        <div class="controls"></div>
+        <p>Now <output data-out="land">Germany</output> is in the machine, with the UN’s assumptions. Bring it back to <output data-out="size">84.4 million</output> people in 2100, its size in 2025. Move one lever only.</p>
+        <div class="controls play"></div>
+        <p class="result" aria-live="polite">13.5 million people too few in 2100.</p>
       </div></div>
     </div>
   </div>
   <div class="ch-foot">
-    <p class="keep">Keep.</p>
+    <p class="keep">The arithmetic of a projection is exact. The assumptions are ours, and every turn puts new ones on top of the old.</p>
     <div class="notes">
-      <details class="sources"><summary>Sources</summary><div class="body"><p>Sources.</p></div></details>
+      <details class="maths"><summary>The three moves in symbols</summary><div class="body">
+        <p><i>N</i>(<i>x</i>, <i>t</i>) is the number of people aged <i>x</i> on 1 January of the year <i>t</i>. A year later they are one year older. <i>S</i>(<i>x</i>) is the share who survive, from the life table, and <i>M</i> is net migration:</p>
+        <math display="block"><mrow><mi>N</mi><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>=</mo><mi>N</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo><mi>S</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>+</mo><mi>M</mi><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>,</mo><mi>t</mi><mo>)</mo></mrow></math>
+        <p>Births <i>B</i> are the birth rates <i>f</i>(<i>x</i>) times the average number of women <i>W</i> of each age during the year:</p>
+        <math display="block"><mrow><mi>B</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><munder><mo>∑</mo><mi>x</mi></munder><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo><mfrac><mrow><mi>W</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo><mo>+</mo><mi>W</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></mfrac></mrow></math>
+        <p>The machine works in single years of age; the picture shows five at a time. With the UN’s rates it reproduces the UN’s medium projection.</p>
+        <p>The three levers change the UN’s assumptions like this. Extra children per woman are phased in over ten years. Extra life expectancy grows in a straight line until 2100. Extra migrants come in equal numbers every year, half of them women, at the ages at which people usually move. A different timing would change the answers a little.</p>
+        <p>In the 200 runs, births per woman and life expectancy wander at random inside the UN’s ranges for the world. The UN does this for every country, with a richer model.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>: population by age and sex, rates, and prediction intervals. Estimates end in 2023; the starting point of 2025 is already part of the medium projection. The intervals hold the middle 80 or 95 per cent of the simulated futures. They do not cover wars, pandemics or errors in today’s figures. The UN’s own <a href="https://population.un.org/wpp/assets/Files/WPP2024_Summary-of-Results.pdf">summary of results</a> gives an 80% chance that the peak comes within this century.</p>
+        <p>On the method of random runs: A. Raftery and others (2012), <a href="https://doi.org/10.1073/pnas.1211452109"><i>PNAS</i> 109(35)</a>.</p>
+        <p>Old projections: <i>World Population Prospects</i>, editions of 1957 to 2015, medium variant, from the UN’s archive and printed volumes. They are compared with the estimates of 2024, which may be revised themselves. Some lines do not start at zero, because the UN has since corrected the past as well. The country examples are chosen, not typical. The average error comes from National Research Council (2000), <a href="https://doi.org/10.17226/9828"><i>Beyond Six Billion</i></a>, chapter 2: 4.8% after five years and 17% after thirty, for projections by the UN and the World Bank.</p>
+        <p>The first projection with this method: E. Cannan (1895), <a href="https://doi.org/10.2307/2956626"><i>Economic Journal</i> 5(20)</a>. A readable guide: B. O’Neill, D. Balk, M. Brickman and M. Ezra (2001), <a href="https://doi.org/10.4054/DemRes.2001.4.8">A guide to global population projections</a>, <i>Demographic Research</i> 4(8).</p>
+        <p>Other teams see an earlier peak: S. Vollset and others (2020), <a href="https://doi.org/10.1016/S0140-6736(20)30677-2"><i>The Lancet</i> 396</a>, 9.7 billion in 2064; <a href="https://pure.iiasa.ac.at/id/eprint/19487">IIASA and the Wittgenstein Centre</a> (2024), 10.1 billion in 2080.</p>
+      </div></details>
     </div>
   </div>
 </section>
