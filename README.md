@@ -18,7 +18,7 @@ One idea holds the page together: a person is a dot, a life is a line on the [Le
 | **Change** | The great transition · Why populations cannot brake · The population that forgets · Projecting the future · When does old age begin? | the demographic transition; momentum; stable populations and the Leslie matrix; projections and their uncertainty; prospective age and dependency ratios |
 | **The frontier** | A landscape of mortality · More deaths than expected · The puzzle without a solution · Unfinished stories · Well, ill, well again · The family around you · What we do not know yet · Your line | Lexis surfaces; excess deaths and their baselines; age, period and cohort effects; censoring and Kaplan–Meier; multistate life tables and healthy life expectancy; kinship models; open questions |
 
-Whoever has only half an hour takes the short route that the page offers after the first chapter: eight chapters, and the finale.
+Whoever has only half an hour takes the short route that the page offers after the first chapter: eight chapters, the finale among them.
 
 ## Look at it
 
