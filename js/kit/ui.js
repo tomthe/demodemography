@@ -48,11 +48,17 @@ export function makeUI(scene) {
       return { el, get value() { return value; }, set(v, fire = false) { value = v; f.querySelectorAll('input').forEach(x => (x.checked = x.value === String(v))); if (fire) { on?.(v); poke(); } } };
     },
     /** country picker (native select, all countries). {label, value: 'DEU', aggregates: true, on: id => {}, about: 'people' | 'deaths'}
-     *  Four places have figures with jumps that are no history: a small note opens under the picker when one of them is chosen and the chart is `about` such figures. */
+     *  Under the picker a small note opens where the reader should know more: for a chart `about` deaths, that the UN takes the ages at death from a model
+     *  (119 places, 2.5 billion people); and for four places, that their figures jump without a reason. A chart of deaths must say about: 'deaths'. */
     country(parent, { label = 'Country', value = 'DEU', aggregates = true, on, about = 'people' }) {
       const i = id(label), s = h('select', { id: i }, h('option', { value }, '…')); let v = value;
-      const el = h('div', { class: 'ctl' }, h('label', { for: i }, label), s), note = h('details', { class: 'caution' }, h('summary', {}, 'A word of caution about these figures'), h('p')); parent.append(el);
-      const warn = () => { const c = countryList?.find(p => p.id === v)?.caution; if (c && c.about === about) { note.open = false; note.lastChild.textContent = c.text; el.append(note); } else note.remove(); };
+      const el = h('div', { class: 'ctl' }, h('label', { for: i }, label), s), title = h('summary'), note = h('details', { class: 'caution' }, title); parent.append(el);
+      const warn = () => {
+        const c = countryList?.find(p => p.id === v), odd = c?.caution?.about === about, model = about === 'deaths' && c?.model;
+        if (!odd && !model) { note.remove(); return; }
+        note.open = false; title.textContent = odd ? 'A word of caution about these figures' : 'From a model, not a count';
+        note.replaceChildren(title, ...[odd && c.caution.text, model && 'The UN has no usable count of deaths by age here. It estimates them with a model, mostly from the risk of dying before the fifth birthday and between 15 and 60.'].filter(Boolean).map(t => h('p', {}, t))); el.append(note);
+      };
       s.addEventListener('change', () => { v = s.value; warn(); on?.(v); poke(); });
       const ready = fillCountries(s, value, aggregates).then(() => { s.value = v; warn(); });
       return { el, input: s, ready, get value() { return v; }, set(x, fire = false) { v = x; s.value = x; warn(); if (fire) { on?.(x); poke(); } } };

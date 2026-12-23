@@ -78,6 +78,7 @@ function bytes(b64) { const s = atob(b64), a = new Uint8Array(s.length + 8); for
  *  {id, name, kind: 'country' | 'aggregate', pop (persons, 1 July 2026), area (km2 of land), loc (UN code), wpp? (official name, if different),
  *   countries: region ('Europe'), sub ('Western Europe'), iso2, income? ('HIC' 'UMC' 'LMC' 'LIC', World Bank, May 2024), ldc? (1), alt? (other names),
  *              note? (what is included),
+ *              model? (1: the UN takes the age pattern of deaths from a model, not from counted deaths; 119 places, 2.5 billion people),
  *              caution? ({about: 'people' | 'deaths', years: [from, to], text}: jumps in the UN's figures that are no history. Hong Kong 1961 to 1970, Macao 1964 to 1979,
  *              Central African Republic 2009 to 2022),
  *              crises? ([[1994, 'genocide or mass killing', 772438], ...]: crises that killed at least 1 in 2,000 people, by year. Kinds and numbers are
@@ -88,6 +89,11 @@ function bytes(b64) { const s = atob(b64), a = new Uint8Array(s.length + 8); for
  *   peak?: [year of the population peak in the UN's probabilistic projection (median), 95 % interval from, to, probability in % of a peak before 2100];
  *          null = not before 2100. A past peak has only the year} */
 export const countries = () => once('index', async () => (await file('countries.json')).places);
+
+/** withThe('Netherlands') -> 'the Netherlands', withThe('Japan') -> 'Japan', withThe('World') -> 'the world' */
+export const withThe = name => (name === 'World' ? 'the world' : name === 'European Union (27)' ? 'the European Union' : /countries$/.test(name) ? 'the ' + name[0].toLowerCase() + name.slice(1)
+  : /^(US |United |Netherlands|Philippines|Bahamas|Gambia|Maldives|Comoros|Seychelles|Dominican Rep|Central African|DR Congo|Congo|Isle of)|Islands$/.test(name) ? 'the ' + name : name);
+export const capital = s => s[0].toUpperCase() + s.slice(1);
 
 const byId = () => once('byId', async () => new Map((await countries()).map(p => [p.id, p])));
 
@@ -111,6 +117,9 @@ export class Country {
   #pack; #pop; #mx = {}; #asfr; #ind; #tot = {};
 
   constructor(pack, { pop, ...place }) { this.#pack = pack; Object.assign(this, place); }          // all fields of the index but its number `pop`
+
+  /** The name inside a sentence: 'the Netherlands', 'the world', 'Germany'. `in ${c.the}`; at the start of a sentence use capital(c.the) */
+  get the() { return withThe(this.name); }
 
   // Tables are unpacked when they are first needed (1 to 2 ms each).
   get #P() { const p = this.#pack.pop; return (this.#pop ??= { f: cohortTable(p.f, ...p.n), m: cohortTable(p.m, ...p.n) }); }

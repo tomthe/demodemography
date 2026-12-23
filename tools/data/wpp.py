@@ -245,6 +245,21 @@ def locations(path):
     return out
 
 
+def modelled(path):
+    """ISO codes of the places whose death rates by age come from a model and not from counted deaths (sheet Overall_Mortality), and of all places listed there."""
+    import openpyxl
+    ws = openpyxl.load_workbook(path, read_only=True)['Overall_Mortality']
+    rows = [r for r in ws.iter_rows(values_only=True) if any(r)]
+    h = next(k for k, r in enumerate(rows) if r[0] == 'Location')
+    iso, pat = rows[h].index('ISO3_Code'), rows[h].index('Age_Specific_Type_of_Pattern')
+    seen = {}
+    for r in rows[h + 1:]:
+        if r[iso]:
+            seen.setdefault(r[iso], set()).add(r[pat])
+    assert all(len(v) == 1 and v <= {'Empirical', 'Model-based'} for v in seen.values())
+    return {c for c, v in seen.items() if v == {'Model-based'}}, set(seen)
+
+
 def crises(path):
     """LocID -> {(year, kind): deaths} from the UN's list of mortality crises. The UN adds these deaths to the death rates of its models wherever
     registers are incomplete; they are what makes life expectancy plunge in single years (checked: they equal the spikes in the published deaths).
@@ -593,6 +608,7 @@ def main():
     # --- countries.json
     info = locations(os.path.join(a.raw, 'WPP2024_F01_LOCATIONS.xlsx'))
     crisis = crises(os.path.join(a.raw, 'WPP2024_F02_Metadata.xlsx'))
+    model, listed = modelled(os.path.join(a.raw, 'WPP2024_F02_Metadata.xlsx'))
     places = []
     for i in ids:
         c, n = code[i], at[code[i]]
@@ -616,6 +632,8 @@ def main():
         e['area'] = float(f'{area[n]:.6g}')
         if c not in AGG and (c in NOTE or o.get('note')):
             e['note'] = NOTE.get(c) or o['note']
+        if c not in AGG and (c in model or c not in listed):  # not listed: the UN has no source at all for deaths by age
+            e['model'] = 1
         if c in CAUTION:
             e['caution'] = {'about': CAUTION[c][0], 'years': CAUTION[c][1], 'text': CAUTION[c][2]}
         pk = o.get('peak')
@@ -637,6 +655,7 @@ def main():
         return len(s.encode())
 
     head = '{"note":' + json.dumps('UN World Population Prospects 2024. pop = persons on 1 July 2026 (medium variant); area = land area in square kilometres implied by the published density; '
+                                   'model = 1: the UN takes the age pattern of deaths from a model, not from counted deaths (WPP2024_F02_Metadata.xlsx, sheet Overall_Mortality, or no source listed there); '
                                    'peak = year of the population peak in the probabilistic projection: [median, lower and upper bound of the 95 % interval, probability in % that it comes before 2100], null = not before 2100; a past peak has only the year; '
                                    'crises = [year, kind, deaths] for crises that killed at least 1 in 2,000 people, as listed and classified by the UN (WPP2024_F02_Metadata.xlsx).') + ',"places":[\n'
     with open(os.path.join(a.out, 'countries.json'), 'w', encoding='utf-8') as f:

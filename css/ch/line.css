@@ -5,7 +5,7 @@
 #line .hero-sub { display: grid; grid-template-columns: minmax(0, 35em) auto; gap: 14px 40px; align-items: center; margin-top: 20px; }
 #line .hero-sub p { font-size: 19px; line-height: 1.42; margin: 0; }
 #line .hero .hero-you { pointer-events: auto; justify-self: start; }
-#line .you-on { font-weight: 700; color: var(--you); font-size: 18px; }
+#line .hero-sub .you-on { color: var(--you); font-size: 16.5px; line-height: 1.38; max-width: 29em; } #line .you-on span { font-weight: 500; } #line .you-on .link { min-height: 0; line-height: 1; padding: 8px 6px; margin: -8px -6px; }
 #line button.link { font: inherit; color: var(--ink); background: none; border: 0; padding: 8px 4px; text-decoration: underline; cursor: pointer; }
 #line .step.hero-step { visibility: hidden; }
 #line .caught { font-weight: 600; margin-top: 16px; }

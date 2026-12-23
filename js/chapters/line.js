@@ -2,7 +2,7 @@
 // World coordinates are (t, a) = (calendar year, age). One camera looks at them with the same scale on both axes,
 // so every life runs at 45 degrees at every zoom level.
 
-import { clamp, lerp, ease, smooth, follow, fmt, text, block, line, dot, person, ageGradient, callout, h, rgba, data, demog, TODAY } from '../kit/index.js';
+import { clamp, lerp, ease, smooth, follow, fmt, text, block, line, dot, person, ageGradient, callout, h, rgba, data, demog, TODAY, outlook } from '../kit/index.js';
 import { askYou } from '../kit/app.js';
 
 const FROM = 1751, NOW = TODAY;
@@ -98,18 +98,23 @@ export default async function line_(ctx) {
     g.restore();
   }
 
-  /** the reader's own line: solid to today, dashed to the age they can expect */
+  /** the reader's own line: solid to today; beyond, it gets paler as fewer of the people born that year are left */
   let mine = null;
   async function setYou(p) {
     mine = null; paintCTA(p); if (!p) return;
-    const m = { b: p.born + 0.5, age: NOW - p.born - 0.5, end: null }; mine = m; ctx.invalidate();
-    try { const c = await data.country(p.country), lt = demog.lifeTable(c.mx(Math.min(data.EST, 2023), 'b')); if (mine !== m) return; m.end = m.age + demog.exAt(lt, m.age); m.name = c.name; ctx.invalidate(); } catch (e) { console.warn(e); }
+    const m = { b: p.born + 0.5, age: NOW - p.born - 0.5 }; mine = m; ctx.invalidate();
+    try {
+      const c = await data.country(p.country), o = outlook(c, p.born); if (mine !== m) return;
+      m.left = a => (o.left.f(a) + o.left.m(a)) / 2; ctx.invalidate();
+      paintCTA(p, `Of the people born that year in ${c.the} and alive today, half of the women are expected to pass ${Math.floor(o.f)}, half of the men ${Math.floor(o.m)}.`);
+    } catch (e) { console.warn(e); }
   }
   function drawYou(g, X, Y, k, grow = 1, lean = 0) {
     if (!mine || k <= 0.01 || mine.age < 0) return; g.save(); g.globalAlpha *= k;
     const a = mine.age * grow, x = X(mine.b + a * (1 - lean)), y = Y(a);
     line(g, X(mine.b), Y(0), x, y, theme.ground, 9); line(g, X(mine.b), Y(0), x, y, theme.you, 4);
-    if (mine.end && grow >= 1) line(g, x, y, X(mine.b + mine.end * (1 - lean)), Y(mine.end), theme.you, 2.5, [2, 6]);
+    // the future: one dot after the other, each as strong as the share of the reader's year that is expected to be there still. The line thins out, it has no end
+    if (mine.left && grow >= 1) { const da = Math.max(0.2, 7 / (Y(0) - Y(1)) / Math.SQRT2), k0 = g.globalAlpha; for (let b = a + da; b < 112; b += da) { const s = mine.left(b); if (s < 0.02) break; g.globalAlpha = k0 * s; dot(g, X(mine.b + b * (1 - lean)), Y(b), 1.7, theme.you); } g.globalAlpha = k0; }
     dot(g, x, y, 8, theme.you, theme.ground, 3); dot(g, X(mine.b), Y(0), 5, theme.you, theme.ground, 2);
     if (grow >= 1) text(g, `You, ${Math.floor(mine.age)}`, x - 14, y - 10, { size: 18, weight: 700, color: theme.you, halo: theme.ground, align: 'right', haloWidth: 7 });
     g.restore();
@@ -177,7 +182,7 @@ export default async function line_(ctx) {
     const r = Math.max(1.1, hs.s * 0.33); for (let i = 0; i < hs.n; i++) { const a = front - B[i]; if (a >= 0 && a < D[i]) { g.fillStyle = theme.age(a); g.fillRect(x - r, hs.Y(a) - r, r * 2, r * 2); } }
     line(g, 0, hs.base, W, hs.base, theme.ink, 1.5);
     for (let t = Math.ceil(hs.left / 20) * 20; t < hs.right; t += 20) { const xx = hs.X(t); if (xx < 24 || xx > W - 22) continue; line(g, xx, hs.base, xx, hs.base + 6, theme.ink, 1.5); text(g, String(t), xx, hs.base + 23, { size: 14, weight: 600, color: theme.ink, align: 'center' }); }
-    for (const a of [20, 40, 60, 80]) text(g, a === 80 ? 'age 80' : String(a), W - 34, hs.Y(a) + 5, { size: 14, weight: 600, color: theme.ink, align: 'right', halo: rgba(theme.ground, 0.85), alpha: after });
+    for (const a of [20, 40, 60, 80]) if (!(ctx.phone && mine && Math.abs(mine.age - a) < 5)) text(g, a === 80 ? 'age 80' : String(a), W - 34, hs.Y(a) + 5, { size: 14, weight: 600, color: theme.ink, align: 'right', halo: rgba(theme.ground, 0.85), alpha: after });
     // a large year is pushed along by the present, then makes way for "today"
     const big = ctx.phone ? 46 : clamp(W * 0.066, 60, 104); if (p < 1) text(g, String(Math.floor(front)), x + big * 0.2, hs.Y(42), { size: big, weight: 800, face: 'display', color: theme.ink, alpha: clamp((W - x - big * 2.7) / 70) * clamp((now - sweep0 - 100) / 400) });
     text(g, 'today', x - 8, hs.Y(100) - 8, { size: 17, weight: 800, face: 'display', color: theme.ink, align: 'right', halo: theme.ground, haloWidth: 7, alpha: after });
@@ -203,9 +208,9 @@ export default async function line_(ctx) {
   }
 
   // ---------------------------------------------------------------- "when were you born?"
-  function paintCTA(p) {
+  function paintCTA(p, far) {
     for (const e of ctx.$$('.hero-you')) {
-      e.replaceChildren(p ? h('p', { class: 'you-on' }, h('span', {}, `You are the green line, born in ${p.born}.`), ' ', h('button', { type: 'button', class: 'link', onclick: askYou }, 'Change')) : h('button', { type: 'button', class: 'btn', onclick: askYou }, 'Add your own line'));
+      e.replaceChildren(p ? h('p', { class: 'you-on' }, h('b', {}, `You are the green line, born in ${p.born}.`), ' ', far && h('span', {}, far, ' '), h('button', { type: 'button', class: 'link', onclick: askYou }, 'Change')) : h('button', { type: 'button', class: 'btn', onclick: askYou }, 'Add your own line'));
     }
   }
 
