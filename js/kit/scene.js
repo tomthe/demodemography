@@ -146,7 +146,7 @@ export class Scene {
       this.api = (await mod.default(this)) || {};
       this._bindPointer();
       this.api.resize?.();
-      you.on(p => { if (this.state === 'ready') { this.api.you?.(p); this.dirty = true; } });
+      you.on(p => { if (this.state === 'ready') { this._call('you', p); this.dirty = true; } });
       this.state = 'ready'; this.dirty = true;
       if (this._wantStep != null) this.goto(this._wantStep);
     })().catch(e => { this.state = 'failed'; console.error(`[${this.id}]`, e); this.stage.classList.add('failed'); }));
@@ -166,17 +166,19 @@ export class Scene {
     if (changed) { this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr); this.g.setTransform(dpr, 0, 0, dpr, 0, 0); }
     return changed;
   }
-  resize() { if (!this.canvas) return; if (this.measure() && this.state === 'ready') { this.api.resize?.(); this.dirty = true; } }
+  resize() { if (!this.canvas) return; if (this.measure() && this.state === 'ready') { this._call('resize'); this.dirty = true; } }
   sleep() { if (this.asleep || !this.canvas) return; this.asleep = true; this.canvas.width = this.canvas.height = 0; }
-  wake() { if (!this.asleep) return; this.asleep = false; this.measure(); this.canvas.width = Math.round(this.W * this.dpr); this.canvas.height = Math.round(this.H * this.dpr); this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.api?.resize?.(); this.dirty = true; }
+  wake() { if (!this.asleep) return; this.asleep = false; this.measure(); this.canvas.width = Math.round(this.W * this.dpr); this.canvas.height = Math.round(this.H * this.dpr); this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this._call('resize'); this.dirty = true; }
 
+  /** calls one of the chapter's own functions; a mistake in one chapter must not stop the others or the page's scrolling */
+  _call(name, ...args) { try { return this.api?.[name]?.(...args); } catch (e) { const m = `${name}: ${e.message}`; if (this._err?.message !== e.message) console.error(`[${this.id}] ${name}:`, e); this._err = e; this._said = m; } }
   goto(i) {
     this._wantStep = i; if (this.state !== 'ready' || i === this.step) return;
     const prev = this.step; this.step = i; this._t0 = clock.now; this.dirty = true;
     this.steps.forEach((s, k) => s.classList.toggle('on', k === i));
-    this.api.step?.(i, prev);
+    this._call('step', i, prev);
   }
-  show(on) { if (on === this.visible) return; this.visible = on; if (on) { this.dirty = true; this.api?.enter?.(); } else { this.tip.hide(); this.api?.leave?.(); } }
+  show(on) { if (on === this.visible) return; this.visible = on; if (on) { this.dirty = true; this._call('enter'); } else { this.tip.hide(); this._call('leave'); } }
 
   draw(dt, now) {
     if (this.state !== 'ready' || !this.visible || this.asleep) return;
@@ -186,7 +188,7 @@ export class Scene {
     if (!on) return;
     this.dirty = false;
     const t0 = performance.now();
-    try { this._live = this.api.frame?.(dt, now) === true; } catch (e) { if (!this._err) console.error(`[${this.id}] frame:`, e); this._err = e; this._live = false; }
+    this._live = this._call('frame', dt, now) === true;
     const t = performance.now() - t0; this.perf.n++; this.perf.t += t; if (t > this.perf.max) this.perf.max = t;
   }
 
@@ -194,7 +196,7 @@ export class Scene {
     const el = this.stage, P = this.pointer; let grabbed = null, sx = 0, sy = 0, moved = 0;
     const pos = e => { const r = el.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top; const p = { x, y, dx: x - P.x, dy: y - P.y, touch: e.pointerType === 'touch', target: e.target }; P.x = x; P.y = y; return p; };
     const ours = e => e.target === this.canvas || e.target === el || e.target.classList?.contains('over') || e.target.closest?.('.pass');
-    const each = (name, p) => { for (const k of this._handlers) { const r = k[name]?.(p); if (r) return r; } };
+    const each = (name, p) => { for (const k of this._handlers) { let r; try { r = k[name]?.(p); } catch (e) { if (this._err?.message !== e.message) console.error(`[${this.id}] pointer ${name}:`, e); this._err = e; } if (r) return r; } };
     el.addEventListener('pointermove', e => { const p = pos(e); P.over = true; moved += Math.abs(p.dx) + Math.abs(p.dy); if (grabbed) each('drag', p); else if (ours(e)) each('move', p); else each('leave', p); this.dirty = true; });
     el.addEventListener('pointerleave', () => { P.over = false; if (!grabbed) each('leave'); this.dirty = true; });
     el.addEventListener('pointerdown', e => { if (!ours(e) || e.button > 0) return; const p = pos(e); P.down = true; sx = p.x; sy = p.y; moved = 0; grabbed = each('grab', p) || null; if (grabbed) { try { el.setPointerCapture(e.pointerId); } catch {} if (!p.touch) e.preventDefault(); } this.dirty = true; });

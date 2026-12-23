@@ -8,7 +8,7 @@
 #line .you-on { font-weight: 700; color: var(--you); font-size: 18px; }
 #line button.link { font: inherit; color: var(--ink); background: none; border: 0; padding: 8px 4px; text-decoration: underline; cursor: pointer; }
 #line .step.hero-step { visibility: hidden; }
-#line .caught { font-weight: 600; }
+#line .caught { font-weight: 600; margin-top: 16px; }
 @media (max-width: 999px) {
   #line .hero { top: clamp(52px, 8vh, 74px); }
   #line .hero h1 { font-size: min(11vw, 84px); }

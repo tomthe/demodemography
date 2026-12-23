@@ -9,7 +9,8 @@ Every chapter is three files with the same id:
 | `js/chapters/<id>.js` | the drawing: `export default async function (ctx) { ... return { step, frame, resize } }` |
 | `css/ch/<id>.css` | optional, every selector starts with `#<id>` |
 
-`node tools/build.mjs` assembles `index.html` from `src/index.html` and the chapters. Nothing else is compiled.
+`node tools/build.mjs` assembles `index.html` from `src/index.html` and the chapters, joins `css/ch/*.css` into `css/chapters.css` and writes the contents map. Nothing else is compiled.
+The seven parts open with full-screen posters: `js/chapters/openers.js`.
 `node tools/serve.mjs` serves the folder; `http://127.0.0.1:8000/dev.html?ch=<id>` shows one chapter without building.
 
 ## The visual grammar (rules, not suggestions)
@@ -98,7 +99,39 @@ Controls (`ui`, all native inputs, all return a handle with `.value` and `.set(v
 Drawing (first argument is the context): `text(g, str, x, y, {size, weight, face: 'text' | 'display' | 'math', color, align, base, halo, alpha, rotate, italic})`, `block` (wrapped text), `line`, `dot(g, x, y, r, color, ring)`, `curve(g, n, i => [x, y], color, width)`, `area(g, n, i => [x, y], y0, fill, alpha)`, `arrow`, `callout(g, {x, y, tx, ty, lines, color, halo})`, `axisX(g, scale, y, {ticks, format, color, rule, label, grid})`, `axisY(...)`, `person(g, x, y, height, age, color)` (a figure that grows with age, a dot when small), `roundRect`.
 Scales: `linear([d0, d1], [r0, r1])`, `log(...)`, `mixScale(a, b, k)`; `.invert`, `.ticks(n)`.
 Numbers: `fmt.int, fmt.num(v, d), fmt.big, fmt.short, fmt.pct(share, d), fmt.signed, fmt.oneIn(p)`.
-Data: see the header of `js/kit/data.js` and `data/SOURCES.json`. Demographic methods: `js/DEMOG.md`. Use `demog.*` instead of writing your own life table.
+
+## Data and methods
+
+Everything is documented in the header of `js/kit/data.js`; where a file came from and what was done to it is in `data/sources/<file>.json`.
+
+```js
+const c = await data.country('DEU');          // any country or area, or WLD AFR SSA ASI EUR EUU LAC NAC OCE HIC UMC LMC LIC LDC
+c.pop(2023, 'f')[30]                          // women aged 30 on 1 July 2023, persons ('f', 'm', nothing = both); 101 ages, the last is 100+
+c.pop1(2023, 'f')                             // the same on 1 January
+c.cohorts(1987.4, 'm')                        // {born, lo, hi, n}: people by birth year with their exact ages: bars that ride upwards smoothly
+c.mx(2023, 'm'), c.asfr(2023)                 // death rates, births per woman by age
+c.at('tfr', 2023), c.series('e0')             // one number; all years 1950 to 2100. Keys: pop pop1 births deaths nat mig cbr cdr cnmr gr dens med tfr nrr mac srb e0 e0f e0m e65 e80 imr q5 q1560 ...
+c.count(65, Infinity, 2023), c.younger(41, 2023), c.surface('mx', 'f'), c.netMig(2023), c.rates(2023)      // c.rates feeds demog.project1
+const all = await data.indicators();          // all.ids, all.get('DEU', 'tfr') (Float32Array 1950..2100), all.at(id, key, year): keys pop cbr cdr tfr e0 med mig gr q5 mac e65 u15 o65
+const list = await data.countries();          // [{id, name, kind, region, sub, income, pop, peak, ...}]
+const swe = await data.sweden();              // 1751 to 2100: mx pop total births deaths e0 surface; swe.hmdTo is the last observed year. data.france() from 1816
+const any = await data.load('weekly');        // data/weekly.json with packed arrays decoded; other files: lives, land, migration, record, cohort-fertility, heaping, sweden-vitals, unpast
+```
+
+A whole-number year means the **middle** of that year: people on 1 July, events of the calendar year. On an axis of calendar time where 2023.0 is 1 January ask for `t - 0.5`. **Estimates end in 2023 (`data.EST`). Everything after is the UN's medium projection: the page has to say so wherever such a number or line is shown.** Units are persons, never thousands.
+`TODAY` is the present as a fractional year (2026.5 in tests). Loading is cheap (a country is about 55 kB) but not instant: load what the first picture needs before returning, the rest when it is chosen, and keep the old picture until the new data are there.
+
+Demographic methods are in `js/demog.js`, described in `js/DEMOG.md` and tested against published values: life tables, Gompertz and Siler fits, frailty, standardisation, Kitagawa, Arriaga, fertility and tempo, projection, stable populations, momentum, gravity, Kaplan-Meier, multistate models, kinship, a seeded random generator (`demog.rng(seed)`). Use them instead of writing your own. Never call `Math.random()`: pictures have to be the same on every visit.
+
+## Motion
+
+* **One idea per step, one movement per idea.** The first sentence of a step names what moves. Main moves last 900 to 1800 ms, small ones 300 to 600, a crowd up to 2500 with a stagger by age, position or distance, so that the eye sees a wave and not a switch.
+* Things that travel speed up and slow down (`ease.inOut`), things that arrive slow down (`ease.out`), things that fall speed up and settle with one tiny bounce at most. Only real time passes linearly.
+* First the old marks move, then axes and scales, then new labels fade in at rest. Labels never fly. Keep one still reference (a horizon, an axis, a ghost of the state before), otherwise movement cannot be read.
+* **Every end state explains itself**, because fast readers see nothing else. A faint trace of the state before lets the difference survive the motion.
+* A step can be entered from below or by a jump from the contents: write states as targets, never as sequences that rely on the step before.
+* Richness comes from density, overlap, size and slow drift. No glow, blur or shadow, and no particle without a meaning: a dot is always a stated number of people.
+* The play step asks for one thing to try and says what to look for. Its first state is already interesting, every change answers within a frame, and there is a way back.
 
 ## Looking at your work
 
@@ -109,6 +142,8 @@ node tools/shot.mjs <id> --step 2 --film 0,150,300,600,900,1500,2500 --cols 4   
 node tools/shot.mjs <id> --step last --eval "..."               # after changing a control
    --you 1985,DEU   --hover 900,400   --drag 700,500,900,300   --still   --head   --full   --out /path/file.png
 ```
+
+Look at the pictures at full size (`--step 3 --size desktop` gives one picture of 1440 x 900), not only at the overview: small overlaps are invisible in a contact sheet. The last step stays pinned longer than the others so that its controls can be used in peace.
 
 The tool freezes the page clock and steps it, prints errors, warnings, horizontal overflow and JavaScript time per frame. Budget: average under 6 ms, worst under 30 ms after the first frame.
 

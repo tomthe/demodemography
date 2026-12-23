@@ -10,7 +10,7 @@ const CAST = {
   anna: { name: 'Anna', b: 1900.3, end: 84.4 },
   karl: { name: 'Karl', b: 1902.4, end: 2.1 },
   elsa: { name: 'Elsa', b: 1896.6, end: 97.2 },
-  nils: { name: 'Nils', b: 1879.5, end: 23.9, leaves: true },
+  nils: { name: 'Nils', b: 1879.5, end: 24.1, leaves: true },
   mirjana: { name: 'Mirjana', b: 1944.3, start: 24.2, end: 77.6 },
 };
 
@@ -21,7 +21,7 @@ export default async function line_(ctx) {
   const B = new Float32Array(N), D = new Float32Array(N); let acc = 0;
   for (let i = 0; i < N; i++) { acc += raw.b[i]; B[i] = acc / 100; D[i] = raw.d[i] / 100; }
 
-  const v = ctx.values({ t: 1920, a: 48, ls: Math.log(5.6), crowd: 1, few: 0, cast: 0, others: 0, movers: 0, axes: 0, period: 0, age: 0, cohort: 0, title: 1, slide: 0, T: 1950, A: 65, C: 1905, you: 1 });
+  const v = ctx.values({ t: 1920, a: 48, ls: Math.log(5.6), crowd: 1, few: 0, cast: 0, others: 0, movers: 0, axes: 0, period: 0, age: 0, cohort: 0, title: 1, slide: 0, T: 1950, A: 65, C: 1905, you: 1, lean: 0 });
   const cur = { life: 0, told: -1, toldT: -9e9, hover: -1, mode: 'period' };
   let hero, SAMPLE = [], sweep0 = null;
 
@@ -64,6 +64,8 @@ export default async function line_(ctx) {
   }
 
   // ---------------------------------------------------------------- small pieces
+  /** where (time, age) is on the stage. With lean = 1 the picture is sheared until lives stand upright and dates run obliquely: Lexis's own version */
+  const at = (t, a) => cam.X(t - v.lean * a);
   const grad = (g, alpha = 1) => ageGradient(g, theme, cam.Y(0), cam.Y(100), alpha);
 
   function grid(g, k) {
@@ -72,7 +74,7 @@ export default async function line_(ctx) {
     const y0 = cam.Y(0), x0 = b.x + (ctx.compact ? 24 : 0);
     g.save(); g.globalAlpha *= k;
     for (let a = Math.max(0, Math.ceil(cam.A(H) / stepA) * stepA); a <= Math.min(110, cam.A(0)); a += stepA) { const y = cam.Y(a); line(g, x0, y, W, y, theme.rule, 1); text(g, a === 0 ? 'age 0' : String(a), x0 - 8, y + 5, { size: 14, color: theme.ink2, align: 'right' }); }
-    for (let t = Math.ceil(cam.T(x0) / stepT) * stepT; cam.X(t) < W; t += stepT) { const x = cam.X(t); line(g, x, 0, x, Math.min(H, y0), theme.rule, 1); if (y0 + 24 < H + 10) text(g, String(t), x, y0 + 21, { size: 14, color: theme.ink2, align: 'center' }); }
+    const aTop = cam.A(0); for (let t = Math.ceil(cam.T(x0) / stepT) * stepT; cam.X(t) < W + v.lean * aTop * s; t += stepT) { const x = cam.X(t); if (x > W && !v.lean) continue; if (y0 > 0) { g.save(); g.beginPath(); g.rect(x0, 0, W, H); g.clip(); line(g, x, Math.min(H, y0), at(t, aTop), 0, theme.rule, 1); g.restore(); } if (x > W) continue; if (y0 + 24 < H + 10) text(g, String(t), x, y0 + 21, { size: 14, color: theme.ink2, align: 'center' }); }
     line(g, x0, y0, W, y0, theme.ink3, 1.5);
     g.restore();
   }
@@ -96,11 +98,11 @@ export default async function line_(ctx) {
     const m = { b: p.born + 0.5, age: NOW - p.born - 0.5, end: null }; mine = m; ctx.invalidate();
     try { const c = await data.country(p.country), lt = demog.lifeTable(c.mx(Math.min(data.EST, 2023), 'b')); if (mine !== m) return; m.end = m.age + demog.exAt(lt, m.age); m.name = c.name; ctx.invalidate(); } catch (e) { console.warn(e); }
   }
-  function drawYou(g, X, Y, k, grow = 1) {
+  function drawYou(g, X, Y, k, grow = 1, lean = 0) {
     if (!mine || k <= 0.01 || mine.age < 0) return; g.save(); g.globalAlpha *= k;
-    const a = mine.age * grow, x = X(mine.b + a), y = Y(a);
+    const a = mine.age * grow, x = X(mine.b + a * (1 - lean)), y = Y(a);
     line(g, X(mine.b), Y(0), x, y, theme.ground, 9); line(g, X(mine.b), Y(0), x, y, theme.you, 4);
-    if (mine.end && grow >= 1) line(g, x, y, X(mine.b + mine.end), Y(mine.end), theme.you, 2.5, [2, 6]);
+    if (mine.end && grow >= 1) line(g, x, y, X(mine.b + mine.end * (1 - lean)), Y(mine.end), theme.you, 2.5, [2, 6]);
     dot(g, x, y, 8, theme.you, theme.ground, 3); dot(g, X(mine.b), Y(0), 5, theme.you, theme.ground, 2);
     if (grow >= 1) text(g, `You, ${Math.floor(mine.age)}`, x - 14, y - 10, { size: 18, weight: 700, color: theme.you, halo: theme.ground, align: 'right', haloWidth: 7 });
     g.restore();
@@ -123,30 +125,30 @@ export default async function line_(ctx) {
     const { box: b, W } = ctx, inC = i => B[i] >= v.C && B[i] < v.C + 10;
     g.save(); g.beginPath(); g.rect(b.x - 2, 0, W, ctx.H); g.clip(); g.lineCap = 'butt';
     for (const pass of [0, 1]) { // the cohort is drawn on top, everything else recedes
-      g.beginPath(); for (const i of SAMPLE) { if (inC(i) !== !!pass) continue; const s = Math.max(0, 1850 - B[i]), e = Math.min(D[i], NOW - B[i]); if (e <= s) continue; g.moveTo(cam.X(B[i] + s), cam.Y(s)); g.lineTo(cam.X(B[i] + e), cam.Y(e)); }
+      g.beginPath(); for (const i of SAMPLE) { if (inC(i) !== !!pass) continue; const s = Math.max(0, 1850 - B[i]), e = Math.min(D[i], NOW - B[i]); if (e <= s) continue; g.moveTo(at(B[i] + s, s), cam.Y(s)); g.lineTo(at(B[i] + e, e), cam.Y(e)); }
       g.globalAlpha = few * (pass ? lerp(lerp(0.62, 0.3, dim), 1, kC) : lerp(0.62, kC > 0 ? lerp(0.3, 0.14, kC) : 0.3, dim)); g.strokeStyle = grad(g); g.lineWidth = pass ? lerp(1.7, 3, kC) : 1.7; g.stroke();
     }
-    g.globalAlpha = few; for (const i of SAMPLE) { const e = B[i] + D[i]; if (e < NOW && e > 1850) { g.globalAlpha = few * (kC > 0 && !inC(i) ? 0.25 : 0.8); dot(g, cam.X(e), cam.Y(D[i]), 2.4, theme.age(D[i])); } }
-    g.globalAlpha = few; line(g, cam.X(NOW), cam.Y(0), cam.X(NOW), cam.Y(104), theme.ink3, 1.5, [3, 4]); text(g, 'today', cam.X(NOW) - 6, cam.Y(104) + 4, { size: 14, color: theme.ink2, align: 'right' });
+    g.globalAlpha = few; for (const i of SAMPLE) { const e = B[i] + D[i]; if (e < NOW && e > 1850) { g.globalAlpha = few * (kC > 0 && !inC(i) ? 0.25 : 0.8); dot(g, at(e, D[i]), cam.Y(D[i]), 2.4, theme.age(D[i])); } }
+    g.globalAlpha = few; line(g, cam.X(NOW), cam.Y(0), at(NOW, 104), cam.Y(104), theme.ink3, 1.5, [3, 4]); text(g, 'today', lerp(at(NOW, 104) - 6, cam.X(NOW) + 6, v.lean), lerp(cam.Y(104) + 4, cam.Y(0) - 8, v.lean), { size: 14, color: theme.ink2, align: v.lean > 0.5 ? 'left' : 'right' });
 
     if (kP > 0.01) {
-      const x = cam.X(v.T); g.globalAlpha = kP; line(g, x, cam.Y(0) + 8, x, cam.Y(106), theme.ink, 2.5);
+      const x = a => at(v.T, a); g.globalAlpha = kP; line(g, x(-8 / cam.s), cam.Y(0) + 8, x(106), cam.Y(106), theme.ink, 2.5);
       const bins = {}, r = clamp(cam.s * 0.46, 2.1, 3.9), gap = r * 2 + 0.8;
-      for (const [i, , a] of caughtBy.period().sort((p, q) => p[2] - q[2])) { const k = (a / (gap / cam.s)) | 0, j = (bins[k] = (bins[k] || 0) + 1), y = lerp(cam.Y(a), cam.Y((k + 0.5) * (gap / cam.s)), v.slide); dot(g, x + v.slide * (j * gap + 5), y, r, theme.age(a), theme.ground, 0.7); }
-      text(g, fmtDay(v.T), x, cam.Y(106) - 9, { size: 17, weight: 700, color: theme.ink, align: 'center', halo: theme.ground });
+      for (const [i, , a] of caughtBy.period().sort((p, q) => p[2] - q[2])) { const k = (a / (gap / cam.s)) | 0, j = (bins[k] = (bins[k] || 0) + 1), aa = lerp(a, (k + 0.5) * (gap / cam.s), v.slide); dot(g, x(aa) + v.slide * (j * gap + 5), cam.Y(aa), r, theme.age(a), theme.ground, 0.7); }
+      text(g, fmtDay(v.T), Math.max(x(106), b.x + 60), cam.Y(106) - 9, { size: 17, weight: 700, color: theme.ink, align: 'center', halo: theme.ground });
     }
     if (kA > 0.01) {
-      const y = cam.Y(v.A); g.globalAlpha = kA; line(g, b.x, y, cam.X(NOW), y, theme.ink, 2.5);
+      const y = cam.Y(v.A); g.globalAlpha = kA; line(g, b.x, y, at(NOW, v.A), y, theme.ink, 2.5);
       const bins = {}, r = clamp(cam.s * 0.46, 2.1, 3.9), gap = r * 2 + 0.8;
-      for (const [, t] of caughtBy.age().sort((p, q) => p[1] - q[1])) { const w = 10, k = Math.floor(t / w), per = Math.max(1, Math.floor((w * cam.s - 4) / gap)), j = (bins[k] = (bins[k] || 0) + 1) - 1, col = j % per, row = (j / per) | 0; const px = cam.X(k * w) + 4 + col * gap + r, py = y - 6 - r - row * gap; dot(g, lerp(cam.X(t), px, v.slide), lerp(y, py, v.slide), r, theme.age(v.A), theme.ground, 0.7); }
+      for (const [, t] of caughtBy.age().sort((p, q) => p[1] - q[1])) { const w = 10, k = Math.floor(t / w), per = Math.max(1, Math.floor((Math.min(w, NOW - k * w) * cam.s - 4) / gap)), j = (bins[k] = (bins[k] || 0) + 1) - 1, col = j % per, row = (j / per) | 0; const px = at(k * w, v.A) + 4 + col * gap + r, py = y - 6 - r - row * gap; dot(g, lerp(at(t, v.A), px, v.slide), lerp(y, py, v.slide), r, theme.age(v.A), theme.ground, 0.7); }
       text(g, `${Math.round(v.A)}th birthday`.replace(/(^|[^1])1th/, '$11st').replace(/(^|[^1])2th/, '$12nd').replace(/(^|[^1])3th/, '$13rd'), b.x + 8, y + 20, { size: 17, weight: 700, color: theme.ink, halo: theme.ground });
     }
     if (kC > 0.01) {
-      g.globalAlpha = kC; const p = (t, a) => [cam.X(t), cam.Y(a)], c = v.C, top = Math.min(104, NOW - c);
+      g.globalAlpha = kC; const p = (t, a) => [at(t, a), cam.Y(a)], c = v.C, top = Math.min(104, NOW - c);
       g.beginPath(); g.moveTo(...p(c, 0)); g.lineTo(...p(c + top, top)); g.lineTo(...p(Math.min(NOW, c + 10 + top), Math.min(top, NOW - c - 10))); g.lineTo(...p(c + 10, 0)); g.closePath(); g.fillStyle = rgba(theme.accent, 0.13); g.fill();
       line(g, ...p(c, 0), ...p(c + top, top), theme.ink, 1.5); if (NOW - c - 10 > 0) line(g, ...p(c + 10, 0), ...p(Math.min(NOW, c + 10 + top), Math.min(top, NOW - c - 10)), theme.ink, 1.5);
       text(g, `Born ${Math.round(c)} to ${Math.round(c) + 9}`, cam.X(c + 5), cam.Y(0) + 42, { size: 17, weight: 700, color: theme.ink, align: 'center', halo: theme.ground });
-      for (const [t, name] of [[1918.8, 'Influenza, 1918'], [1939.7, 'War in Europe'], [1956.7, 'Television']]) { const a = t - (c + 5); if (a < 6 || a > 92 || v.mode) continue; callout(g, { x: cam.X(t), y: cam.Y(a), tx: cam.X(t) + 26, ty: cam.Y(a) + 30, lines: name, color: theme.ink, halo: theme.ground, alpha: smooth((ctx.stepTime - 500) / 500) }); }
+      for (const [t, name] of [[1918.8, 'Influenza, 1918'], [1939.7, 'War in Europe'], [1956.7, 'Television']]) { const a = t - (c + 5); if (a < 6 || a > 92 || v.mode) continue; callout(g, { x: at(t, a), y: cam.Y(a), tx: at(t, a) + 26, ty: cam.Y(a) + 30, lines: name, color: theme.ink, halo: theme.ground, alpha: smooth((ctx.stepTime - 500) / 500) }); }
     }
     g.restore();
   }
@@ -167,7 +169,7 @@ export default async function line_(ctx) {
     const r = Math.max(1.1, hs.s * 0.33); for (let i = 0; i < hs.n; i++) { const a = front - B[i]; if (a >= 0 && a < D[i]) { g.fillStyle = theme.age(a); g.fillRect(x - r, hs.Y(a) - r, r * 2, r * 2); } }
     line(g, 0, hs.base, W, hs.base, theme.ink, 1.5);
     for (let t = Math.ceil(hs.left / 20) * 20; t < hs.right; t += 20) { const xx = hs.X(t); if (xx < 24 || xx > W - 22) continue; line(g, xx, hs.base, xx, hs.base + 6, theme.ink, 1.5); text(g, String(t), xx, hs.base + 23, { size: 14, weight: 600, color: theme.ink, align: 'center' }); }
-    for (const a of [20, 40, 60, 80]) text(g, a === 80 ? '80 years old' : String(a), W - 34, hs.Y(a) + 5, { size: 14, weight: 600, color: theme.ink, align: 'right', halo: rgba(theme.ground, 0.85), alpha: after });
+    for (const a of [20, 40, 60, 80]) text(g, a === 80 ? 'age 80' : String(a), W - 34, hs.Y(a) + 5, { size: 14, weight: 600, color: theme.ink, align: 'right', halo: rgba(theme.ground, 0.85), alpha: after });
     // a large year is pushed along by the present, then makes way for "today"
     const big = ctx.phone ? 46 : clamp(W * 0.066, 60, 104); if (p < 1) text(g, String(Math.floor(front)), x + big * 0.2, hs.Y(42), { size: big, weight: 800, face: 'display', color: theme.ink, alpha: clamp((W - x - big * 2.7) / 70) * clamp((now - sweep0 - 100) / 400) });
     text(g, 'today', x - 8, hs.Y(100) - 8, { size: 17, weight: 800, face: 'display', color: theme.ink, align: 'right', halo: theme.ground, haloWidth: 7, alpha: after });
@@ -203,6 +205,8 @@ export default async function line_(ctx) {
   const box = ctx.controls(), caught = ctx.$('.caught');
   const mode = ctx.ui.choice(box, { label: 'Cut by', value: 'period', options: [['period', 'Period'], ['age', 'Age'], ['cohort', 'Cohort']], on: m => { cur.mode = m; cut(m, 500); limits(); tellCaught(); } });
   const slider = ctx.ui.range(box, { label: 'Position', min: 1860, max: 2024, step: 1, value: 1950, format: x => (cur.mode === 'age' ? `age ${x}` : cur.mode === 'cohort' ? `born ${x} to ${x + 9}` : String(x)), on: x => { v.set({ [KEY[cur.mode]]: x }); tellCaught(); } });
+  const upright = ctx.ui.toggle(box, { label: 'Draw it as Lexis did in 1875', value: false, on: () => lean() });
+  const lean = () => v.to({ lean: +(ctx.step === LAST && upright.value) }, { dur: 1500 });
   const KEY = { period: 'T', age: 'A', cohort: 'C' };
   const cut = (m, dur = 900, delay = 0) => { v.to({ period: +(m === 'period'), age: +(m === 'age'), cohort: +(m === 'cohort') }, { dur, delay }); v.to({ slide: m === 'cohort' ? 0 : 1 }, { dur: dur * 1.3, delay: delay + dur * 0.8, ease: 'outBack' }); };
   function limits() { const m = cur.mode; slider.bounds(...(m === 'age' ? [0, 100] : m === 'cohort' ? [1850, 2014] : [1860, 2024])); slider.set(Math.round(v.target(KEY[m]))); }
@@ -212,7 +216,7 @@ export default async function line_(ctx) {
     else if (cur.mode === 'age') { const early = list.filter(r => r[1] < 1937).length; caught.textContent = `${n} of the lives drawn here reach age ${Math.round(v.A)}: ${early} of them before 1937, ${n - early} since.`; }
     else { const done = list.filter(([i]) => B[i] + D[i] < NOW).map(([i]) => D[i]).sort((a, b) => a - b), dead5 = done.filter(d => d < 5).length; caught.textContent = `${n} people drawn here were born in these ten years. ${dead5 ? `${dead5} of them died before age five.` : 'All of them lived past age five.'}`; }
   }
-  const fromPointer = p => { const t = cam.T(p.x), a = cam.A(p.y); const [k, lo, hi, val] = { period: ['T', 1860, 2024, t], age: ['A', 0, 100, a], cohort: ['C', 1850, 2014, t - Math.max(0, a) - 5] }[cur.mode]; const x = Math.round(clamp(val, lo, hi)); v.set({ [k]: x }); slider.set(x); tellCaught(); };
+  const fromPointer = p => { const a = cam.A(p.y), t = cam.T(p.x) + v.lean * a; const [k, lo, hi, val] = { period: ['T', 1860, 2024, t], age: ['A', 0, 100, a], cohort: ['C', 1850, 2014, t - Math.max(0, a) - 5] }[cur.mode]; const x = Math.round(clamp(val, lo, hi)); v.set({ [k]: x }); slider.set(x); tellCaught(); };
   ctx.onPointer({
     move: p => { if (ctx.step <= 0) { cur.hover = nearest(p.x, p.y, hero.X, hero.Y, hero.s, null, hero.n); ctx.cursor(cur.hover >= 0 ? 'crosshair' : ''); } else ctx.cursor(ctx.step === LAST && p.x > ctx.box.x - 10 ? 'grab' : ''); },
     leave: () => { cur.hover = -1; }, tap: p => { if (ctx.step <= 0) cur.hover = nearest(p.x, p.y, hero.X, hero.Y, hero.s, null, hero.n); },
@@ -224,7 +228,7 @@ export default async function line_(ctx) {
   const cast = { anna: 0, others: 0, movers: 0 };
   const wide = () => fit(ctx.compact ? (ctx.phone ? 1902 : 1880) : 1878, 2027, 0, 106, { l: ctx.compact ? 26 : 8, r: 6, t: 26, b: 50 });
   function step(i, prev) {
-    const quick = prev < 0 ? 0 : 1;
+    const quick = prev < 0 ? 0 : 1; lean();
     heroEl.classList.toggle('gone', i > 0);
     if (i === 0) { v.to({ ...only(heroCam()), axes: 0, cast: 0, few: 0, others: 0, movers: 0, period: 0, age: 0, cohort: 0 }, { dur: 1100 * quick }); v.to({ crowd: 1 }, { dur: 700 * quick, delay: 400 * quick }); return; }
     v.to({ crowd: 0 }, { dur: 600 });
@@ -261,7 +265,7 @@ export default async function line_(ctx) {
       if (v.movers > 0.01) { const k = ctx.step === 3 && !ctx.still ? clamp((ctx.stepTime - 700) / 2400) : 1; life(g, CAST.nils, { upto: k * 24 + (k >= 1 ? 1 : 0), alpha: v.movers * v.cast, note: 'leaves at 24' }); life(g, CAST.mirjana, { upto: 24.2 + k * 54, alpha: v.movers * v.cast, note: 'arrives at 24' }); if (ctx.step === 3 && k < 1) busy = true; }
       g.restore();
     }
-    if (ctx.step >= 4) { drawYou(g, cam.X, cam.Y, v.few * 0.95); if (ctx.step === 6 && ctx.stepTime < 1200) busy = true; }
+    if (ctx.step >= 4) { drawYou(g, cam.X, cam.Y, v.few * 0.95, 1, v.lean); if (ctx.step === 6 && ctx.stepTime < 1200) busy = true; }
     return busy;
   }
 
