@@ -49,14 +49,15 @@ function buildRail() {
   for (const el of document.querySelectorAll('[data-toc]')) {
     const name = el.dataset.toc;
     if (el.classList.contains('part')) { const c = getComputedStyle(el).getPropertyValue('--card'); toc.append(h('h3', { style: `--card:${c}` }, h('a', { href: '#' + el.id, style: 'text-decoration:none' }, name))); list = null; }
-    else { if (!list) toc.append((list = h('ol'))); const a = h('a', { href: '#' + el.id }, name); links.push([a, el]); list.append(h('li', {}, a)); }
+    else { if (el.closest('.back') && !list?.back) list = null; if (!list) { toc.append((list = h('ol'))); list.back = !!el.closest('.back'); } const a = h('a', { href: '#' + el.id }, name); links.push([a, el]); list.append(h('li', {}, a)); }
   }
   toc.addEventListener('click', e => { if (e.target.closest('a')) open(false); });
+  for (const b of document.querySelectorAll('[data-act=contents]')) b.addEventListener('click', e => { e.stopPropagation(); open(true); });
   const btn = h('button', { type: 'button', 'aria-label': 'Open contents', 'aria-controls': 'contents', 'aria-expanded': 'false', onclick: () => open(!toc.classList.contains('open')) });
   me = h('div', { class: 'me' });
   document.body.append(h('div', { class: 'rail' }, h('div', { class: 'track' }), me, btn), toc);
   addEventListener('keydown', e => { if (e.key === 'Escape' && toc.classList.contains('open')) { open(false); btn.focus(); } });
-  addEventListener('pointerdown', e => { if (toc.classList.contains('open') && !e.target.closest('.toc,.rail,#contents-open')) open(false); });
+  addEventListener('pointerdown', e => { if (toc.classList.contains('open') && !e.target.closest('.toc,.rail,#contents-open,[data-act=contents]')) open(false); });
 }
 
 /** Dialog asking for birth year and country. Resolves when closed. */

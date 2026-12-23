@@ -1,9 +1,9 @@
 // Assembles index.html and css/chapters.css. No dependencies: node tools/build.mjs
 //   src/index.html              page skeleton with <!-- chapter:id --> markers
 //   src/chapters/<id>.html      one <section> per chapter
-//   src/back.html               glossary, sources, references
+//   src/back.html               what follows the last chapter; its dictionary comes from src/glossary.mjs, its list of data from data/sources/*.json
 //   css/ch/<id>.css             optional styles of a chapter
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url'; import { glossaryHTML } from '../src/glossary.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), at = (...p) => join(ROOT, ...p), read = p => readFileSync(at(p), 'utf8');
 const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
@@ -32,7 +32,12 @@ page = page.replace('<!-- build:remaining -->', word(counted.length - 1));
 page = page.replace('<!-- build:map -->', `<ol class="bands">\n${parts.map(p => `    <li class="${p.p}${p.ground === 'dark' ? ' late' : ''}"><a class="name" href="#${p.id}">${p.name}</a><ol>${p.chapters.map(c => `<li><a href="#${c.id}">${c.name}</a></li>`).join('')}</ol></li>`).join('\n')}\n  </ol>`);
 
 // 3. back matter, preloads
-page = page.replace('<!-- include:back -->', existsSync(at('src/back.html')) ? read('src/back.html').trim() : '');
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/'/g, '’').replace(/\b(\d{4})-(\d{4})\b/g, '$1 to $2').replace(/\.$/, '');
+const ORDER = ['wpp', 'sweden', 'france', 'sweden-vitals', 'lives', 'cohort-fertility', 'migration'], place = id => (ORDER.indexOf(id) + 1 || 99), nice = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const sources = existsSync(at('data/sources')) ? readdirSync(at('data/sources')).filter(f => f.endsWith('.json')).map(f => ({ id: f.slice(0, -5), ...JSON.parse(read('data/sources/' + f)) })).sort((a, b) => place(a.id) - place(b.id) || a.title.localeCompare(b.title)) : [];
+page = page.replace('<!-- include:back -->', () => (existsSync(at('src/back.html')) ? read('src/back.html').trim() : ''));
+page = page.replace('<!-- build:glossary -->', () => glossaryHTML(ch => used.includes(ch)));
+page = page.replace('<!-- build:sources -->', () => `<ul class="srcs">\n${sources.map(s => `        <li><b>${s.url ? `<a href="${s.url}">${esc(s.title)}</a>` : esc(s.title)}</b>${esc(s.publisher)}. ${s.licence ? `Licence: ${esc(s.licence)}. ` : ''}${s.version ? `Version: ${esc(s.version)}. ` : ''}${s.retrieved ? `Retrieved ${nice(s.retrieved)}.` : ''}</li>`).join('\n')}\n      </ul>`);
 page = page.replace('<!-- build:preload -->', ['js/kit/app.js', 'js/kit/scene.js', 'js/kit/core.js', 'js/kit/ui.js', 'js/kit/you.js', 'js/kit/draw.js', 'js/kit/data.js', 'js/kit/index.js', 'js/demog.js', 'js/chapters/line.js'].map(f => `<link rel="modulepreload" href="${f}">`).join('\n') + '\n<link rel="preload" href="data/lives.json" as="fetch" type="application/json" crossorigin>');
 
 // 4. checks that are cheap enough to run every time

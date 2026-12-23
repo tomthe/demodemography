@@ -24,3 +24,31 @@
 #pyramid .year { transition: opacity .5s; z-index: -1; }
 #pyramid .readouts { max-width: 60%; }
 @media (max-width: 999px) { #pyramid .readouts { gap: 4px 20px; max-width: 100%; } #pyramid .readout b { font-size: 20px; } #pyramid .readout span { font-size: 13px; margin-top: 2px; } }
+@media (max-width: 700px) { #pyramid .readouts { gap: 4px 15px; } #pyramid .readout b { font-size: 19px; } }
+
+/* back */
+.back { background: var(--ground); color: var(--ink); position: relative; }
+.back > section, .back > footer { max-width: calc(var(--wide) + 2 * var(--gutter)); margin-inline: auto; padding: clamp(72px, 14vh, 150px) var(--gutter) 0; }
+.back header { max-width: 40em; margin-bottom: clamp(36px, 6vh, 72px); }
+.back h2 { font-size: clamp(38px, 5.2vw, 72px); }
+.back header p { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.45; color: var(--ink-2); margin-top: 1em; }
+.back h3 { font-size: 23px; line-height: 1.15; margin: 1.7em 0 .5em; } .back h3:first-child { margin-top: 0; }
+
+.words { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 40px clamp(28px, 4vw, 56px); margin: 0; }
+.words > div { display: grid; grid-template: auto 1fr / 76px minmax(0, 1fr); column-gap: 20px; scroll-margin-top: 30vh; }
+.words .glyph { width: 76px; height: 76px; grid-row: 1 / 3; overflow: visible; stroke-linecap: butt; stroke-linejoin: round; }
+.words dt { font: 800 20px/1.12 var(--display); letter-spacing: -.012em; padding-top: 2px; } .words dt a { text-decoration: none; } .words dt a:hover { text-decoration: underline 2px; }
+.words dd { margin: 6px 0 0; font-size: 16.5px; line-height: 1.42; color: var(--ink-2); }
+.words > div:target dt { color: var(--accent-ink); background: linear-gradient(var(--card), var(--card)) 0 100% / 100% 40% no-repeat; }
+
+.method .two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px var(--gap); }
+.method .two p { font-size: 17.5px; line-height: 1.5; color: var(--ink-2); max-width: 36em; }
+.srcs { list-style: none; margin: 0; padding: 0; }
+.srcs li { padding: 14px 0; border-top: 1.5px solid var(--rule); font-size: 16px; line-height: 1.42; color: var(--ink-2); } .srcs li:last-child { border-bottom: 1.5px solid var(--rule); }
+.srcs li { overflow-wrap: anywhere; } .srcs b { display: block; color: var(--ink); font-size: 17px; }
+.books { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 32px clamp(28px, 4vw, 56px); }
+.books b { display: block; font: 700 21px/1.16 var(--display); letter-spacing: -.012em; } .books span { display: block; margin-top: 8px; font-size: 16.5px; line-height: 1.42; color: var(--ink-2); }
+.end { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 36px var(--gap); padding-bottom: clamp(90px, 16vh, 170px) !important; }
+.end p { font-size: 17px; } .end div p { color: var(--ink-2); }
+button.link { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .18em; cursor: pointer; }
+@media (max-width: 999px) { .method .two, .end { grid-template-columns: minmax(0, 1fr); } .words { gap: 32px 40px; } }

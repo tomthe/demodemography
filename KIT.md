@@ -20,11 +20,12 @@ The seven parts open with full-screen posters: `js/chapters/openers.js`.
 3. **Green is the reader** (`theme.you`) and nothing else.
 4. **Women and men** are told apart by position and words (women right, men left in a pyramid), never by pink and blue.
 5. A **birth** is a dot appearing at age 0. A **death** is a dot that stops, in the colour of its age, and quietly fades or settles. No skulls, no crosses, no red alarm. A **period** is a vertical cut, an **age** a horizontal cut, a **cohort** a diagonal band, everywhere.
-6. **Motion explains.** The same marks move from one meaning to the next; do not cross-fade between unrelated pictures if the marks can travel. Every step begins with something moving that the text is talking about. Ambient motion is allowed only where flow is the subject.
-7. **Label things where they are.** Direct labels, few and large enough: 14 to 15 px for axes, 16 to 18 px bold for what matters, big numbers in Besley. Labels never collide, never leave the stage, never sit on busy marks without a halo.
-8. Axes are quiet: thin `theme.rule` grid, no boxes, no frames, no second y axis. Zero lines are `theme.ink3`.
-9. The drawing fills `ctx.box`. A small chart floating in white is a failure; so is a crowded one.
-10. No cards with borders, no drop shadows, no gradients except the age ramp, no emoji, no icons for decoration, no uppercase eyebrows.
+6. **The future is dotted.** Whatever is a projection (after 2023 in the UN's data) is drawn dotted or hollow, and the word “projection” stands beside it once. What is simulated says so, too.
+7. **Motion explains.** The same marks move from one meaning to the next; do not cross-fade between unrelated pictures if the marks can travel. Every step begins with something moving that the text is talking about. Ambient motion is allowed only where flow is the subject.
+8. **Label things where they are.** Direct labels, few and large enough: 14 to 15 px for axes, 16 to 18 px bold for what matters, big numbers in Besley. Labels never collide, never leave the stage, never sit on busy marks without a halo.
+9. Axes are quiet: thin `theme.rule` grid, no boxes, no frames, no second y axis. Zero lines are `theme.ink3`.
+10. The drawing fills `ctx.box`. A small chart floating in white is a failure; so is a crowded one.
+11. No cards with borders, no drop shadows, no gradients except the age ramp, no emoji, no icons for decoration, no uppercase eyebrows.
 
 ## The HTML of a chapter
 
@@ -145,7 +146,9 @@ node tools/shot.mjs <id> --step last --eval "..."               # after changing
 
 Look at the pictures at full size (`--step 3 --size desktop` gives one picture of 1440 x 900), not only at the overview: small overlaps are invisible in a contact sheet. The last step stays pinned longer than the others so that its controls can be used in peace.
 
-The tool freezes the page clock and steps it, prints errors, warnings, horizontal overflow and JavaScript time per frame. Budget: average under 6 ms, worst under 30 ms after the first frame.
+`node tools/check.mjs --ch <id>` checks one chapter: text rules, every step on desktop and phone, every control, errors, empty pictures, speed. `node tools/check.mjs` does it for the whole built page.
+
+The shot tool freezes the page clock and steps it, prints errors, warnings, horizontal overflow and JavaScript time per frame. Budget: average under 6 ms, worst under 30 ms after the first frame.
 
 ## The text
 

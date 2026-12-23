@@ -1,4 +1,5 @@
 // Checks the whole built page: node tools/check.mjs [--size desktop,phone] [--only pyramid,flows] [--quick]
+// or one chapter on the workbench, without building: node tools/check.mjs --ch pyramid
 //   1. text rules (dashes, exclamation marks, unexplained leftovers), links, ids, labels, alternative texts
 //   2. in the browser: every step of every scene is reached and drawn, no errors, no empty canvas, nothing wider than the screen,
 //      every <output data-out> is filled, every control changes something without an error, time per frame
@@ -8,7 +9,7 @@ import { serve } from './serve.mjs';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(join(execSync('npm root -g').toString().trim(), 'playwright')); }
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), SIZES = { desktop: [1440, 900], laptop: [1280, 720], wide: [1920, 1080], pane: [720, 900], phone: [390, 844], small: [360, 640] };
 const a = process.argv.slice(2), opt = {}; for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[i + 1] && !a[i + 1].startsWith('--') ? a[++i] : true;
-const sizes = String(opt.size || 'desktop,phone').split(','), only = opt.only && String(opt.only).split(','), bad = [], note = [];
+const sizes = String(opt.size || 'desktop,phone').split(','), only = (opt.ch || opt.only) && String(opt.ch || opt.only).split(','), bad = [], note = [];
 
 // ---------------------------------------------------------------- the text
 for (const f of readdirSync(join(ROOT, 'src/chapters')).filter(f => f.endsWith('.html')).concat(['../index.html', '../back.html'].filter(f => existsSync(join(ROOT, 'src/chapters', f))))) {
@@ -26,7 +27,7 @@ await Promise.all(sizes.map(async size => {
   const [width, height] = SIZES[size] || size.split('x').map(Number), c = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600 }), p = await c.newPage(), raw = p.evaluate.bind(p); let where = 'start';
   p.evaluate = (...x) => raw(...x).catch(e => { bad.push(`[${size}] ${where}: ${e.message.split('\n').slice(0, 2).join(' ')}`); });
   p.on('pageerror', e => bad.push(`[${size}] ${where}: ${e.message}`)); p.on('console', m => ['error', 'warning'].includes(m.type()) && bad.push(`[${size}] ${where}: ${m.type()} ${m.text().split('\n').slice(0, 2).join(' ')}`)); p.on('requestfailed', r => bad.push(`[${size}] request failed ${r.url()}`)); p.on('response', r => r.status() >= 400 && bad.push(`[${size}] ${r.status()} ${r.url()}`));
-  await p.goto(`http://127.0.0.1:${srv.port}/index.html?test=1`); await p.waitForFunction(() => window.__page, null, { timeout: 20000 }); await p.evaluate(() => window.__page.ready());
+  await p.goto(`http://127.0.0.1:${srv.port}/${opt.ch ? `dev.html?test=1&ch=${opt.ch}` : 'index.html?test=1'}`); await p.waitForFunction(() => window.__page, null, { timeout: 20000 }); await p.evaluate(() => window.__page.ready());
   for (const m of await p.evaluate(() => { const r = [], seen = new Set(); for (const e of document.querySelectorAll('[id]')) { if (seen.has(e.id)) r.push('id twice: ' + e.id); seen.add(e.id); } for (const e of document.querySelectorAll('a[href^="#"]')) if (!document.getElementById(decodeURIComponent(e.getAttribute('href').slice(1)))) r.push('dead link ' + e.getAttribute('href')); return r; })) bad.push(m);
   const scenes = await p.evaluate(() => window.__page.scenes.map(s => ({ id: s.id, n: s.steps.length || 1 })));
   for (const { id, n } of scenes) {

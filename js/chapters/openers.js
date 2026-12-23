@@ -124,15 +124,15 @@ const ART = {
       },
       frame(g, t) {
         const ink = ctx.theme.ink, wide = Math.min(R.r - R.x, 1180), x0 = R.x + (R.r - R.x - wide) / 2, lit = (t * 3.2) % (n + 8), base = R.base - 40;
-        const X = a => x0 + (a / 100) * wide, said = []; const trace = (z, y) => { for (let a = 0; a <= 100; a++) { const v = y - Math.min(z[a], 1.45) * amp; a ? g.lineTo(X(a), v) : g.moveTo(X(a), v); } };
+        const X = a => x0 + (a / 100) * wide; const trace = (z, y) => { for (let a = 0; a <= 100; a++) { const v = y - Math.min(z[a], 1.45) * amp; a ? g.lineTo(X(a), v) : g.moveTo(X(a), v); } };
         g.lineJoin = 'round';
         for (let k = 0; k < n; k++) {
           const y = base - (n - 1 - k) * dy, near = Math.max(0, 1 - Math.abs(k - lit) / 1.6);
           g.beginPath(); trace(Z[k], y); g.lineTo(X(100), y + dy + 2); g.lineTo(X(0), y + dy + 2); g.closePath(); g.fillStyle = ctx.theme.ground; g.fill();
           g.beginPath(); trace(Z[k], y); g.globalAlpha = lerp(0.55, 1, near); g.strokeStyle = ink; g.lineWidth = lerp(1.3, 3, near); g.stroke(); g.globalAlpha = 1;
-          if (near > 0.45) said.push([String(Math.round(y0 + k * step)), y - Z[k][97] * amp - 12, (near - 0.45) * 2.2]);
         }
-        for (const [str, y, alpha] of said) text(g, str, X(100), y, { size: ctx.compact ? 20 : 28, weight: 800, face: 'display', color: ink, align: 'right', alpha, halo: ctx.theme.ground, haloWidth: 9 });
+        const at = Math.min(n - 1, lit), i = Math.min(n - 2, Math.floor(at)), tip = k => base - (n - 1 - k) * dy - Z[k][97] * amp - 12, alpha = 1 - clamp((lit - n - 3) / 3); // one running year, riding on the lit ridge
+        if (alpha > 0) text(g, String(Math.round(y0 + at * step)), X(100), lerp(tip(i), tip(i + 1), at - i), { size: ctx.compact ? 20 : 28, weight: 800, face: 'display', color: ink, align: 'right', alpha, halo: ctx.theme.ground, haloWidth: 9 });
         for (const a of ctx.phone ? [0, 50, 100] : [0, 20, 40, 60, 80, 100]) text(g, a ? String(a) : 'died at age 0', X(a) + (a ? 0 : -2), base + 28, { size: ctx.compact ? 15 : 17, weight: 600, color: ink, align: a === 100 ? 'right' : a ? 'center' : 'left' });
       },
     };
