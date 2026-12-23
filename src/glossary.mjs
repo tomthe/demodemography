@@ -81,12 +81,34 @@ export const GLOSSARY = [
   ['Total fertility rate', 'replacement', 'The number of children a woman would have if she went through all her fertile years at the birth rates of one calendar year.', [5, 8, 10, 7, 4, 2].reduce(([s, y], h, i) => [s + B(15, y - h, 18, h - 1, ['#ff9b1f', '#ff7a1a', '#fb5c3d', '#f03a4f', '#e22767', '#c01a63'][i]), y - h], ['', 44])[0] + L(37, 44, 37, 8, thin) + L(35, 26, 39, 26, thin) + L(35, 8, 39, 8, thin)],
 ];
 
-/** <dl> with one entry per term; ids are "word-…" */
-export function glossaryHTML(known = () => true) {
-  const id = t => 'word-' + t.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
+const slug = t => t.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''), id = t => 'word-' + slug(t);
+
+/** <dl> with one entry per term; ids are "word-…". known(chapter) says whether a chapter exists, page is the HTML that contains the definitions. */
+export function glossaryHTML(known = () => true, page = '') {
   const stops = ['#f3b300', '#fb8600', '#f7472f', '#d6085e', '#78115f', '#3a1a72', '#1b1a46'].map((c, i) => `<stop offset="${r(i / 6)}" stop-color="${c}"/>`).join('');
   return `<svg width="0" height="0" class="defs" aria-hidden="true"><defs><linearGradient id="g-up" gradientUnits="userSpaceOnUse" x1="0" y1="44" x2="0" y2="4">${stops}</linearGradient><linearGradient id="g-over" gradientUnits="userSpaceOnUse" x1="4" y1="0" x2="44" y2="0">${stops}</linearGradient></defs></svg>
   <dl class="words">
-${GLOSSARY.map(([term, ch, def, glyph]) => `    <div id="${id(term)}"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true">${glyph}</svg><dt>${known(ch) ? `<a href="#${ch}">${term}</a>` : term}</dt><dd>${def}</dd></div>`).join('\n')}
+${GLOSSARY.map(([term, ch, def, glyph]) => `    <div id="${id(term)}"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true">${glyph}</svg><dt>${known(ch) ? `<a href="#${page.includes(`id="def-${slug(term)}"`) ? 'def-' + slug(term) : ch}">${term}</a>` : term}</dt><dd>${def}</dd></div>`).join('\n')}
   </dl>`;
 }
+
+// ---------------------------------------------------------------- terms in the running text
+
+// Words that are too common, or used in their everyday sense, are not linked. Some terms have other spellings.
+const PLAIN = new Set(['Age', 'Flow', 'Stock', 'Period', 'Rate', 'Register', 'Projection', 'Census', 'Hazard']);
+const ALSO = { 'Age-period-cohort problem': 'age-period-cohort (?:problem|model|analysis)', 'Balancing equation': 'balancing equation|demographic balance', 'Cohort-component projection': 'cohort-component (?:projection|method|model)', 'Fertility rate by age': 'age-specific fertility rates?', 'Life expectancy': 'life expectanc(?:y|ies)', 'Healthy life expectancy': 'healthy life expectanc(?:y|ies)|healthy life years', 'Remaining life expectancy': 'remaining life expectanc(?:y|ies)', 'Kaplan–Meier curve': 'Kaplan[–-]Meier(?: curve| estimate| estimator)?', 'Gompertz law': 'Gompertz(?:’s)? (?:law|curve|line|model)', 'Standardisation': 'standardisation|age-standardised', 'Censoring': 'right-censor(?:ed|ing)|censor(?:ed|ing)', 'Momentum': 'population momentum|momentum', 'Person-years': 'person-years?', 'Replacement level': 'replacement level|replacement fertility', 'Lexis surface': 'Lexis surfaces?', 'Migrant': 'migrant stocks?', 'Multistate model': 'multistate models?', 'Mirror statistics': 'mirror statistics', 'Digital trace data': 'digital traces?(?: data)?', 'Frailty': 'frailty', 'Ergodicity': 'ergodic(?:ity)?', 'Net migration': 'net migration', 'Stationary population': 'stationary populations?', 'Stable population': 'stable populations?', 'Natural increase': 'natural increase|natural change' };
+const PATTERN = GLOSSARY.filter(([t]) => !PLAIN.has(t)).map(([t, ch]) => ({ t, ch, src: ALSO[t] || t.toLowerCase().replace(/lexis/, 'Lexis').replace(/leslie/, 'Leslie') + 's?' })).sort((a, b) => b.t.length - a.t.length);
+const ANY = new RegExp('(?<![\\w–-])(' + PATTERN.map(p => `(?:${p.src})`).join('|') + ')(?![\\w–-])', 'gi'), of = str => PATTERN.find(p => new RegExp(`^(?:${p.src})$`, 'i').test(str));
+const SHUT = new Set(['a', 'button', 'h2', 'h3', 'h4', 'dfn', 'math', 'label', 'summary', 'canvas', 'svg', 'code', 'table']), VOID = /^(?:br|img|input|hr|wbr|meta|link)$/;
+
+/** Marks the terms in the HTML of one chapter: the definition in its home chapter gets an id, the first mention in any other chapter becomes a link that opens the entry. */
+export function linkTerms(html, ch) {
+  const done = new Set(), stack = []; let out = '';
+  html = html.replace(/<dfn>([^<]+)<\/dfn>/g, (all, str) => { const p = of(str.trim().replace(/\s+/g, ' ')) || PATTERN_ALL.find(q => q.t.toLowerCase() === str.trim().toLowerCase()); if (!p || done.has(p.t)) return all; done.add(p.t); return p.ch === ch ? `<dfn id="def-${slug(p.t)}">${str}</dfn>` : all; });
+  for (const part of html.split(/(<[^>]+>)/)) {
+    if (part[0] === '<') { const m = part.match(/^<(\/?)([a-z][\w-]*)/i); if (m && !VOID.test(m[2]) && !part.endsWith('/>')) m[1] ? stack.pop() : stack.push(/class="[^"]*sources/.test(part) ? 'a' : m[2].toLowerCase()); out += part; continue; }
+    out += !stack.some(t => t === 'p' || t === 'li') || stack.some(t => SHUT.has(t)) ? part : part.replace(ANY, str => { const p = of(str); if (!p || p.ch === ch || done.has(p.t)) return str; done.add(p.t); return `<a class="term" href="#${id(p.t)}">${str}</a>`; });
+  }
+  return out;
+}
+const PATTERN_ALL = GLOSSARY.map(([t, ch]) => ({ t, ch }));

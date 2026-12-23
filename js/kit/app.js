@@ -1,5 +1,6 @@
 // The page: finds every scene, wakes the ones near the reader, turns scrolling into steps, draws one shared clock.
 
+import { words } from './words.js';
 import { Scene, clock } from './scene.js';
 import { h, fillCountries } from './ui.js';
 import { you, TODAY } from './you.js';
@@ -99,7 +100,7 @@ function keys() {
 
 export async function start({ shell = true } = {}) {
   for (const root of document.querySelectorAll('[data-ch]')) scenes.push(new Scene(root));
-  if (shell) { buildRail(); buildDock(); keys(); }
+  if (shell) { buildRail(); buildDock(); keys(); words(); }
   new ResizeObserver(() => { layoutDirty = true; for (const s of scenes) if (!s.asleep) s.resize(); }).observe(document.documentElement);
   addEventListener('resize', () => { layoutDirty = true; for (const s of scenes) if (!s.asleep) s.resize(); });
   document.fonts?.ready.then(() => { layoutDirty = true; for (const s of scenes) s.dirty = true; });

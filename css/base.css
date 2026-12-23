@@ -63,7 +63,14 @@ canvas, svg, img { display: block; max-width: 100%; }
 
 /* A coloured age chip used in running text: <i class="age" style="--a:35"> */
 dfn { font-style: normal; font-weight: 700; }
-dfn[data-term], .term { cursor: help; text-decoration: underline dotted 1.5px; text-underline-offset: .2em; }
+dfn { scroll-margin-top: 42vh; }
+.term { text-decoration: underline dotted 1.5px; text-decoration-color: color-mix(in oklab, currentColor 60%, transparent); text-underline-offset: .22em; }
+.term:hover, .term[aria-expanded] { text-decoration-style: solid; text-decoration-color: currentColor; }
+.word-pop { position: absolute; z-index: 35; width: min(370px, calc(100vw - 46px)); background: #fff; color: #190f2e; border: 2px solid #190f2e; border-radius: 8px; padding: 16px 18px 15px; display: grid; grid-template-columns: 62px minmax(0, 1fr); column-gap: 16px; font-size: 16px; line-height: 1.4; outline: 0; animation: word .16s ease-out; }
+.word-pop .glyph { width: 62px; height: 62px; grid-row: 1 / 4; overflow: visible; stroke-linejoin: round; }
+.word-pop b { font: 800 19px/1.12 var(--display); letter-spacing: -.012em; }
+.word-pop p { margin: 6px 0 0; color: #554b66; } .word-pop a { margin-top: 9px; font-size: 15px; font-weight: 600; justify-self: start; }
+@keyframes word { from { opacity: 0; transform: translateY(4px); } }
 
 /* ---------- Chapters ---------- */
 .chapter { position: relative; background: var(--ground); color: var(--ink); }

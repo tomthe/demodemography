@@ -16,7 +16,7 @@ const CAST = {
 
 export default async function line_(ctx) {
   const { theme } = ctx;
-  const raw = await data.load('lives'), N = raw.n;
+  const { lives: raw } = await data.load('lives'), N = raw.n;
   // birth, lifespan; the order is shuffled, so any prefix is an unbiased sample
   const B = new Float32Array(N), D = new Float32Array(N); let acc = 0;
   for (let i = 0; i < N; i++) { acc += raw.b[i]; B[i] = acc / 100; D[i] = raw.d[i] / 100; }
@@ -183,7 +183,7 @@ export default async function line_(ctx) {
   function tell(g, now) {
     const hs = hero, P = ctx.pointer; let i = cur.told, k = 1, a1 = 1;
     if (P.over && cur.hover >= 0) { i = cur.hover; cur.toldT = now - 1500; }
-    else { const t = now - cur.toldT; if (t > 5200 || i < 0) { cur.toldT = now; for (let tries = 0; tries < 400; tries++) { const c = (cur.seed = ((cur.seed || 7) * 16807) % 2147483647) % hs.n, e = B[c] + D[c]; if (e < NOW - 4 && D[c] > 12 && B[c] > hs.left + 4 && hs.X(e) < ctx.W - 120 && D[c] < 90) { cur.told = c; break; } } i = cur.told; } k = 1 - clamp((now - cur.toldT - 4300) / 700); a1 = ease.inOut(clamp((now - cur.toldT) / 1500)); }
+    else { const t = now - cur.toldT; if (t > 5200 || i < 0) { cur.toldT = now; for (let tries = 0; tries < 400; tries++) { const c = (cur.seed = ((cur.seed || 7) * 16807) % 2147483647) % hs.n, e = B[c] + D[c]; if (e < NOW - 4 && D[c] > 12 && B[c] > Math.max(hs.left + 4, 1752) && hs.X(e) < ctx.W - 120 && D[c] < 90) { cur.told = c; break; } } i = cur.told; } k = 1 - clamp((now - cur.toldT - 4300) / 700); a1 = ease.inOut(clamp((now - cur.toldT) / 1500)); }
     if (i < 0) return; const e = D[i] * a1, x0 = hs.X(B[i]), y0 = hs.base, x1 = hs.X(B[i] + e), y1 = hs.Y(e);
     g.save(); g.globalAlpha = k * v.crowd; line(g, x0, y0, x1, y1, theme.ground, 7); line(g, x0, y0, x1, y1, theme.ink, 2.5); dot(g, x0, y0, 4, theme.ink); dot(g, x1, y1, 5, theme.ink, theme.ground, 2);
     if (a1 >= 1 || P.over) { const alive = B[i] + D[i] > NOW, yrs = Math.floor(D[i]); const s = alive ? `born ${Math.floor(B[i])}, still alive today` : `${Math.floor(B[i])} to ${Math.floor(B[i] + D[i])}, ${yrs === 0 ? 'less than a year' : yrs === 1 ? 'one year old' : yrs + ' years'}`; const w = 210, right = x1 < ctx.W - w; text(g, s, x1 + (right ? 11 : -11), y1 - 9, { size: 16, weight: 700, color: theme.ink, align: right ? 'left' : 'right', halo: theme.ground, haloWidth: 7 }); }
