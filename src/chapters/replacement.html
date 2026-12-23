@@ -1,0 +1,85 @@
+<section class="chapter light p4" id="replacement" data-ch="replacement" data-toc="How many children make a generation?">
+  <header class="ch-head">
+    <h2>How many children make a generation?</h2>
+    <p class="lede">Every country has a number of children per woman, with two decimals. No woman has 1.44 children. The number belongs to somebody who never lived, and it says little until you know how many daughters follow their mothers.</p>
+  </header>
+  <div class="scrolly">
+    <div class="stage"><canvas aria-label="Birth rates by age of mother in Germany in 2023, a hill that is highest at 31."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>One year, cut out</h3>
+        <p>We cut 2023 out of the calendar and lay the column down. It becomes the age axis, and on it stand the births per 1,000 women of each age, in Germany.</p>
+        <p>The hill is highest at 31, with 111 births. In 1964 it was higher, with its top at 24.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>An imaginary woman</h3>
+        <p>Send one woman along the axis. For her it is always 2023, and at every age she collects that year’s births: 0.11 of a child at 31.</p>
+        <p>Pile the columns up. The height of the tower is the <dfn>total fertility rate</dfn>: at the birth rates of 2023 a woman would have 1.44 children.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>A hundred places</h3>
+        <p>100 women leave 100 places, and their daughters step in. The 144 children of the German tower are 74 boys and 70 girls. 30 places stay empty.</p>
+        <p>To fill them all takes more than 200. Everywhere a few more boys are born than girls, and not every girl lives to become a mother. At the German death rates of 2023 it takes 207 children. That is the <dfn>replacement level</dfn>, 2.07 per woman.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Nearly four</h3>
+        <p>The well-known 2.1 is a number for places where nearly every girl grows up. At the death rates of Sweden between 1751 and 1800, 100 women needed 380 children.</p>
+        <p>195 were boys. Of the 185 girls, 85 died by about 32, the average age of mothers.</p>
+        <div class="controls where"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>The missing girls</h3>
+        <p>In China in 2004, 118 boys were born for every 100 girls. Many couples wanted a son, had one child or two, and could learn the sex from a scan. Many pregnancies with girls were ended.</p>
+        <p>About 45 million girls are missing among the births of 1970 to 2017, most of them in China and India.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Count the daughters</h3>
+        <p>At the UN’s rates for 2023 a woman would have 4.5 children in Nigeria and 4.0 in Ethiopia. Take 100 newborn girls in each country. Where would they have more daughters?</p>
+        <div class="controls guess"></div>
+        <p class="answer" aria-live="polite"><output data-out="verdict">In Ethiopia.</output> More of its girls live to be mothers. Daughters per newborn girl, 1.80 and 1.72, are the <dfn>net reproduction rate</dfn>.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Four generations</h3>
+        <p>Keep the rates of 2023 for ever and let nobody move. In South Korea 100 newborn girls would have 35 daughters, 12 granddaughters and 4 great-granddaughters, in Ethiopia 587.</p>
+        <p>This is a calculation. In South Korea the rates have risen a little since.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Shape the hill</h3>
+        <p>Move the whole hill ten years to the right, by hand or with the slider. What happens to the tower?</p>
+        <p>Then pull it up until the tower meets the line.</p>
+        <div class="controls play"></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">A generation is replaced when 100 newborn girls have 100 daughters. How many children that takes depends on how many girls grow up.</p>
+    <div class="notes">
+      <details class="maths"><summary>From birth rates to daughters</summary><div class="body">
+        <p>Let <i>f</i>(<i>x</i>) be the births per woman at age <i>x</i> in one year. The total fertility rate TFR adds them up. It leaves death out: the imaginary woman lives to the end of her childbearing years.</p>
+        <math display="block"><mrow><mtext>TFR</mtext><mo>=</mo><munder><mo>∑</mo><mi>x</mi></munder><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></math>
+        <p>The net reproduction rate NRR counts daughters only, and counts them per newborn girl. <i>L</i>(<i>x</i>) are the years a newborn girl lives, on average, between her birthdays <i>x</i> and <i>x</i> + 1, at the death rates of the same year. <i>s</i> is the number of boys born for each girl.</p>
+        <math display="block"><mrow><mtext>NRR</mtext><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mi>s</mi></mrow></mfrac><munder><mo>∑</mo><mi>x</mi></munder><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>⁢</mo><mi>L</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></math>
+        <p>Replacement level is the total fertility rate at which the NRR is one. <i>π</i> is the share of all childbearing that early deaths leave over. It is close to a girl’s chance of living to the average age of mothers.</p>
+        <math display="block"><mrow><mfrac><mtext>TFR</mtext><mtext>NRR</mtext></mfrac><mo>=</mo><mfrac><mrow><mn>1</mn><mo>+</mo><mi>s</mi></mrow><mi>π</mi></mfrac><mo>=</mo><mn>2</mn><mo>+</mo><mrow><mo stretchy="false">(</mo><mi>s</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mo>+</mo><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi>s</mi><mo stretchy="false">)</mo></mrow><mrow><mo stretchy="false">(</mo><mfrac><mn>1</mn><mi>π</mi></mfrac><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mrow></math>
+        <p>The three parts are the parents, the additional boys and the girls lost too early. For the world in 2023 they are 2 + 0.055 + 0.119 = 2.17. After <i>k</i> generations, 100 newborn girls have become 100 × NRR<sup><i>k</i></sup>.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p>All these rates describe one year. The women who live today were young under other rates and will grow older under others again. What that does to the tower is the subject of the next chapter. In the last step the tower stays when births come later, and the line rises a little, because more women die before the later age.</p>
+        <p>Births are counted by the mother because every birth record names her. Men have fertility rates, too. They need the father’s age, which is often missing.</p>
+        <p>In 2023 replacement level ran from 2.06 in Qatar to 2.60 in Nigeria. It is a point of balance and says nothing about how many children people should have. A country below it can grow for decades, through its age structure and through migration.</p>
+        <p>In Nigeria and Ethiopia, as in most countries without complete registers, the UN estimates births from surveys and censuses and takes the ages at death from a model. The gap between 1.80 and 1.72 is small compared with that uncertainty.</p>
+        <p>South Korea’s final statistics give 0.72 children per woman for 2023, 0.75 for 2024 and 0.80 for 2025.</p>
+        <p>The estimate of 45.0 million missing girls has a 95% range of 34.4 to 54.8 million. It covers girls who were not born because the sex of the child had been chosen. The abstract of the original paper still shows a lower figure, which its authors have corrected. China’s ratio is uncertain as well, because some girls were registered years late. By 2023 it had fallen to 111 boys per 100 girls. In South Korea it went from 116 in 1990 back to 106.</p>
+        <p>The 11 outlines in the picture are our own calculation: 118 boys would usually be born together with 111 girls, at 106 boys per 100.</p>
+        <p>For Sweden before 1891 nobody knows the births by age of mother. We use the pattern of 1891, with a mean age of 32.4. A mean of 30 would give 3.7 children instead of 3.8.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>: birth rates by age of mother, death rates of women, boys per 100 girls at birth; estimates to 2023. The rates in the chapter are calculated from these and agree with the UN’s own to the second decimal. Swedish death rates of 1751 to 1800: <a href="https://www.mortality.org">Human Mortality Database</a>. Swedish births by age in 1891: <a href="https://www.humanfertility.org">Human Fertility Database</a>. The women in the opening diagram are simulated.</p>
+        <p>South Korea since 2023: final birth statistics, reported by <a href="https://koreatimes.co.kr/southkorea/society/20260826/koreas-births-rise-67-to-254300-in-2025"><i>The Korea Times</i></a>.</p>
+        <p>Missing girls: F. Chao, P. Gerland, A. R. Cook and L. Alkema (2019), <a href="https://doi.org/10.1073/pnas.1812593116">Systematic assessment of the sex ratio at birth for all countries</a>, <i>PNAS</i> 116(19), with a <a href="https://doi.org/10.1073/pnas.1908359116">correction</a>. The corrected total is printed in F. Chao and others (2021), <a href="https://doi.org/10.1136/bmjgh-2021-005516"><i>BMJ Global Health</i> 6</a>. On girls registered late: Y. Shi and J. J. Kennedy (2016), <a href="https://doi.org/10.1017/S0305741016001132"><i>The China Quarterly</i> 228</a>.</p>
+        <p>On replacement level: T. J. Espenshade, J. C. Guzman and C. F. Westoff (2003), <a href="https://doi.org/10.1023/B:POPU.0000020882.29684.8e">The surprising global variation in replacement fertility</a>, <i>Population Research and Policy Review</i> 22. S. Gietel-Basten and S. Scherbov (2019), <a href="https://doi.org/10.1371/journal.pone.0224985">Is half the world’s population really below “replacement-rate”?</a>, <i>PLoS ONE</i> 14(12).</p>
+        <p>The net reproduction rate goes back to Richard Böckh, head of Berlin’s statistical office, in the 1880s. R. R. Kuczynski made it known with <i>The Balance of Births and Deaths</i> (1928). See also L. I. Dublin and A. J. Lotka (1925), <a href="https://doi.org/10.1080/01621459.1925.10503498">On the true rate of natural increase</a>, <i>Journal of the American Statistical Association</i> 20(151).</p>
+      </div></details>
+    </div>
+  </div>
+</section>

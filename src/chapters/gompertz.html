@@ -1,0 +1,87 @@
+<section class="chapter light p3" id="gompertz" data-ch="gompertz" data-toc="The law of mortality">
+  <header class="ch-head">
+    <h2>The law of mortality</h2>
+    <p class="lede">Everyone has a chance of dying before the next birthday, different at every age. In 1825 a London actuary found the pattern in it. To see what he saw, you have to change the way you draw.</p>
+  </header>
+  <div class="scrolly">
+    <div class="stage"><canvas aria-label="A field of 20,000 people of the same age. Those who die within a year lie down below."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>Twenty thousand people</h3>
+        <p>Of 20,000 people who turn 10 in Germany, one dies before the next birthday. This dot leaves the field and lies down below.</p>
+        <p>Now the field grows older, always 20,000 people of one age. At 30, 7 die, at 50 it is 48, at 70 it is 338, at 90 it is 3,082.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Nothing, nothing, then a wall</h3>
+        <p>The heaps become columns, one for every age. The height is the chance of dying within a year.</p>
+        <p>For half a century there is hardly anything to see. Yet the risk in the first year of life is 55 times the risk at 10. Both lie flat on the floor.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Seven years older</h3>
+        <p>The axis now ends at 3%. Start at 50, take a step of seven years and climb to the new risk.</p>
+        <div class="controls climb"></div>
+        <p>Every step about doubles the risk, so every riser is higher than the last. The fourth leaves the stage at the top.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Squeeze the axis</h3>
+        <p>Now draw every doubling equally high. Your stairs become even, and the wall lies down along them.</p>
+        <p>What was hidden rises from the floor: the danger of the first year, the calm at 10, the sharp rise of the late teens. An axis like this is called <dfn>logarithmic</dfn>.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>A ruler on the ramp</h3>
+        <p>In 1825 Benjamin Gompertz saw that a straight line fits. From about 35 to 90 the risk of dying grows by the same share with every birthday: in Germany by a tenth, which doubles it every seven years. In a typical country it takes eight.</p>
+        <p>The <dfn>Gompertz law</dfn> is a regularity with limits. Children and young adults do not follow it, and among the very oldest, beyond this picture, the rise slows down.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The water drains</h3>
+        <p>Sweden, from 1901 on. One part of the risk grows with age. The other, above all infections, is the same for all adults and lies on the ramp like water. It took 5.6 of every 1,000 adults a year, by the 1950s 0.6.</p>
+        <p>The ramp underneath hardly moved. In 1983 three researchers declared the reserves for longer lives exhausted.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The ramp slides</h3>
+        <p>Since the 1950s the ramp has moved to the right. By how many years? Push the old curve until it lies on the new one.</p>
+        <div class="controls push"></div>
+        <p>The slope has changed little, the level a lot.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Twice your risk</h3>
+        <p>At what age is the risk twice what it is at yours? Move the second age until the step says × 2. Then start ten years older.</p>
+        <p>From about 35 on, the answer in Germany is between five and nine years, on average seven. Earlier the rule breaks. Try 18.</p>
+        <div class="controls play"></div>
+        <p class="verdict" aria-live="polite"></p>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">From middle age on, the risk of dying doubles every seven to eight years. Longer lives have moved this climb to later ages and hardly changed how steep it is.</p>
+    <div class="notes">
+      <details class="maths"><summary>The maths</summary><div class="body">
+        <p>Let <i>μ</i>(<i>x</i>) be the <dfn>force of mortality</dfn>, the death rate at the exact age <i>x</i>. Gompertz’s law says that it grows exponentially, so its logarithm is a straight line with the level <i>a</i> and the slope <i>b</i>:</p>
+        <math display="block"><mrow><mi>μ</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>a</mi><msup><mi>e</mi><mrow><mi>b</mi><mi>x</mi></mrow></msup><mo>,</mo><mspace width="1em"></mspace><mi>ln</mi><mi>μ</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>ln</mi><mi>a</mi><mo>+</mo><mi>b</mi><mi>x</mi></mrow></math>
+        <p>The time in which the risk doubles depends on the slope alone:</p>
+        <math display="block"><mrow><mi>T</mi><mo>=</mo><mfrac><mrow><mi>ln</mi><mn>2</mn></mrow><mi>b</mi></mfrac></mrow></math>
+        <p>For Germany in 2023 it is 6.9 years. In 1860 William Makeham added a constant <i>c</i>, the water of the picture. In 1979 William Siler added a danger that wears off in childhood, and got the whole curve out of three parts:</p>
+        <math display="block"><mrow><mi>μ</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><msub><mi>a</mi><mn>1</mn></msub><msup><mi>e</mi><mrow><mo>−</mo><msub><mi>b</mi><mn>1</mn></msub><mi>x</mi></mrow></msup><mo>+</mo><msub><mi>a</mi><mn>2</mn></msub><mo>+</mo><msub><mi>a</mi><mn>3</mn></msub><msup><mi>e</mi><mrow><msub><mi>b</mi><mn>3</mn></msub><mi>x</mi></mrow></msup></mrow></math>
+        <p>With the death rates of Sweden in 1751 to 1800, the part of childhood would take about a third of a generation, the constant part about a fifth and the part that grows with age less than half. With those of Germany in 2023 the growing part takes 99%. None of the three describes the rise in the late teens. There the model runs below the data.</p>
+        <p>Because the climb is so steep, less risk buys fewer years than one might think. Halve every risk at every age, and life expectancy in Germany grows by 6.6 years, about one doubling time.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p>The picture shows the chance <i>q</i> that somebody who has just had a birthday dies before the next one. It is computed from the death rate <i>m</i>, deaths per year lived, as <i>q</i> = <i>m</i> / (1 + <i>m</i>/2). Up to 80 the two are nearly the same. The doubling times beside the pictures are measured on <i>q</i>, which makes them a little longer.</p>
+        <p>A curve belongs to one calendar year. It joins a hundred birth years and is not the path of any person.</p>
+        <p>In 119 countries the UN takes the ages at death from a model, because there is no usable count. There the straight ramp is an assumption and proves nothing. Slow doubling, as in Nigeria or Kenya, comes from high risks of young adults and from weak figures for the old. It does not mean that people there age more slowly.</p>
+        <p>How fast the ramp climbs has not been constant. In Sweden the growing part doubled every 6.5 years in the 1950s and every 5.8 years in 2020 to 2024. Followed by birth year it became a little flatter instead: 6.4 years for those born between 1851 and 1870, 7.3 for those born in the 1920s. The two changes came one after the other in Sweden and Norway. In France they overlapped.</p>
+      </div></details>
+      <details><summary>A mathematician without a university</summary><div class="body">
+        <p>Benjamin Gompertz (1779 to 1865) could not study at a university, because he was Jewish. He became an actuary in London. In June 1825 the Royal Society heard his paper, in which “the intensity of his mortality might be denoted by <i>aq<sup>x</sup></i>”. He saw two causes of death side by side: “the one, chance, without previous disposition to death or deterioration; the other, a deterioration”.</p>
+        <p>The bump of the young was described in 1871 by the Danish astronomer Thorvald Thiele. In Sweden in 1901 to 1910, long before there were many cars, men died at a rate of 2.8 per 1,000 at 13, of 6.6 at 21 and of 6.0 at 34.</p>
+        <p>Other animals climb faster. The risk of a house mouse doubles every 220 days.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>Germany and the last step: United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>, estimates to 2023, by single year of age. Sweden: <a href="https://www.mortality.org">Human Mortality Database</a>, release of September 2025, deaths of each decade added up and divided by the years lived.</p>
+        <p>The two parts of the Swedish curve are fitted at the ages 30 to 89 by maximum likelihood, after Makeham. Where one part ends and the other begins depends on this model. The straight line is fitted to the logarithms at the ages 35 to 90. In 126 countries with more than 5 million people it gives a median of 7.9 years, and the middle half lies between 7.2 and 8.7. South Korea is left out, because the UN’s rates for its young adults are too low.</p>
+        <p>B. Gompertz (1825), <a href="https://doi.org/10.1098/rstl.1825.0026">On the nature of the function expressive of the law of human mortality</a>, <i>Philosophical Transactions</i> 115. W. M. Makeham (1860), <a href="https://doi.org/10.1017/S204616580000126X"><i>Journal of the Institute of Actuaries</i> 8(6)</a>. W. Siler (1979), <a href="https://doi.org/10.2307/1936612"><i>Ecology</i> 60(4)</a>. T. B. L. Kirkwood (2015), <a href="https://doi.org/10.1098/rstb.2014.0379">Deciphering death</a>, <i>Philosophical Transactions B</i> 370, on Gompertz’s life and on the mouse.</p>
+        <p>L. A. Gavrilov, N. S. Gavrilova and V. N. Nosov (1983), <a href="https://doi.org/10.1159/000213111">Human life span stopped increasing: why?</a>, <i>Gerontology</i> 29(3). J. W. Vaupel (2010), <a href="https://doi.org/10.1038/nature08984">Biodemography of human ageing</a>, <i>Nature</i> 464. On young adults: J. R. Goldstein (2011), <a href="https://doi.org/10.1371/journal.pone.0014826"><i>PLOS ONE</i> 6(8)</a>, and A. Remund, C. G. Camarda and T. Riffe (2018), <a href="https://doi.org/10.1007/s13524-018-0680-9"><i>Demography</i> 55</a>.</p>
+      </div></details>
+    </div>
+  </div>
+</section>

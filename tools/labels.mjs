@@ -43,7 +43,7 @@ await Promise.all([0, 1, 2].map(async () => { while (at < jobs.length) {
   const n = await p.evaluate(id => window.__page.scenes.find(s => s.id === id).steps.length || 1, id);
   for (let s = 0; s < n; s++) { if (opt.step != null && +opt.step !== s) continue;
     await p.evaluate(([id, s]) => window.__page.goto(id, s), [id, s]); if (opt.eval) { await p.evaluate(opt.eval); await p.waitForTimeout(400); } await p.evaluate(ms => window.__page.advance(ms), ms);
-    await p.evaluate(() => { window.__labels.length = 0; window.__listen = true; }); await p.evaluate(() => window.__page.advance(17)); await p.evaluate(() => { window.__listen = false; });
+    await p.evaluate(() => { window.__labels.length = 0; window.__listen = true; for (const s of window.__page.scenes) s.dirty = true; }); await p.evaluate(() => window.__page.advance(17)); await p.evaluate(() => { window.__listen = false; });
     for (const m of await p.evaluate(look, id)) { const key = `${id} step ${s}: ${m}`; if (!found.has(key)) found.set(key, []); found.get(key).push(size); } }
   await c.close(); } }));
 await browser.close(); srv.close();

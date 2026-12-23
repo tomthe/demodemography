@@ -1,0 +1,2 @@
+#unfolding .result { margin-top: 14px; min-height: 4.4em; font-weight: 500; }
+@media (max-width: 999px) { #unfolding .result { min-height: 3em; } }

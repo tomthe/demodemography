@@ -1,0 +1,3 @@
+#replacement .answer { visibility: hidden; margin-top: 16px; }
+#replacement .answer.on { visibility: visible; }
+#replacement .guess { margin-top: 4px; }

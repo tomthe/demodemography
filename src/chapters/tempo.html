@@ -1,0 +1,82 @@
+<section class="chapter light p4" id="tempo" data-ch="tempo" data-toc="Fewer or later?">
+  <header class="ch-head">
+    <h2>Fewer or later?</h2>
+    <p class="lede">“Births at record low”, says the paper. It can mean that families are getting smaller. It can also mean that people are waiting.</p>
+  </header>
+  <div class="scrolly flip">
+    <div class="stage"><canvas aria-label="An invented country: each woman is a line rising with her age, each birth a dot on it. Below, the births are stacked in columns, two years to a column. All columns are ten births high."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>Everybody has two</h3>
+        <p>This country is invented. Each line is a woman growing older, each dot a birth, in the colour of her age. Every woman has two children.</p>
+        <p>Below, the births fall into columns, two years to a column: ten births for every five women, two each. For real countries this sum is the <dfn>total fertility rate</dfn>: the children a woman would have if the birth rates of one year held all her life.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Thirteen weeks later</h3>
+        <p>Now the generations wait. Each has its children 13 weeks later than the women born a year before them. After twenty such generations the waiting stops.</p>
+        <p>The dots climb along their lines, and no line loses one. The columns sink from ten births to eight.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The same dots, added twice</h3>
+        <p>Add up one column: eight births for five women, 1.6 each. Follow five women through their lives: ten births, 2.0 each.</p>
+        <p>The first sum belongs to a period, the second to a cohort. The gap is the <dfn>tempo effect</dfn>.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>When the waiting ends</h3>
+        <p>Follow the paper through the years. Once nobody waits longer than the women before them, the columns fill up, and it reports a baby boom. No family has changed its size.</p>
+        <p>The births under the bracket never come. Schools have empty desks for years, although every woman has two children.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Now a real country</h3>
+        <p>Sweden’s rate fell from 2.5 in 1964 to 1.6, rose to 2.1 in 1990 and was down to 1.5 in 1999.</p>
+        <p>How much of this happened in the families? Flatten the line until it shows how many children each generation ended up with.</p>
+        <div class="controls guess"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>The families</h3>
+        <p>Each dot is a generation, placed in the year when its women had their children, on average. Women born between 1940 and 1974 had 1.96 to 2.06 children. The first had them at 26, the last at almost 31.</p>
+        <p>Younger women have not finished. The rate has been falling since 2010, and forecasts point to smaller families this time.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>It can be both</h3>
+        <p>In Czechia the rate fell to 1.14 in 1999. Women born in 1970 ended up with 1.88 children. Most of that low was waiting. In Spain the generations shrank, too, from 2.15 children to 1.40.</p>
+        <p>An average of 1.5 is made of women with none, one, two and more. In Germany in 2022 one woman in five aged 45 to 49 had none.</p>
+        <div class="controls other"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>Write the headline</h3>
+        <p>Make the paper report a record low of 1.5. There are two ways, one on each slider. Then pull the first one below zero.</p>
+        <div class="controls play"></div>
+        <p class="result" aria-live="polite"><output data-out="result">The rate falls to 1.76, and every woman still has two children. The paper cannot see that. 13 births never come.</output></p>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">A yearly birth rate answers two questions with one number: how many children, and when.</p>
+    <div class="notes">
+      <details class="maths"><summary>Why 13 weeks make 1.6</summary><div class="body">
+        <p>Suppose each generation has <i>C</i> children per woman, <i>s</i> years later than the generation born a year earlier. Then the births of one year of birth are spread over 1 + <i>s</i> calendar years, and each calendar year gets less:</p>
+        <math display="block"><mrow><mtext>TFR</mtext><mo>=</mo><mfrac><mi>C</mi><mrow><mn>1</mn><mo>+</mo><mi>s</mi></mrow></mfrac><mo>=</mo><mfrac><mn>2</mn><mn>1.25</mn></mfrac><mo>=</mo><mn>1.6</mn></mrow></math>
+        <p>In the statistics of one country you see something else: the mean age at birth, which rises by <i>r</i> years per calendar year. The two are linked by <i>r</i> = <i>s</i> / (1 + <i>s</i>), here 0.2. Solved for <i>C</i>, this is the correction that John Bongaarts and Griffith Feeney proposed in 1998. They apply it to first, second and later births <i>i</i> separately and add up the results:</p>
+        <math display="block"><mrow><msup><mtext>TFR</mtext><mo>*</mo></msup><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mfrac><msub><mtext>TFR</mtext><mi>i</mi></msub><mrow><mn>1</mn><mo>−</mo><msub><mi>r</mi><mi>i</mi></msub></mrow></mfrac></mrow></math>
+        <p>For Czechia in 1999 it turns 1.14 into 1.64. The births that are missing in the end are the births of a year times the whole delay: in the picture five a year, times five years, makes 25.</p>
+        <p>From 1980 to 2010 the mean age at first birth rose by 0.12 years per year in the typical country of the Human Fertility Database. That is about seven weeks later per generation, and it is where the slider starts.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p>The missing births are missing. For classrooms, jobs and pensions the number of births counts, and no correction brings it back. Only one reading of the low rate is wrong: that women of that year are having such small families.</p>
+        <p>That every woman still has two is an assumption of the model. In life, some births that are put off never happen.</p>
+        <p>The corrected rate is no forecast of family size. It jumps from year to year, in Czechia from 2.08 in 1994 to 1.64 in 1999, and demographers disagree about what it measures. In the model whole generations wait. Bongaarts and Feeney assume that all women of a calendar year do. At a steady pace the result is the same.</p>
+        <p>Compare each country’s lowest rate between 1970 and 2005 with the women who were then in the middle of their childbearing years: in 18 of 18 countries they ended up with more children than the low suggested, on average 0.38 more. The low point of a restless curve flatters this comparison.</p>
+        <p>How many children a generation had, its <dfn>completed cohort fertility</dfn>, is known only when it is about 45 to 50 years old. For the Nordic countries J. Hellstrand and others forecast a fall from two children for women born in 1970 to about 1.8 for those born in the late 1980s.</p>
+        <p>South Korea’s low is only slightly a matter of timing: 0.72 in 2023, and 0.84 after the correction.</p>
+        <p>It works the other way round, too. In 1947 the rates of American women added up to 1.30 first children each, and nobody can have more than one. At the height of the baby boom in 1957 the rate stood at 3.74. No generation born since 1918 had more than 3.26.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p><a href="https://www.humanfertility.org">Human Fertility Database</a>, Max Planck Institute for Demographic Research and Vienna Institute of Demography, release of July 2026: rates by year, children by generation, mean age at birth, corrected rates. The first four pictures and the last are our own simulation: 2.5 women born every year, all alive to the end, with first births between 19 and 26 and second births two to five years later.</p>
+        <p>J. Bongaarts and G. Feeney (1998), <a href="https://doi.org/10.2307/2807974">On the quantum and tempo of fertility</a>, <i>Population and Development Review</i> 24(2). The model of waiting generations: J. R. Goldstein and T. Cassidy (2014), <a href="https://doi.org/10.1007/s13524-014-0332-7">A cohort model of fertility postponement</a>, <i>Demography</i> 51(5). Earlier: J. Hajnal (1947), <a href="https://doi.org/10.1080/00324728.1947.10415527"><i>Population Studies</i> 1(2)</a>; N. B. Ryder (1964), <a href="https://doi.org/10.1007/BF03208446">The process of demographic translation</a>, <i>Demography</i> 1(1).</p>
+        <p>Doubts: M. Ní Bhrolcháin (2011), <a href="https://doi.org/10.1007/s13524-011-0033-4">Tempo and the TFR</a>, <i>Demography</i> 48(3); R. Schoen (2004), <a href="https://doi.org/10.1353/dem.2004.0036"><i>Demography</i> 41(4)</a>; T. Sobotka and W. Lutz (2011), <a href="https://doi.org/10.12765/CPoS-2010-15"><i>Comparative Population Studies</i> 35(3)</a>.</p>
+        <p>The forecast for the Nordic countries: J. Hellstrand and others (2021), <a href="https://doi.org/10.1215/00703370-9373618">Not just later, but fewer</a>, <i>Demography</i> 58(4). Women without children in Germany: Federal Statistical Office, press release 226 of 14 June 2023.</p>
+      </div></details>
+    </div>
+  </div>
+</section>
