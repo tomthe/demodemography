@@ -1,0 +1,12 @@
+#migration .stage { touch-action: pan-y; }
+#migration .paths { width: 226px; font-size: 15px; line-height: 1.2; }
+#migration .paths[hidden] { display: none; }
+#migration .paths .row { display: grid; grid-template-columns: 1fr 1fr 42px; gap: 8px; width: 100%; padding: 7px 0; text-align: left; font: inherit; color: var(--ink-2); background: none; border: 0; border-top: 1px solid var(--rule); align-items: baseline; }
+#migration .paths.one .row { grid-template-columns: 1fr 64px; }
+#migration .paths .row > :last-child { text-align: right; font-feature-settings: "tnum"; }
+#migration .paths .row > :last-child, #migration .paths .now { color: var(--ink); font-weight: 650; }
+#migration .paths button { cursor: pointer; } #migration .paths button:hover { color: var(--ink); }
+#migration .paths .head { border: 0; font-size: 13.5px; color: var(--ink-3); } #migration .paths .head > :last-child { color: var(--ink-3); font-weight: 500; }
+#migration .paths .now > :nth-last-child(2) { color: var(--accent); }
+#migration .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px; }
+@media (max-width: 999px) { #migration .slot .paths { width: 100%; max-width: 420px; margin-top: 14px; } #migration .slot .row { padding: 10px 0; } }
