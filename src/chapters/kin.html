@@ -1,0 +1,75 @@
+<section class="chapter dark p7" id="kin" data-ch="kin" data-toc="The family around you">
+  <header class="ch-head">
+    <h2>The family around you</h2>
+    <p class="lede">Give a demographer the birth and death rates of Sweden, and no names. She can work out how many living cousins a Swedish woman in her mid-thirties has on average: eight. The population registers link everyone to their parents, person by person. They also say eight.</p>
+  </header>
+  <div class="scrolly">
+    <div class="stage"><canvas aria-label="A family drawn as dots at the height of their age, on the day a girl is born in Nigeria: older relatives above, rings for the dead, dotted circles for those not yet born."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>The day she is born</h3>
+        <p>Every dot is a living relative, at the height of their own age. Rings are the dead, at the age they reached. Dotted circles are not yet born.</p>
+        <p>The family is invented: a random draw from Nigeria’s birth and death rates of 2023, as if they had always held. On average a girl would find 27 living relatives.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The living climb, the dead stay</h3>
+        <p>Now she grows up. The living all climb together, one year every year. Whoever dies stays behind, and the others climb past. From below come cousins, then nieces and nephews, then her own children.</p>
+        <p>At 35 she would have 43 living relatives on average. Half of them are cousins.</p>
+        <div class="controls draw"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>The number stays, the people change</h3>
+        <p>On average 43 living relatives at 35, 43 at 65, 47 at 80. At her birth all of them were older than she was. At 80 nearly all are younger. <output data-out="older">At 65 she is older than her father ever was.</output></p>
+        <p>At the rates of 2023, one in two Nigerian mothers has lost a child before she is 45. At the world’s rates of 1950 it was three in four, at those of 2023 it is one in nine.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Two worlds</h3>
+        <p>The same life again, beside one under South Korea’s rates of 2023. At 35 the averages are 43 and 6.</p>
+        <p>Few births make a family narrow. Long lives make it tall: at these rates two in three Korean newborns have all four grandparents alive, in Nigeria three in ten.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Cousins go with the square</h3>
+        <p>Averages, laid out in rows: a woman of 35, German death rates, four children per woman. She has 4.0 siblings and 30.5 cousins.</p>
+        <p>Now two children per woman. Half of the siblings remain, and a quarter of the cousins: half as many aunts and uncles, each with half as many children.</p>
+        <div class="controls kids"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>Your cousins come from your grandparents’ time</h3>
+        <p>No country keeps its rates for ever. In South Korea women had six children at the rates of 1960, and 0.7 at those of 2023. A woman born there in 1988 has lived through the change. At 35 she has 29 living relatives instead of 6, and 15 of them are cousins. Her grandmothers had large families.</p>
+        <p>A daughter born in 2023 would have four cousins at 35, by the UN’s medium projection.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Half have lost their mother</h3>
+        <p>At what age has half of the country lost its mother? Raise the age until half of the hundred mothers are rings. Then try Japan.</p>
+        <div class="controls play"></div>
+        <p class="result" aria-live="polite"><output data-out="mum">At the rates of 2023 in Nigeria, 16 of 100 people of 20 have lost their mother.</output></p>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">Births decide how wide a family is, deaths how tall.</p>
+    <div class="notes">
+      <details class="maths"><summary>A family as a small population</summary><div class="body">
+        <p>Demographers call the woman in the middle Focal. Her cousins are a population of their own: they grow older, some die, and newcomers are born to her aunts and uncles. Hal Caswell (2019) writes this <dfn>kinship model</dfn> in one line for each kind of relative:</p>
+        <math display="block"><mrow><mi mathvariant="bold">k</mi><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>=</mo><mi mathvariant="bold">U</mi><mo>⁢</mo><mi mathvariant="bold">k</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>+</mo><mi mathvariant="bold">β</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>
+        <p><i>x</i> is Focal’s age and <b>k</b>(<i>x</i>) the expected number of her living relatives of that kind, listed by their own age. The matrix <b>U</b> holds the chances of living through the next year. <b>β</b>(<i>x</i>) are the newcomers: for grandchildren, the birth rates applied to her children. Older sisters, aunts and grandmothers get none.</p>
+        <p>The square: call <i>R</i> the number of daughters per woman who live to the ages of motherhood. Then Focal has about 2<i>R</i> siblings and 8<i>R</i><sup>2</sup> cousins, because every parent has about 2<i>R</i> siblings and each of those about 2<i>R</i> children.</p>
+        <p>Why four siblings, not three, with four children per woman? Families differ in size, and large ones have more children to ask. Seen from the children, the average family is larger than seen from the mothers. In the model that adds about one.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p>These are relatives by descent. Partners, in-laws and step-parents are missing, and so is migration. Brothers and sisters are the children of the same mother. Somebody with few relatives here may have a full table.</p>
+        <p>The numbers are averages of the model. The families on the stage are single random draws from the same rates. The first ones were picked because they lie close to the average, and the button draws others at random. The woman in the middle is kept alive, so that her family can be followed.</p>
+        <p>In the model, chance alone decides who has children. Real families differ more: the Swedish registers show one person in twenty with three or four relatives at most, and one in twenty with more than 45.</p>
+        <p>For Sweden in 2018 the model, with rates that change from year to year, gives a woman of 35 about 20 living relatives, 8 of them cousins. The register study found 20 and 8. Both leave out great-grandparents and great-grandchildren.</p>
+        <p>A published projection for all countries counts 41 living relatives for a woman of 65 in 1950, on world average, and 25 in 2095. The way down is not straight. By our calculation the number first rose, because fewer children died.</p>
+        <p>A child’s death before the mother is 45 is not only a figure of the past. In 21 countries, all south of the Sahara, more than half of the mothers aged 45 to 49 have lost a child of any age.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>: birth rates by age of mother and death rates by age and sex, estimates to 2023, medium projection after. The calculations are our own, for relatives of both sexes. “As they really went” uses the rates of every year since 1950, and those of 1950 for the time before.</p>
+        <p>Method: H. Caswell (2019), <a href="https://doi.org/10.4054/DemRes.2019.41.24">The formal demography of kinship: a matrix formulation</a>, <i>Demographic Research</i> 41(24). H. Caswell and X. Song (2021), <a href="https://doi.org/10.4054/DemRes.2021.45.16">The formal demography of kinship III: kinship dynamics with time-varying demographic rates</a>, <i>Demographic Research</i> 45(16). The beginning of it all: L. A. Goodman, N. Keyfitz and T. W. Pullum (1974), <a href="https://doi.org/10.1016/0040-5809(74)90049-5">Family formation and the frequency of various kinship relationships</a>, <i>Theoretical Population Biology</i> 5.</p>
+        <p>All countries, 1950 to 2100: D. Alburez-Gutierrez, I. Williams and H. Caswell (2023), <a href="https://doi.org/10.1073/pnas.2315722120">Projections of human kinship for all countries</a>, <i>PNAS</i> 120(52). Cousins and the square: S. Jiang and others (2023), <a href="https://doi.org/10.4054/DemRes.2023.48.32"><i>Demographic Research</i> 48(32)</a>.</p>
+        <p>Swedish registers: M. Kolk and others (2023), <a href="https://doi.org/10.1215/00703370-10955240">The Swedish kinship universe</a>, <i>Demography</i> 60(5); the numbers are those in the press release of Stockholm University. Mothers who lost a child: E. Smith-Greenaway and others (2021), <a href="https://doi.org/10.1136/bmjgh-2020-004837"><i>BMJ Global Health</i></a>. Family size seen from mothers and from children: S. H. Preston (1976), <a href="https://doi.org/10.2307/2060423"><i>Demography</i> 13(1)</a>.</p>
+      </div></details>
+    </div>
+  </div>
+</section>

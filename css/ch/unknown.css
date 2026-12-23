@@ -1,0 +1,3 @@
+#unknown .kind { color: var(--ink-2); font-size: .92em; }
+#unknown .kind b { color: var(--accent); }
+#unknown .step .controls { margin-block: 14px; }

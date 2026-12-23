@@ -181,6 +181,14 @@
 /* states */
 #states .step .aside { font-size: 16px; color: var(--ink-2); }
 
+/* kin */
+#kin .result { margin-top: 16px; min-height: 5.4em; font-weight: 500; }
+
+/* unknown */
+#unknown .kind { color: var(--ink-2); font-size: .92em; }
+#unknown .kind b { color: var(--accent); }
+#unknown .step .controls { margin-block: 14px; }
+
 /* headlines */
 .press { max-width: calc(var(--wide) + 2 * var(--gutter)); margin-inline: auto; padding: 0 var(--gutter) clamp(90px, 20vh, 220px); }
 .press .six { max-width: 44em; padding-left: 1.2em; } .press .six li { margin: 0 0 .8em; }
