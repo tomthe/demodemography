@@ -121,17 +121,17 @@
 <nav class="map" id="map" aria-labelledby="map-title">
   <div class="map-head">
     <h2 id="map-title">From sunrise to night</h2>
-    <p>One chapter down, twenty to go. They build on each other, but each can be read alone, so read on or jump in. The page grows older with every part, and so do its colours.</p>
-    <p class="route">Only half an hour? Follow the seven chapters with a dot. At the end of each one a link takes you to the next.</p>
+    <p>One chapter down, twenty-three to go. They build on each other, but each can be read alone, so read on or jump in. The page grows older with every part, and so do its colours.</p>
+    <p class="route">Only half an hour? Follow the eight chapters with a dot. At the end of each one a link takes you to the next.</p>
   </div>
   <ol class="bands">
     <li class="p1"><a class="name" href="#people">People</a><ol><li class="short"><a href="#line">One life, one line</a></li><li><a href="#flows">Two ways in, two ways out</a></li><li><a href="#counting">How to count a crowd</a></li><li class="short"><a href="#risk">A count is not a risk</a></li></ol></li>
     <li class="p2"><a class="name" href="#age">Age</a><ol><li class="short"><a href="#pyramid">The shape of a country</a></li><li><a href="#standard">The comparison trap</a></li></ol></li>
-    <li class="p3"><a class="name" href="#death">Death</a><ol><li><a href="#gompertz">The law of mortality</a></li><li class="short"><a href="#lifetable">A thousand imaginary lives</a></li><li><a href="#unfolding">How we gained forty years</a></li></ol></li>
+    <li class="p3"><a class="name" href="#death">Death</a><ol><li><a href="#gompertz">The law of mortality</a></li><li class="short"><a href="#lifetable">A thousand imaginary lives</a></li><li><a href="#unfolding">How we gained forty years</a></li><li><a href="#frailty">Survivors are not like the rest of us</a></li></ol></li>
     <li class="p4"><a class="name" href="#birth">Birth</a><ol><li><a href="#replacement">How many children make a generation?</a></li><li class="short"><a href="#tempo">Fewer or later?</a></li></ol></li>
-    <li class="p5 late"><a class="name" href="#movement">Movement</a><ol><li class="short"><a href="#migration">People on the move</a></li></ol></li>
+    <li class="p5 late"><a class="name" href="#movement">Movement</a><ol><li class="short"><a href="#migration">People on the move</a></li><li><a href="#gravity">When and where people move</a></li></ol></li>
     <li class="p6 late"><a class="name" href="#change">Change</a><ol><li><a href="#transition">The great transition</a></li><li class="short"><a href="#momentum">Why populations cannot brake</a></li><li><a href="#forget">The population that forgets</a></li><li><a href="#future">Projecting the future</a></li><li><a href="#old">When does old age begin?</a></li></ol></li>
-    <li class="p7 late"><a class="name" href="#frontier">Frontier</a><ol><li><a href="#surface">A landscape of mortality</a></li><li><a href="#excess">More deaths than expected</a></li><li><a href="#apc">The puzzle without a solution</a></li><li><a href="#censor">Unfinished stories</a></li><li><a href="#headlines">What you know by now</a></li></ol></li>
+    <li class="p7 late"><a class="name" href="#frontier">Frontier</a><ol><li><a href="#surface">A landscape of mortality</a></li><li><a href="#excess">More deaths than expected</a></li><li><a href="#apc">The puzzle without a solution</a></li><li><a href="#censor">Unfinished stories</a></li><li><a href="#states">Well, ill, well again</a></li><li><a href="#headlines">What you know by now</a></li><li class="short"><a href="#you">Your line</a></li></ol></li>
   </ol>
 </nav>
 
@@ -551,7 +551,7 @@
     <h2>Death</h2>
     <div>
       <p>Everybody dies once, and in a few countries somebody has been writing it down for centuries. Out of those lists came something close to a law of nature, a machine for comparing centuries, and a surprise about survivors.</p>
-      <ol><li><a href="#gompertz">The law of mortality</a></li><li><a href="#lifetable">A thousand imaginary lives</a></li><li><a href="#unfolding">How we gained forty years</a></li></ol>
+      <ol><li><a href="#gompertz">The law of mortality</a></li><li><a href="#lifetable">A thousand imaginary lives</a></li><li><a href="#unfolding">How we gained forty years</a></li><li><a href="#frailty">Survivors are not like the rest of us</a></li></ol>
     </div>
   </div>
 </div>
@@ -790,7 +790,85 @@
     </div>
   </div>
 </section>
-
+<section class="chapter light p3" id="frailty" data-ch="frailty" data-toc="Survivors are not like the rest of us">
+  <header class="ch-head">
+    <h2>Survivors are not like the rest of us</h2>
+    <p class="lede">Among the very old, the <a class="term" href="#word-death-rate">death rate</a> climbs more slowly than <a class="term" href="#word-gompertz-law">Gompertz’s law</a> says. It looks as if ageing relents. Another explanation begins with those who are missing.</p>
+  </header>
+  <div class="scrolly flip">
+    <div class="stage"><canvas aria-label="Life lines of 1,000 people from the age of 50, in two lanes. The lines of the frail end sooner."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>Two kinds of people</h3>
+        <p>A thousand people set off at 50. The robust walk in the lower lane, the frail, at four times the risk, in the upper one. Nobody ever changes lane. Each line is <output data-out="per">five</output> people and ends where they die.</p>
+        <p>At 80, 334 of 500 robust people are left and 100 of 500 frail. At 90 it is 135 and 3.</p>
+        <p>The black line is the average risk of those still alive. It sinks, although nobody has become safer.</p>
+        <div class="controls march"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>Tilt the lanes</h3>
+        <p>Everybody’s risk doubles every six years. Lift the lanes to that slope, and height is the death rate.</p>
+        <p>The black line is now the death rate of the crowd. It starts near the upper ramp, ends on the lower one, and doubles every eight years on the way. Nobody in the crowd ages that slowly.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>A lane for everyone</h3>
+        <p>Lay the lanes flat again, now one for each person. Its height is their <dfn id="def-frailty">frailty</dfn>: a factor that multiplies their risk at every age. James Vaupel, Kenneth Manton and Eric Stallard named it in 1979.</p>
+        <p>Nobody can measure it. The hill shows the lanes of those still alive. At 100 their average frailty is half of what it was.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The bend in real people</h3>
+        <p>Tilt once more. The dots are women born in France between 1881 and 1890. The straight line is Gompertz’s law, fitted at 60 to 85.</p>
+        <p>At 105 it has 84 deaths for every 100 years lived. There were 56. With the right spread of frailty, the black line bends with the women. So selection can make the bend. That is no proof that it did.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Does it level off?</h3>
+        <p>In 2018 a study of 3,836 Italians found a <dfn>plateau</dfn>: from 105 on, just under half died each year. In 2023 another, of 3,789 French people, found a risk that went on rising, by 6% a year.</p>
+        <p>Here a hundred simulated studies look for a true rise of 6%. The red ones cannot rule out a plateau. A few wrong ages can fake one, too.</p>
+        <div class="controls size"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>Lines that cross</h3>
+        <p>Two groups with the same robust people. The frail of A have five times their risk, the frail of B two and a half times.</p>
+        <p>Yet from 85 on, A has the lower death rate. Of its 300 frail 29 are left, of B’s 93. A low death rate among the old can be the trace of a high one before.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Make A look safer</h3>
+        <p>Everyone in A now has 1.2 times the risk of the same kind of person in B. <b>Bring A’s death rate at 85 below that of B.</b> Only one slider can do it.</p>
+        <div class="controls play"></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">A crowd can change although nobody in it does, because some leave sooner than others.</p>
+    <div class="notes">
+      <details class="maths"><summary>The maths</summary><div class="body">
+        <p>A person with the frailty <i>z</i> has at age <i>x</i> the risk <i>z</i> times that of a reference person, whose risk follows Gompertz’s law:</p>
+        <math display="block"><mrow><mi>μ</mi><mo>(</mo><mi>x</mi><mo>|</mo><mi>z</mi><mo>)</mo><mo>=</mo><mi>z</mi><mo>⁢</mo><mi>a</mi><msup><mi>e</mi><mrow><mi>b</mi><mi>x</mi></mrow></msup></mrow></math>
+        <p>The death rate of the crowd uses the average frailty of those still alive, <span style="text-decoration:overline"><i>z</i></span>(<i>x</i>). In logarithms the two add up:</p>
+        <math display="block"><mrow><mi>ln</mi><mover><mi>μ</mi><mo>¯</mo></mover><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>ln</mi><mi>a</mi><mo>+</mo><mi>b</mi><mi>x</mi><mo>+</mo><mi>ln</mi><mover><mi>z</mi><mo>¯</mo></mover><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>
+        <p>This is the tilt. The height of a lane is ln <i>z</i>. Add the slope <i>b</i>, and each lane becomes a ramp and the black line the death rate. The bend is the fall of the average, seen from the side.</p>
+        <p>If frailty follows a gamma distribution with mean 1 and variance <i>σ</i><sup>2</sup> at the start, and <i>H</i>(<i>x</i>) = (<i>a</i>/<i>b</i>)(<i>e<sup>bx</sup></i> − 1) is the risk added up so far, then</p>
+        <math display="block"><mrow><mover><mi>z</mi><mo>¯</mo></mover><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>σ</mi><mn>2</mn></msup><mi>H</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mfrac><mo>,</mo><mspace width="1em"></mspace><mover><mi>μ</mi><mo>¯</mo></mover><mo>(</mo><mi>x</mi><mo>)</mo><mo>→</mo><mfrac><mi>b</mi><msup><mi>σ</mi><mn>2</mn></msup></mfrac></mrow></math>
+        <p>So the crowd’s rate ends on a plateau while every single risk goes on rising. In general the average rate changes by the average change of the single risks minus the variance of the risks among the survivors.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p><b>Frailty is a model.</b> It is a fixed factor, not a diagnosis, and it is inferred from the bend that it is meant to explain. Another shape of the single ramps would fit the same dots. The spread is no constant of nature either: it differs between birth years, countries, and women and men.</p>
+        <p><b>The lanes of the third and fourth step</b> are simulated: <i>b</i> = 0.112, <i>σ</i><sup>2</sup> = 0.128, fitted for this page to the French women from 75 to 109. Below 75 other causes, unrelated to age, add to the risk, so the black line begins there. Few women are behind the last dots: 54 deaths at 109.</p>
+        <p><b>A crossing in real tables.</b> In the United States’ <a class="term" href="#word-life-table">life tables</a> for 2023, Black Americans have the higher risk of dying up to age 85, 2.4 times that of white Americans at 20, and the lower one from 86 on. Two explanations are offered, and both may hold. Unequal lives had taken many of those most at risk before. And ages can be wrong: for people who died in 1985, checked against censuses of their childhood, the crossing vanished. The categories mark unequal conditions of life, not biology, and the crossing is no sign of strength.</p>
+        <p><b>A crossing needs inequality.</b> If everybody in one group has the same multiple of the risk in the other, the two rates approach each other and, with the numbers of the last step, never cross.</p>
+        <p><b>The hundred studies</b> each follow people from their 105th birthday to the last death, at a risk of 0.56 a year that rises by 6% with every year of age. A study is red if a rise is not significant at the 5% level. In the long run that happens to about two of three studies with 300 people, to one of five with 1,000 and to hardly any with 3,800, if every age is right and everybody is followed to the end. Very small shares of wrong ages can produce a plateau, but whether the Italian records contain that many is disputed.</p>
+        <p><b>A plateau is not immortality.</b> At a constant risk of 0.7 a year, one person in about 1,100 survives ten more years. Gompertz himself knew a table in which a quarter died in every year from 92 to 99.</p>
+        <p><b>The same trick elsewhere.</b> The longer ago people left prison, the smaller the share who go back in the next month, even if nobody’s own risk has changed. Those most likely to return have already done so.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>French women born 1881 to 1890: death rates by age and birth year, pooled, from the <a href="https://www.mortality.org">Human Mortality Database</a>, release of 25 September 2025. The two groups, the lanes and the hundred studies are calculated for this page.</p>
+        <p>J. W. Vaupel, K. G. Manton and E. Stallard (1979), <a href="https://doi.org/10.2307/2061224">The impact of heterogeneity in individual frailty on the dynamics of mortality</a>, <i>Demography</i> 16. To read on: J. W. Vaupel and A. I. Yashin (1985), <a href="https://doi.org/10.1080/00031305.1985.10479424">Heterogeneity’s ruses</a>, <i>The American Statistician</i> 39. J. W. Vaupel and Z. Zhang (2010), <a href="https://doi.org/10.4054/DemRes.2010.23.26">Attrition in heterogeneous cohorts</a>, <i>Demographic Research</i> 23. D. Steinsaltz and K. W. Wachter (2006), <a href="https://doi.org/10.1080/08898480500452117">on mortality rate deceleration and heterogeneity</a>, <i>Mathematical Population Studies</i> 13.</p>
+        <p>The plateau: E. Barbi and others (2018), <a href="https://doi.org/10.1126/science.aat3119">The plateau of human mortality</a>, <i>Science</i> 360; L. H. K. Dang and others (2023), <a href="https://doi.org/10.4054/DemRes.2023.48.11">on the French data</a>, <i>Demographic Research</i> 48; S. J. Newman (2018), <a href="https://doi.org/10.1371/journal.pbio.2006776">on errors as a cause of plateaus</a>, <i>PLoS Biology</i> 16, with a reply by K. W. Wachter in the same volume; C. G. Camarda (2022), <a href="https://doi.org/10.1016/j.tpb.2022.01.002">on what samples of this size can show</a>, <i>Theoretical Population Biology</i> 144.</p>
+        <p>The crossing: E. Arias, J. Xu and K. Kochanek (2025), <a href="https://doi.org/10.15620/cdc/174591">United States life tables, 2023</a>, <i>National Vital Statistics Reports</i> 74(6), Black and white people both without Hispanic origin; S. H. Preston and others (1996), <a href="https://doi.org/10.2307/2061872">on ages at death of older African Americans</a>, <i>Demography</i> 33. B. Gompertz (1825), <i>Philosophical Transactions of the Royal Society</i> 115.</p>
+      </div></details>
+    </div>
+  </div>
+</section>
 </section>
 
 <section class="part light p4" id="birth" data-toc="Birth">
@@ -981,7 +1059,7 @@
     <h2>Movement</h2>
     <div>
       <p>Moving is the only one of the three that can be undone. Two countries rarely agree on how many people went from one to the other. It is the hardest thing to foresee, and the quickest way to change a population.</p>
-      <ol><li><a href="#migration">People on the move</a></li></ol>
+      <ol><li><a href="#migration">People on the move</a></li><li><a href="#gravity">When and where people move</a></li></ol>
     </div>
   </div>
 </div>
@@ -1059,7 +1137,80 @@
     </div>
   </div>
 </section>
-
+<section class="chapter dark p5" id="gravity" data-ch="gravity" data-toc="When and where people move">
+  <header class="ch-head">
+    <h2>When and where people move</h2>
+    <p class="lede">Why somebody moves is a private matter. How many do, at what age and to which place, can be calculated. It works well, as far as the next border.</p>
+  </header>
+  <div class="scrolly flip">
+    <div class="stage"><canvas aria-label="A wall of people of every age. Those who moved within a year fall out of it and form a curve with its peak at 21."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>One in five at 21</h3>
+        <p>Sweden in 2024: 200 people of every age, from 1 to 99. Everybody who stays in the same municipality all year fades away. Those who move drop down.</p>
+        <p>At 21 it is one in five, at 80 one in 100. One-year-olds move as often as 35-year-olds, because their parents do.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The young come, all ages go</h3>
+        <p>Now a capital. Above the line are people who moved into Tokyo, below it those who moved out, the same number of dots each.</p>
+        <p>Rates of moving by age are called a <dfn id="def-migration-schedule">migration schedule</dfn>. Andrei Rogers and Luis Castro compared more than 500 of them from seven countries. The hill in the early twenties kept coming back.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Where do they go?</h3>
+        <p>In Sweden 231,048 moves in 2024 led to another county. The dots first stand in the county they left. A ring shows how many really arrived.</p>
+        <p>Suppose we knew nothing and gave each the same share. Pink dots are right by luck: 58 of 100.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Add size</h3>
+        <p>Now a county with twice the people gets twice the share. Dots leave the north and jump to Stockholm, Skåne and Västra Götaland, around Gothenburg.</p>
+        <p>74 of 100 are right.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Add distance</h3>
+        <p>Divide by the distance: twice as far, half as many. Dots jump back to the neighbours, and 85 of 100 are right.</p>
+        <p>This is the <dfn id="def-gravity-model">gravity model</dfn>, named after Newton’s formula. George Zipf published it in 1946. No force pulls anybody.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The same law for the world</h3>
+        <p>Now 276 million people who live in a country they were not born in, sent out by the same rules: 12, 13, 21.</p>
+        <div class="controls three"></div>
+        <p>Inside Sweden, size and distance nearly do it. Between countries there are borders.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>What the law does not know</h3>
+        <p>Every dot now jumps to where people really live. India empties, the United States fills up.</p>
+        <p>The law’s largest corridor on Earth runs from India to China, with 4.2 million people. There are 7,765. From Mexico to the United States it has 1.9 million, and there are 11.3 million. Wages, visas, languages, wars and relatives who went first are not in the formula.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Turn the distance up</h3>
+        <p>At 0 distance does not matter, at 1 twice as far means half as many, at 2 a quarter. Which strength puts most people in the right place? Find the top of the hill in Sweden, then in the world.</p>
+        <div class="controls play"></div>
+        <p>The small tick is the textbook fit. Point at a place or tap it: the people who left it light up.</p>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">People move young, to large places and to near ones. Inside a country that nearly tells you where they go. Between countries it is right about one person in five.</p>
+    <div class="notes">
+      <details class="maths"><summary>The maths</summary><div class="body">
+        <math display="block"><mrow><msub><mi>T</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>O</mi><mi>i</mi></msub><mo>·</mo><mfrac><mrow><msub><mi>P</mi><mi>j</mi></msub><mo>/</mo><msubsup><mi>d</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>γ</mi></msubsup></mrow><mrow><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>P</mi><mi>k</mi></msub><mo>/</mo><msubsup><mi>d</mi><mrow><mi>i</mi><mi>k</mi></mrow><mi>γ</mi></msubsup></mrow></mfrac></mrow></math>
+        <p><i>T</i> is the number of people the law sends from place <i>i</i> to place <i>j</i>, <i>O</i> the number who left <i>i</i>, <i>P</i> the population of a possible destination, <i>d</i> its distance and <i>γ</i> the strength of distance. Equal shares means <i>P</i> = 1 and <i>γ</i> = 0, size alone <i>γ</i> = 0, size ÷ distance <i>γ</i> = 1.</p>
+        <p>People in the right place: for every pair take the smaller of law and fact, add up, divide by everybody who moved. The leavers of each place are given, so the law is spared the harder half of the question.</p>
+        <p>The textbook form predicts that half too: <math><mrow><mi>T</mi><mo>=</mo><mi>k</mi><msubsup><mi>P</mi><mi>i</mi><mi>α</mi></msubsup><msubsup><mi>P</mi><mi>j</mi><mi>β</mi></msubsup><mo>/</mo><msup><mi>d</mi><mi>γ</mi></msup></mrow></math>, a straight line in logarithms. Fitted to the 420 flows between Swedish counties, <i>γ</i> is 0.74 and size and distance explain 81 per cent of the variation. Fitted to 6,823 pairs of countries it is 1.33, and they explain 38 per cent. These are the ticks in the last step. They differ from the top of the hill because a fit in logarithms gives a flow of ten people the same weight as one of ten thousand.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p>The Swedish figures count moves in one year, the figures for the world people alive in 2024, whenever they came. Part of the gap between 85 and 21 comes from that. The migrant numbers are UN estimates. Included are pairs with at least 1,000 people between 160 countries with more than a million inhabitants.</p>
+        <p>The distance between countries runs from the middle of one population to the middle of the other. By that measure Mexico and the United States lie 2,500 km apart, although they touch.</p>
+        <p>The law describes a map. It does poorly as a forecast: for a single pair of countries the usual models did worse than the plain average of its past flows in about nine cases out of ten (Beyer and others, 2022).</p>
+        <p>The curves for Tokyo are the smooth schedules that Rogers and Castro fitted to the moves of 1970, drawn from age 1 and to the same area. Registers miss moves that nobody reports. The numbers beside the maps are exact, the dots are rounded so that their pink share agrees with them. Places are pushed apart a little so that their rings fit.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>Moves in Sweden by age and between counties, 2024: own calculation from open data of <a href="https://www.statistikdatabasen.scb.se/">Statistics Sweden</a>. Migrants by country of birth and residence, 2024: United Nations, <a href="https://www.un.org/development/desa/pd/content/international-migrant-stock"><i>International Migrant Stock 2024</i></a>. Outline and positions: Natural Earth.</p>
+        <p>A. Rogers and L. J. Castro (1981), <a href="https://pure.iiasa.ac.at/id/eprint/1543/"><i>Model Migration Schedules</i></a>, IIASA. E. G. Ravenstein (1885), <a href="https://doi.org/10.2307/2979181">The laws of migration</a>, <i>Journal of the Statistical Society of London</i> 48(2), who found that most migrants go only a short distance. G. K. Zipf (1946), <a href="https://doi.org/10.2307/2087063">The P₁P₂/D hypothesis</a>, <i>American Sociological Review</i> 11(6). S. A. Stouffer (1940), <a href="https://doi.org/10.2307/2084520">Intervening opportunities</a>, <i>American Sociological Review</i> 5(6), who counted the chances on the way instead of the kilometres. J. E. Cohen and others (2008), <a href="https://doi.org/10.1073/pnas.0808185105">International migration beyond gravity</a>, <i>PNAS</i> 105(40). R. M. Beyer, J. Schewe and H. Lotze-Campen (2022), <a href="https://doi.org/10.1057/s41599-022-01067-x">Gravity models do not explain, and cannot predict, international migration dynamics</a>, <i>Humanities and Social Sciences Communications</i> 9.</p>
+      </div></details>
+    </div>
+  </div>
+</section>
 </section>
 
 <section class="part dark p6" id="change" data-toc="Change">
@@ -1199,6 +1350,7 @@
   </div>
   <div class="ch-foot">
     <p class="keep">Populations have a long braking distance, because the parents of the next decades are already here.</p>
+    <p class="next">On the half-hour route the next stop is <a href="#you">Your line</a>.</p>
     <div class="notes">
       <details class="maths"><summary>How far does it roll?</summary><div class="body">
         <p>Compare the population with the one it is heading for. If fertility stays at replacement level and the death rates stay as they are, the population ends up constant, with a fixed share of people at every age: <i>c</i><sub>s</sub>(<i>x</i>). Today the share is <i>c</i>(<i>x</i>). The <dfn>momentum factor</dfn> <i>M</i> is the final size divided by the size today (S. H. Preston and M. Guillot 1997):</p>
@@ -1479,7 +1631,7 @@
     <h2>Frontier</h2>
     <div>
       <p>After dark, the tools and quarrels of research today: 270 years of death as a landscape, a puzzle that cannot be solved, stories without an ending, and the family around one person.</p>
-      <ol><li><a href="#surface">A landscape of mortality</a></li><li><a href="#excess">More deaths than expected</a></li><li><a href="#apc">The puzzle without a solution</a></li><li><a href="#censor">Unfinished stories</a></li><li><a href="#headlines">What you know by now</a></li></ol>
+      <ol><li><a href="#surface">A landscape of mortality</a></li><li><a href="#excess">More deaths than expected</a></li><li><a href="#apc">The puzzle without a solution</a></li><li><a href="#censor">Unfinished stories</a></li><li><a href="#states">Well, ill, well again</a></li><li><a href="#headlines">What you know by now</a></li><li><a href="#you">Your line</a></li></ol>
     </div>
   </div>
 </div>
@@ -1803,7 +1955,85 @@
     </div>
   </div>
 </section>
-
+<section class="chapter dark p7" id="states" data-ch="states" data-toc="Well, ill, well again">
+  <header class="ch-head">
+    <h2>Well, ill, well again</h2>
+    <p class="lede">In the European Union women live 5.2 years longer than men. By their own account, 0.7 of these years are free of health limits (2024). Neither ruler of old age could see that. Healthy years are harder to count than years, because people fall ill and most get well again.</p>
+  </header>
+  <div class="scrolly flip">
+    <div class="stage"><canvas aria-label="Three rooms: well, ill and dead. A hundred people grow up together and move between them."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>Three rooms</h3>
+        <p>A hundred newborns grow up together. Each is always in one of three rooms: well, ill or dead. “Ill” means what the EU’s survey asks: limited by one’s health for at least six months.</p>
+        <p>The arrows are as wide as the yearly risks, and there is a way back. In New Haven, USA, 420 people aged 70 and over came to need help with bathing, dressing or walking. 342 managed alone again, most of them not for good.</p>
+        <p class="aside">A model, tuned to Europe. The people are simulated.</p>
+        <div class="controls film"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>A line for every life</h3>
+        <p>Each person leaves a line: thick while well, a third as wide while ill. Then the lines lie down, the longest at the bottom.</p>
+        <p>Follow the white one. Ten of the hundred fall ill once and stay ill. All others come back at least once. An average life holds three illnesses of 5.7 years.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The thick ink sinks</h3>
+        <p>Go through the ages and sort whoever is alive. The thick ink sinks, the thin ink floats, and nothing is lost.</p>
+        <p>Shared out among the hundred, the thick ink makes 64.5 years each: the <dfn id="def-healthy-life-expectancy">healthy life expectancy</dfn>. Eurostat’s figure for 2024 is 65.2 of 81.5 years.</p>
+        <p>It is a sum over whole lives. Illness does not begin at 65: nearly half of the ill years here come before that birthday.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>One survey, two worlds</h3>
+        <p>Every survey finds the same in these two worlds: at 80, 56% of the living are ill.</p>
+        <p>Pull the threads apart. <output data-out="one">On the left</output> illness comes about once in a life and stays 16 years. <output data-out="two">On the right</output> it comes seven times and leaves after two and a half.</p>
+        <p>A photograph of a population cannot tell them apart. Somebody has to ask the same people again. Most official figures rest on photographs.</p>
+        <div class="controls reading"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>Will longer lives be healthier lives?</h3>
+        <p>Three futures leave today’s curves. If illness starts five years later, ill years shrink. James Fries expected this in 1980: the <dfn>compression of morbidity</dfn>.</p>
+        <p>If the ill live as long as the well, life gains 3.8 years, 3.0 of them ill, years that today are not lived at all. With both, the ill years stay as they are.</p>
+        <p>What has happened depends on what you count. In England women of 65 gained 3.6 years from 1991 to 2011: 4.4 without cognitive impairment, 0.5 without disability.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Three more years</h3>
+        <p><b>Add three years of life with less than one healthy year among them.</b></p>
+        <p>Then keep the three years and bring the ill ones back to 17. How much later must illness start?</p>
+        <div class="controls play"></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">Healthy years are a sum over a life with ways back. To see the ways, one has to follow the people.</p>
+    <div class="notes">
+      <details class="maths"><summary>The maths</summary><div class="body">
+        <p><i>H</i>(<i>x</i>) and <i>I</i>(<i>x</i>) are the shares of a birth <a class="term" href="#word-cohort">cohort</a> that are well and ill at age <i>x</i>. Four rates move people: onset <i>o</i>, recovery <i>r</i>, and the <a class="term" href="#word-death-rate">death rates</a> <i>m<sub>H</sub></i> of the well and <i>m<sub>I</sub></i> of the ill.</p>
+        <math display="block"><mrow><mfrac><mrow><mi>d</mi><mi>H</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>=</mo><mo>−</mo><mo>(</mo><mi>o</mi><mo>+</mo><msub><mi>m</mi><mi>H</mi></msub><mo>)</mo><mi>H</mi><mo>+</mo><mi>r</mi><mi>I</mi></mrow></math>
+        <math display="block"><mrow><mfrac><mrow><mi>d</mi><mi>I</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>=</mo><mi>o</mi><mi>H</mi><mo>−</mo><mo>(</mo><mi>r</mi><mo>+</mo><msub><mi>m</mi><mi>I</mi></msub><mo>)</mo><mi>I</mi></mrow></math>
+        <p>The area under <i>H</i> is the number of years well, the area under <i>I</i> the number of years ill, and together they are <a class="term" href="#word-life-expectancy">life expectancy</a>. This is a <dfn>multistate life table</dfn>: a <a class="term" href="#word-life-table">life table</a> in which people can come back.</p>
+        <p>In the model <i>o</i> = 0.020 + 0.0227 e<sup>0.0619 (<i>x</i> − 50)</sup> and <i>r</i> = 0.15 e<sup>−0.02 (<i>x</i> − 50)</sup> a year, <i>m<sub>I</sub></i> = 2 <i>m<sub>H</sub></i>, and everybody together dies at the rates of the EU in 2023. An arrow marked “13 of 100” means 13 moves in 100 years lived in that room.</p>
+        <p>Daniel Sullivan’s shortcut of 1971 needs no moves, only a life table and the share <i>p</i>(<i>a</i>) of ill people of each age in a survey. <i>L</i>(<i>a</i>) are the years that the table’s people live at age <i>a</i>, <i>l</i>(<i>x</i>) those who reach <i>x</i>:</p>
+        <math display="block"><mrow><msub><mi>e</mi><mi>H</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>l</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mfrac><munder><mo>∑</mo><mrow><mi>a</mi><mo>≥</mo><mi>x</mi></mrow></munder><mi>L</mi><mo>(</mo><mi>a</mi><mo>)</mo><mo>(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo>(</mo><mi>a</mi><mo>)</mo><mo>)</mo></mrow></math>
+        <p>That is the sunken tapestry, column by column.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p><b>What counts as healthy.</b> Eurostat’s <i>healthy life years</i> are years without limits in usual activities, as people say themselves. The World Health Organization’s <i>healthy life expectancy</i> counts every year in part, by the severity of illness. For the same Swedish women, Eurostat has 66.0 healthy years (2024), the WHO 70.9 (2023). Answers also depend on language and habit: on paper Bulgarian women have 71.4 healthy years, Swiss women 56.5. Do not rank countries by them.</p>
+        <p><b>Women and men.</b> In the EU of 2024 women could expect 84.1 years, 65.5 of them without limits, men 78.9 and 64.8. The survey leaves out people in nursing homes.</p>
+        <p><b>The world.</b> By the WHO’s modelled estimates life grew by 6.2 years from 2000 to 2023, 4.9 of them healthy.</p>
+        <p><b>The shortcut reacts late.</b> If the risk of falling ill were halved overnight, the healthy years of the model would jump from 64.5 to 72.0. Sullivan’s method, fed with surveys, would show 65.2 after one year and 71.1 after ten, because people who are already ill still answer. For slow change it works well.</p>
+        <p><b>The model has no memory.</b> It forgets how long somebody has been ill. In New Haven 81% of those who came to need help recovered, but only 60% of those who had needed it for three months. That the ill die at twice the rate of the well, and how fast they recover, are assumptions. Among Belgian adults followed from 2001 to 2010 it was 1.8 times with some limits and 3.0 times with severe ones.</p>
+        <p><b>Three names for the future.</b> Fries spoke of compression, and it needs illness to retreat faster than death. Ernest Gruenberg wrote in 1977 of the opposite, more years with illness because medicine keeps the ill alive. Those years are lives that would have ended. Kenneth Manton expected in 1982 more ill years, but milder ones.</p>
+        <p><b>The machine is old.</b> In 1760 Daniel Bernoulli sorted people into those who had never had smallpox, those immune to it and the dead. Without smallpox, he found, life would last 29 years and 9 months instead of 26 years and 7 months. With other names on the rooms the same arithmetic gives a working life: 37.5 years in the EU of 2025.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>Healthy life years, share of people with limits by age, working life: Eurostat, <a href="https://ec.europa.eu/eurostat/databrowser/view/hlth_hlye">hlth_hlye</a>, hlth_silc_06 and lfsi_dwl_a, read in December 2026. Death rates of the EU, 2023: United Nations, <i>World Population Prospects 2024</i>. WHO figures: Global Health Observatory, life expectancy and healthy life expectancy at birth, revision of October 2026.</p>
+        <p>The hundred lives are simulated. Onset and recovery are fitted to the share of people with limits in the EU’s survey of 2024. The lives were drawn many times and those kept that together come closest to the exact curves, within four in a hundred at every birthday. In the two worlds the shares of ill people differ by at most one point at every age from 16, where the EU’s survey begins.</p>
+        <p>New Haven: S. E. Hardy and T. M. Gill (2005), <a href="https://doi.org/10.1001/archinte.165.1.106">Factors associated with recovery of independence among newly disabled older persons</a>, <i>Archives of Internal Medicine</i> 165; and (2004), <a href="https://doi.org/10.1001/jama.291.13.1596">Recovery from disability among community-dwelling older persons</a>, <i>JAMA</i> 291. England: C. Jagger and others (2016), <a href="https://doi.org/10.1016/S0140-6736(15)00947-2">A comparison of health expectancies over two decades in England</a>, <i>Lancet</i> 387. Belgium: N. Berger and others (2015), <a href="https://doi.org/10.1186/s13690-015-0073-0"><i>Archives of Public Health</i> 73</a>.</p>
+        <p>D. F. Sullivan (1971), <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC1937122/">A single index of mortality and morbidity</a>, <i>HSMHA Health Reports</i> 86. J. F. Fries (1980), <a href="https://doi.org/10.1056/NEJM198007173030304">Aging, natural death, and the compression of morbidity</a>, <i>New England Journal of Medicine</i> 303. E. M. Gruenberg (1977), <a href="https://doi.org/10.2307/3349592">The failures of success</a>, and K. G. Manton (1982), <a href="https://doi.org/10.2307/3349767">Changing concepts of morbidity and mortality in the elderly population</a>, both <i>Milbank Memorial Fund Quarterly</i>. C. D. Mathers and J.-M. Robine (1997), <a href="https://doi.org/10.1136/jech.51.1.80">How good is Sullivan’s method?</a>, <i>Journal of Epidemiology and Community Health</i> 51.</p>
+        <p>D. Bernoulli, translated by S. Blower (2004), <a href="https://doi.org/10.1002/rmv.443">An attempt at a new analysis of the mortality caused by smallpox</a>, <i>Reviews in Medical Virology</i> 14. A. Rogers, R. G. Rogers and A. Belanger (1990), <a href="https://doi.org/10.1093/geront/30.5.640">Longer life but worse health?</a>, <i>The Gerontologist</i> 30. To read on: Eurostat, <a href="https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Healthy_life_years_statistics">Healthy life years statistics</a>.</p>
+      </div></details>
+    </div>
+  </div>
+</section>
 
 
 <section class="chapter dark p7" id="headlines" data-plain="headlines" data-toc="What you know by now">
@@ -1822,7 +2052,79 @@
     </ol>
   </div>
 </section>
+<section data-short class="chapter dark p7" id="you" data-ch="you" data-toc="Your line">
+  <header class="ch-head">
+    <h2>Your line</h2>
+    <p class="lede">This page began with one line and has followed billions of others since. Time to look for yours, and then to step back until everybody is in the picture.</p>
+  </header>
+  <div class="scrolly">
+    <div class="stage"><canvas aria-label="The diagram of the first chapter once more: years to the right, age upwards, and a single life line climbing to today."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3 class="t-again">One line again</h3>
+        <p class="t-line">This is the diagram of the first chapter. You have not drawn your own line yet, so an example stands in for it: somebody born in Germany in 1985.</p>
+        <p class="t-far">How long will it be? Nobody can say that of one person, only of many. Of the people born that year and alive today, half of the women are expected to pass 91 and half of the men 88, by the UN’s projection.</p>
+        <div class="t-ask"></div>
+      </div></div>
 
+      <div class="step"><div>
+        <h3 class="t-came">Who was here in 1985</h3>
+        <p>Now one line is ten million people. Bright lines are alive, dim ones have ended.</p>
+        <p class="t-here">In 1985 there were 4.9 billion people. Of every 100 of them, 63 are still here.</p>
+        <p class="t-since">Everybody below the white line was born later: 63 of every 100 people alive today.</p>
+      </div></div>
+
+      <div class="step long"><div>
+        <h3>Step back</h3>
+        <p>Keep scrolling. More and more years fit into the picture, and every life gets shorter.</p>
+        <p>Soon there is no room left on the ground. The lines rise and spread out in order of birth, so that every centimetre holds the same number of people.</p>
+      </div></div>
+
+      <div class="step"><div>
+        <h3>Everybody</h3>
+        <p>About 117 billion people have been born so far. From here, every life is a point. Half of them came before about the year 200.</p>
+        <p>One in 14 is alive now: the strip of colour. “Behind every man now alive stand thirty ghosts,” Arthur C. Clarke wrote in 1968, and he had it right. Today there are thirteen, because so many of us are alive.</p>
+        <p>It is a careful guess. For more than 99% of that time nobody counted. Touch a point, and it tells you its year.</p>
+      </div></div>
+
+      <div class="step long back-in"><div>
+        <h3>And back</h3>
+        <p class="t-home">The same way home. The point becomes a stroke, and the stroke a line.</p>
+        <p class="t-in">It has been in the numbers of this page all along: one of the 136 million births of 1985, and one of the 8.3 billion people alive today. So has yours.</p>
+      </div></div>
+
+      <div class="step"><div class="dawn">
+        <h3>While you were reading</h3>
+        <p>Since you opened this page about <output data-out="deaths">2,420</output> people have died, and <output data-out="births">5,040</output> children were born.</p>
+        <p><output data-out="see">3,710</output> of these children are expected to see the year 2100.</p>
+        <p class="last">Somewhere a new line has just begun.</p>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">From far away every life is a point. From here it is a line.</p>
+    <div class="notes">
+      <details class="maths"><summary>How do you count everybody?</summary><div class="body">
+        <p>Take the number of people <i>P</i> at a few moments in history and the births per person and year, <i>b</i>. Between two moments let the population grow at a steady rate <i>r</i>. Then the births in between are about</p>
+        <math display="block"><mrow><mi>B</mi><mo>=</mo><mi>b</mi><mo>⁢</mo><mfrac><mrow><msub><mi>P</mi><mn>2</mn></msub><mo>−</mo><msub><mi>P</mi><mn>1</mn></msub></mrow><mi>r</mi></mfrac></mrow></math>
+        <p>and all the pieces are added up. The Population Reference Bureau starts with two people in 190,000 BC and arrives at 107.9 billion births by 1950. From there on we add the UN’s births, year by year: 117.6 billion by the middle of 2026. The Bureau’s own sum for 2022 is 117.0 billion, ours for the middle of that year 117.1.</p>
+        <p>The dead for every living person are the ever born minus the living, divided by the living: 30.0 in 1968, 13.2 in 2026.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p>Two people at the start and 80 births per 1,000 people until the year 1 are conventions. Other authors have arrived at 46 to 84 billion. Nobody can say who was number 112 billion. The number is there to show how late in the story we all come.</p>
+        <p>Every newborn counts, also the many who lived only for days.</p>
+        <p>In the wide view height means nothing. It gives the points room. The lengths of lives that began before 1950 come from a model, with a <a class="term" href="#word-life-expectancy">life expectancy</a> of 27 years up to 1800, 31 in 1900 and 46 in 1950. It gives 2.5 billion people for 1950, as the UN has it.</p>
+        <p>“Expected to see 2100” is the UN’s medium projection for all children born in 2026: 74 of 100. In Nigeria it is about 40, in Germany and Japan more than 90. The counter runs at the average pace of 2026, 4.2 births and 2.0 deaths a second.</p>
+        <p>Your year of birth and your country have not left your browser.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>T. Kaneda and C. Haub (2022), <a href="https://www.prb.org/articles/how-many-people-have-ever-lived-on-earth/">How many people have ever lived on Earth?</a>, Population Reference Bureau. An earlier attempt, 69 billion by 1960: N. Keyfitz (1966), <a href="https://doi.org/10.2307/2060184">How many people have lived on the earth?</a>, <i>Demography</i> 3(2).</p>
+        <p>People, births and deaths since 1950: United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>. Estimates to 2023, then the medium projection, so that “today” is a projection too. The ages that half of a birth year will pass follow the people born then through the death rates of each year of their lives.</p>
+        <p>A. C. Clarke (1968), <i>2001: A Space Odyssey</i>, foreword; checked against <a href="https://www.bbc.com/news/magazine-16870579">BBC News</a>, 4 February 2012.</p>
+      </div></details>
+    </div>
+  </div>
+</section>
 </section>
 
 </main>
@@ -1853,12 +2155,12 @@
     <div id="word-excess-mortality"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 32C12 27 14 32 18 31C22 30 23 8 28 8C33 8 33 31 38 30C41 30 43 28 45 28C40 34 10 34 4 32Z" fill="var(--accent)" opacity=".5"/><path d="M4 32C12 27 14 32 18 31C22 30 23 8 28 8C33 8 33 31 38 30C41 30 43 28 45 28" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="M4 33C14 28 18 34 26 32S38 28 45 31" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="0.1 4" stroke-linecap="round"/><path d="M4 45L45 45" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><dt><a href="#excess">Excess mortality</a></dt><dd>Deaths observed minus the deaths that would have been expected in the same weeks. The second number is always an estimate.</dd></div>
     <div id="word-fertility-rate-by-age"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 42C13 42 15 12 22 12S33 42 44 42" stroke="url(#g-over)" stroke-width="3" fill="none"/><path d="M4 45L45 45" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><dt><a href="#replacement">Fertility rate by age</a></dt><dd>Births to women of one age divided by the person-years lived by women of that age.</dd></div>
     <div id="word-flow"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><circle cx="6" cy="34" r="3" fill="url(#g-up)"/><circle cx="15" cy="30" r="3" fill="url(#g-up)"/><circle cx="24" cy="24" r="3" fill="url(#g-up)"/><circle cx="33" cy="17" r="3" fill="url(#g-up)"/><path d="M6 44L42 20M36.5 20.2L42 20L39.7 25" stroke="currentColor" stroke-width="2" fill="none"/><path d="M6 24L34 6M28.5 6.1L34 6L31.6 11" stroke="currentColor" stroke-width="2" fill="none"/></svg><dt><a href="#def-flow">Flow</a></dt><dd>Events during a period: births, deaths, arrivals, departures. A flow needs a time span, a stock needs a date.</dd></div>
-    <div id="word-frailty"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 34L34 4" stroke="currentColor" stroke-width="1.4" fill="none" opacity="0.5"/><path d="M4 42L42 4" stroke="currentColor" stroke-width="1.4" fill="none" opacity="0.5"/><path d="M14 44L46 12" stroke="currentColor" stroke-width="1.4" fill="none" opacity="0.5"/><path d="M4 34C16 23 24 20 32 20S42 17 46 14" stroke="url(#g-over)" stroke-width="4" fill="none"/></svg><dt>Frailty</dt><dd>A person’s own multiplier of risk, compared with others of the same age. The frail die earlier, so survivors are a selection.</dd></div>
+    <div id="word-frailty"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 34L34 4" stroke="currentColor" stroke-width="1.4" fill="none" opacity="0.5"/><path d="M4 42L42 4" stroke="currentColor" stroke-width="1.4" fill="none" opacity="0.5"/><path d="M14 44L46 12" stroke="currentColor" stroke-width="1.4" fill="none" opacity="0.5"/><path d="M4 34C16 23 24 20 32 20S42 17 46 14" stroke="url(#g-over)" stroke-width="4" fill="none"/></svg><dt><a href="#def-frailty">Frailty</a></dt><dd>A person’s own multiplier of risk, compared with others of the same age. The frail die earlier, so survivors are a selection.</dd></div>
     <div id="word-gompertz-law"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 40H15V31H24V22H33V13H42V6" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M6 42L43 5" stroke="url(#g-over)" stroke-width="4" fill="none"/></svg><dt><a href="#def-gompertz-law">Gompertz law</a></dt><dd>From middle age on, the risk of dying rises by a constant percentage per year. In most populations it doubles every seven to eight years.</dd></div>
-    <div id="word-gravity-model"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 30L34 14" stroke="currentColor" stroke-width="5" fill="none"/><path d="M15 30L40 40" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="15" cy="30" r="9" fill="currentColor"/><circle cx="35" cy="13" r="6" fill="currentColor"/><circle cx="41" cy="40" r="3.4" fill="currentColor"/></svg><dt>Gravity model</dt><dd>The number of moves between two places grows with the size of both and falls with the distance between them.</dd></div>
+    <div id="word-gravity-model"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 30L34 14" stroke="currentColor" stroke-width="5" fill="none"/><path d="M15 30L40 40" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="15" cy="30" r="9" fill="currentColor"/><circle cx="35" cy="13" r="6" fill="currentColor"/><circle cx="41" cy="40" r="3.4" fill="currentColor"/></svg><dt><a href="#def-gravity-model">Gravity model</a></dt><dd>The number of moves between two places grows with the size of both and falls with the distance between them.</dd></div>
     <div id="word-hazard"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 44L40 8" stroke="url(#g-up)" stroke-width="2.5" fill="none"/><path d="M16 29L16 26" stroke="currentColor" stroke-width="2.5" fill="none"/><path d="M23 22L23 17" stroke="currentColor" stroke-width="2.5" fill="none"/><path d="M30 15L30 7" stroke="currentColor" stroke-width="2.5" fill="none"/><path d="M37 8L37 -4" stroke="currentColor" stroke-width="2.5" fill="none"/></svg><dt><a href="#def-hazard">Hazard</a></dt><dd>The risk of an event at one moment, for those to whom it has not yet happened.</dd></div>
     <div id="word-hazard-ratio"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 32L32 4" stroke="url(#g-over)" stroke-width="3" fill="none"/><path d="M12 44L44 12" stroke="url(#g-over)" stroke-width="3" fill="none"/><path d="M28 26L28 11M25.1 15.7L28 11L30.9 15.7" stroke="currentColor" stroke-width="1.8" fill="none"/></svg><dt><a href="#def-hazard-ratio">Hazard ratio</a></dt><dd>How many times higher the hazard is in one group than in another.</dd></div>
-    <div id="word-healthy-life-expectancy"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 42L26 22" stroke="url(#g-up)" stroke-width="6" fill="none"/><path d="M26 22L38 10" stroke="url(#g-up)" stroke-width="1.6" fill="none"/><circle cx="39" cy="9" r="3" fill="url(#g-up)"/></svg><dt>Healthy life expectancy</dt><dd>The average number of years lived in good health under the rates of one calendar year. It depends on what counts as healthy.</dd></div>
+    <div id="word-healthy-life-expectancy"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 42L26 22" stroke="url(#g-up)" stroke-width="6" fill="none"/><path d="M26 22L38 10" stroke="url(#g-up)" stroke-width="1.6" fill="none"/><circle cx="39" cy="9" r="3" fill="url(#g-up)"/></svg><dt><a href="#def-healthy-life-expectancy">Healthy life expectancy</a></dt><dd>The average number of years lived in good health under the rates of one calendar year. It depends on what counts as healthy.</dd></div>
     <div id="word-intrinsic-growth-rate"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 41C24 40 34 32 42 6" stroke="currentColor" stroke-width="3" fill="none"/><path d="M4 45L45 45" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><dt><a href="#def-intrinsic-growth-rate">Intrinsic growth rate</a></dt><dd>The rate at which a closed population would finally grow or shrink if its birth and death rates by age never changed.</dd></div>
     <div id="word-kaplan-meier-curve"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 6H14V13H21V19H31V29H38V37H45" stroke="url(#g-over)" stroke-width="3" fill="none"/><path d="M26 16L26 22" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M35 26L35 32" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><dt><a href="#def-kaplan-meier-curve">Kaplan–Meier curve</a></dt><dd>Survival estimated from unfinished observations: at every event, multiply by the share of those still followed who got past it.</dd></div>
     <div id="word-kinship-model"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 9L24 24" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M34 9L24 24" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M24 24L16 40" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M24 24L32 40" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M14 9L9 24" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="14" cy="8" r="3.6" fill="url(#g-up)"/><circle cx="34" cy="8" r="3.6" fill="url(#g-up)"/><circle cx="24" cy="24" r="4.6" fill="url(#g-up)"/><circle cx="9" cy="24" r="3.4" fill="url(#g-up)"/><circle cx="16" cy="40" r="3.4" fill="url(#g-up)"/><circle cx="32" cy="40" r="3.4" fill="url(#g-up)"/></svg><dt>Kinship model</dt><dd>How many living parents, siblings, cousins or grandchildren an average person has at each age, given birth and death rates.</dd></div>
@@ -1870,10 +2172,10 @@
     <div id="word-lifespan-inequality"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 41C14 40 18 28 24 28S36 41 44 41" stroke="currentColor" stroke-width="2" fill="none"/><path d="M20 41C28 41 28 7 32 7S37 41 44 41" stroke="url(#g-over)" stroke-width="3" fill="none"/><path d="M4 45L45 45" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><dt><a href="#unfolding">Lifespan inequality</a></dt><dd>How far ages at death are spread around their average. It has fallen as life expectancy rose.</dd></div>
     <div id="word-median-age"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><circle cx="16" cy="43" r="2.2" fill="url(#g-up)"/><circle cx="24" cy="43" r="2.2" fill="url(#g-up)"/><circle cx="32" cy="43" r="2.2" fill="url(#g-up)"/><circle cx="16" cy="37.6" r="2.2" fill="url(#g-up)"/><circle cx="24" cy="37.6" r="2.2" fill="url(#g-up)"/><circle cx="32" cy="37.6" r="2.2" fill="url(#g-up)"/><circle cx="16" cy="32.2" r="2.2" fill="url(#g-up)"/><circle cx="24" cy="32.2" r="2.2" fill="url(#g-up)"/><circle cx="32" cy="32.2" r="2.2" fill="url(#g-up)"/><circle cx="16" cy="26.8" r="2.2" fill="url(#g-up)"/><circle cx="24" cy="26.8" r="2.2" fill="url(#g-up)"/><circle cx="32" cy="26.8" r="2.2" fill="url(#g-up)"/><circle cx="16" cy="20" r="2.2" fill="url(#g-up)"/><circle cx="24" cy="20" r="2.2" fill="url(#g-up)"/><circle cx="32" cy="20" r="2.2" fill="url(#g-up)"/><circle cx="16" cy="14.6" r="2.2" fill="url(#g-up)"/><circle cx="24" cy="14.6" r="2.2" fill="url(#g-up)"/><circle cx="32" cy="14.6" r="2.2" fill="url(#g-up)"/><circle cx="16" cy="9.2" r="2.2" fill="url(#g-up)"/><circle cx="24" cy="9.2" r="2.2" fill="url(#g-up)"/><circle cx="32" cy="9.2" r="2.2" fill="url(#g-up)"/><circle cx="16" cy="3.8" r="2.2" fill="url(#g-up)"/><circle cx="24" cy="3.8" r="2.2" fill="url(#g-up)"/><circle cx="32" cy="3.8" r="2.2" fill="url(#g-up)"/><path d="M6 23.4L42 23.4" stroke="currentColor" stroke-width="2" fill="none"/></svg><dt><a href="#pyramid">Median age</a></dt><dd>Half of the population is younger, half is older.</dd></div>
     <div id="word-migrant"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M18 30L40 8" stroke="url(#g-up)" stroke-width="3" fill="none"/><circle cx="18" cy="30" r="4" fill="var(--ground)" stroke="url(#g-up)" stroke-width="2"/><path d="M6 42L15 33" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="0.1 4" stroke-linecap="round"/></svg><dt><a href="#def-migrant">Migrant</a></dt><dd>In the statistics used here, somebody who lives in a country other than the one they were born in. The line begins in mid-air.</dd></div>
-    <div id="word-migration-schedule"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 27C8 34 11 36 14 34C18 30 17 8 21 8S28 32 44 35" stroke="url(#g-over)" stroke-width="3" fill="none"/><path d="M4 45L45 45" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><dt>Migration schedule</dt><dd>Rates of moving by age. Children move with their parents, and the peak comes in the twenties.</dd></div>
+    <div id="word-migration-schedule"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 27C8 34 11 36 14 34C18 30 17 8 21 8S28 32 44 35" stroke="url(#g-over)" stroke-width="3" fill="none"/><path d="M4 45L45 45" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><dt><a href="#def-migration-schedule">Migration schedule</a></dt><dd>Rates of moving by age. Children move with their parents, and the peak comes in the twenties.</dd></div>
     <div id="word-mirror-statistics"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 34C16 8 32 8 38 34" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="10" cy="36" r="4" fill="currentColor"/><circle cx="38" cy="36" r="8" fill="currentColor"/></svg><dt><a href="#def-mirror-statistics">Mirror statistics</a></dt><dd>The same movement counted twice: by the country people leave and by the country they enter. The two seldom agree.</dd></div>
     <div id="word-momentum"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="40.6" width="34" height="3" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="7" y="36.2" width="34" height="3" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="7" y="31.8" width="34" height="3" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="9" y="27" width="30" height="3.2" fill="url(#g-up)"/><rect x="13" y="22.6" width="22" height="3.2" fill="url(#g-up)"/><rect x="16" y="18.2" width="16" height="3.2" fill="url(#g-up)"/><rect x="19" y="13.8" width="10" height="3.2" fill="url(#g-up)"/><rect x="21" y="9.4" width="6" height="3.2" fill="url(#g-up)"/><rect x="22.5" y="5" width="3" height="3.2" fill="url(#g-up)"/></svg><dt><a href="#def-momentum">Momentum</a></dt><dd>The growth or decline still to come after fertility has moved to replacement level, because of the age structure of today.</dd></div>
-    <div id="word-multistate-model"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><circle cx="11" cy="14" r="7" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="37" cy="14" r="7" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="24" cy="38" r="7" stroke="currentColor" stroke-width="2" fill="none"/><path d="M19 11L29 11M24.3 8.1L29 11L24.3 13.9" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M29 17L19 17M23.7 19.9L19 17L23.7 14.1" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 21L19 31M19.5 25.5L19 31L14.3 28.1" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M34 21L29 31M33.7 28.1L29 31L28.5 25.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><dt>Multistate model</dt><dd>People move between states, such as healthy, ill and dead, at rates that depend on their age.</dd></div>
+    <div id="word-multistate-model"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><circle cx="11" cy="14" r="7" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="37" cy="14" r="7" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="24" cy="38" r="7" stroke="currentColor" stroke-width="2" fill="none"/><path d="M19 11L29 11M24.3 8.1L29 11L24.3 13.9" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M29 17L19 17M23.7 19.9L19 17L23.7 14.1" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 21L19 31M19.5 25.5L19 31L14.3 28.1" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M34 21L29 31M33.7 28.1L29 31L28.5 25.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><dt><a href="#states">Multistate model</a></dt><dd>People move between states, such as healthy, ill and dead, at rates that depend on their age.</dd></div>
     <div id="word-natural-increase"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="10" width="10" height="34" fill="#f7b500"/><rect x="27" y="24" width="10" height="20" fill="#261a5b"/><path d="M21 10L40 10" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="0.1 4" stroke-linecap="round"/><path d="M32 12L32 22" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><dt><a href="#flows">Natural increase</a></dt><dd>Births minus deaths. It can be negative.</dd></div>
     <div id="word-net-migration"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 16L44 16M39.3 13.1L44 16L39.3 18.9" stroke="currentColor" stroke-width="4" fill="none"/><path d="M36 32L12 32M16.7 34.9L12 32L16.7 29.1" stroke="currentColor" stroke-width="4" fill="none"/></svg><dt><a href="#def-net-migration">Net migration</a></dt><dd>Arrivals minus departures. The two flows are often much larger than their difference.</dd></div>
     <div id="word-net-reproduction-rate"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="url(#g-up)"/><circle cx="16" cy="8" r="3" fill="url(#g-up)"/><circle cx="24" cy="8" r="3" fill="url(#g-up)"/><circle cx="32" cy="8" r="3" fill="url(#g-up)"/><circle cx="40" cy="8" r="3" fill="url(#g-up)"/><circle cx="12" cy="24" r="3" fill="url(#g-up)"/><circle cx="20" cy="24" r="3" fill="url(#g-up)"/><circle cx="28" cy="24" r="3" fill="url(#g-up)"/><circle cx="36" cy="24" r="3" fill="url(#g-up)"/><circle cx="16" cy="40" r="3" fill="url(#g-up)"/><circle cx="24" cy="40" r="3" fill="url(#g-up)"/><circle cx="32" cy="40" r="3" fill="url(#g-up)"/></svg><dt><a href="#def-net-reproduction-rate">Net reproduction rate</a></dt><dd>The daughters a newborn girl would have, on average, if one year’s birth and death rates lasted all her life. One means exact replacement.</dd></div>

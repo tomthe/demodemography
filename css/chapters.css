@@ -57,6 +57,10 @@
 #unfolding .result { margin-top: 14px; min-height: 4.4em; font-weight: 500; }
 @media (max-width: 999px) { #unfolding .result { min-height: 3em; } }
 
+/* frailty */
+#frailty .play { gap: 14px; margin-top: 12px; }
+#frailty .play button { justify-self: start; }
+
 /* replacement */
 #replacement .answer { visibility: hidden; margin-top: 16px; }
 #replacement .answer.on { visibility: visible; }
@@ -87,6 +91,9 @@
 #migration .paths .now > :nth-last-child(2) { color: var(--accent); }
 #migration .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px; }
 @media (max-width: 999px) { #migration .slot .paths { width: 100%; max-width: 420px; margin-top: 14px; } #migration .slot .row { padding: 10px 0; } }
+
+/* gravity */
+#gravity .controls + p { margin-top: 18px; }
 
 /* transition */
 #transition .ghost { transition: opacity .4s; z-index: -1; }
@@ -171,6 +178,9 @@
 /* censor */
 #censor .mine { color: var(--you); font-weight: 700; }
 
+/* states */
+#states .step .aside { font-size: 16px; color: var(--ink-2); }
+
 /* headlines */
 .press { max-width: calc(var(--wide) + 2 * var(--gutter)); margin-inline: auto; padding: 0 var(--gutter) clamp(90px, 20vh, 220px); }
 .press .six { max-width: 44em; padding-left: 1.2em; } .press .six li { margin: 0 0 .8em; }
@@ -193,6 +203,24 @@
   .press { padding-right: 34px; } .press .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } .press .cards button { font-size: 17px; padding: 12px 13px; }
   .press .slot { min-height: 3.4em; } .press .reply { grid-template-columns: minmax(0, 1fr); min-height: 15em; font-size: 17.5px; }
 }
+
+/* you */
+/* the two steps of the zoom are long, and their text stands still while the picture moves */
+#you { transition: background-color .5s, color .5s; }
+#you .step.long { min-height: 250vh; min-height: 250svh; align-items: flex-start; padding-block: 0; }
+#you .step.back-in { min-height: 200vh; min-height: 200svh; }
+#you .step.long > div { position: sticky; top: 36vh; margin-bottom: 30vh; }
+#you .t-ask { margin-top: 18px; }
+#you .t-ask button.link { font: inherit; font-weight: 600; color: var(--ink); background: none; border: 0; padding: 10px 0; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+#you .t-ask small { display: block; font-size: 15px; color: var(--ink-2); margin-top: 10px; }
+#you .dawn output { font-weight: 700; font-feature-settings: "tnum"; }
+#you .step p.last { font: 700 26px/1.18 var(--display); letter-spacing: -.015em; margin-top: 1em; text-wrap: balance; }
+@media (max-width: 999px) {
+  #you .step.long { min-height: 210svh; } #you .step.back-in { min-height: 180svh; }
+  #you .step.long > div { top: 61svh; margin-bottom: 12svh; }
+}
+@media (max-width: 600px) { #you .step.long > div { top: 56svh; } }
+@media (max-width: 999px) and (max-height: 700px) { #you .step.long > div { position: static; } }
 
 /* back */
 .back { background: var(--ground); color: var(--ink); position: relative; }

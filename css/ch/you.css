@@ -1,0 +1,16 @@
+/* the two steps of the zoom are long, and their text stands still while the picture moves */
+#you { transition: background-color .5s, color .5s; }
+#you .step.long { min-height: 250vh; min-height: 250svh; align-items: flex-start; padding-block: 0; }
+#you .step.back-in { min-height: 200vh; min-height: 200svh; }
+#you .step.long > div { position: sticky; top: 36vh; margin-bottom: 30vh; }
+#you .t-ask { margin-top: 18px; }
+#you .t-ask button.link { font: inherit; font-weight: 600; color: var(--ink); background: none; border: 0; padding: 10px 0; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+#you .t-ask small { display: block; font-size: 15px; color: var(--ink-2); margin-top: 10px; }
+#you .dawn output { font-weight: 700; font-feature-settings: "tnum"; }
+#you .step p.last { font: 700 26px/1.18 var(--display); letter-spacing: -.015em; margin-top: 1em; text-wrap: balance; }
+@media (max-width: 999px) {
+  #you .step.long { min-height: 210svh; } #you .step.back-in { min-height: 180svh; }
+  #you .step.long > div { top: 61svh; margin-bottom: 12svh; }
+}
+@media (max-width: 600px) { #you .step.long > div { top: 56svh; } }
+@media (max-width: 999px) and (max-height: 700px) { #you .step.long > div { position: static; } }
