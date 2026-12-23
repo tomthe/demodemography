@@ -1,7 +1,11 @@
 #old .ctl[hidden] { display: none; }
 #old .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-#old .two .controls { margin-top: 0; gap: 12px; }
+#old .two .controls { margin-top: 0; gap: 12px; grid-row: span 2; grid-template-rows: subgrid; align-content: start; }
+#old .two .ctl { align-content: start; }
 #old .two select { padding-right: 32px; }
 #old .step .verdict { margin-top: 16px; font-size: 17px; }
 #old .step .mine { font-size: 17px; color: var(--you); }
 #old .mine[hidden] { display: none; }
+#old .why { display: grid; margin: 14px 0; }
+#old .answer { visibility: hidden; }
+#old .answer.on { visibility: visible; }

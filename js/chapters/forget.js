@@ -3,7 +3,7 @@
 // the right and loses its dead, and a new column grows in at the left. Nothing else ever happens here.
 // Two skylines can share one horizon: the second hangs below it like a reflection, so equal shapes are symmetrical.
 
-import { clamp, lerp, ease, smooth, sum, linear, fmt, font, text, line, dot, curve, ageGradient, rgba, data, demog } from '../kit/index.js';
+import { clamp, lerp, ease, smooth, sum, linear, fmt, font, text, line, dot, curve, ageGradient, ageStrip, rgba, data, demog } from '../kit/index.js';
 
 const N = 101, LAST = 5, LONG = 150;
 const FORGOTTEN = 0.05;                            // fewer than 1 in 20 would have to change their age
@@ -45,7 +45,7 @@ export default async function (ctx) {
   const years = Array.from({ length: 70 }, (_, t) => rates(nga, 1950.5 + t).L), real = [deu, nga].map(c => run(c.pop(1950, 'f'), t => years[t], 70).map(share));
   const FILM = [null, absurd.map(a => a.P), [null, absurd[0].P], parted, real], D = [null, apart(...FILM[1]), null, null, apart(...real)];
 
-  const v = ctx.values({ base: 0, tower: 0, stand: 0, play: 0 });
+  const v = ctx.values({ base: 0, lie: 0, tower: 0, stand: 0, play: 0, seal: 0 });
   let back = false, since = 0;                      // entered from below: show the last year at once; when the picture last changed its subject
   /** years gone by after some ms: a moment to look, a slow start, then a steady pace */
   const passed = (ms, end, wait, v0, v1, ramp = 3.5) => { if (back) return end; const t = Math.max(0, ms - wait) / 1000; return Math.min(end, t < ramp ? v0 * t + ((v1 - v0) * t * t) / (2 * ramp) : ((v0 + v1) / 2) * ramp + v1 * (t - ramp)); };
@@ -55,7 +55,7 @@ export default async function (ctx) {
   function layout() {
     const { box: b, compact, phone } = ctx, sky = phone ? 78 : b.y + (compact ? 58 : 84), top = sky + (phone ? 18 : compact ? 12 : 0), foot = b.b - (phone ? 20 : compact ? 24 : 46), gut = phone ? 22 : compact ? 26 : 34, half = (foot - top - gut) / 2;
     X = linear([0, N], [b.x, b.r]); const floor = b.b - (phone ? 108 : compact ? 124 : 182);
-    G = { top, foot, gut, half, d: X(1) - X(0), mid: top + half, floor, sky, room: floor - sky, ground: b.b - (compact ? 22 : 32), size: phone ? 13.5 : compact ? 15 : 17, small: compact ? 12.5 : 14 };
+    G = { top, foot, gut, half, d: X(1) - X(0), mid: top + half, floor, sky, room: floor - sky, ground: b.b - (compact ? 22 : 32), size: phone ? 13.5 : compact ? 15 : 17, small: phone ? 13 : 14 };
     G.strip = { x0: b.x + (phone ? 122 : compact ? 156 : 200), x1: b.r - (phone ? 6 : 12), y0: floor + (phone ? 47 : compact ? 54 : 74), y1: b.b - (phone ? 17 : 26) };
     const x0 = b.x + (compact ? 24 : 32), T = phone ? 120 : LONG, bars = phone ? 34 : 88, under = phone ? 92 : compact ? 110 : 168, roof = sky - (phone ? 14 : 0), s = Math.min((b.r - x0 - bars) / T, (b.b - roof - under) / 100);
     G.lexis = { x0, T, s, bars, base: roof + 100 * s, births: phone ? 54 : compact ? 64 : 104, x: t => x0 + t * s, y: a => roof + (100 - a) * s };
@@ -78,6 +78,12 @@ export default async function (ctx) {
   function trace(g, P, scale, y, dir, alpha) { g.save(); g.globalAlpha *= alpha; g.beginPath(); g.moveTo(X(0), y); for (let a = 0; a < N; a++) { const top = y + dir * Math.min(P[a] * scale, G.room); g.lineTo(X(a), top); g.lineTo(X(a + 1), top); } g.strokeStyle = theme.ink; g.lineWidth = 1.5; g.lineJoin = 'round'; g.stroke(); g.restore(); }
   const ages = (g, y, alpha = 1) => { for (let a = 0; a <= 100; a += 10) if (!ctx.phone || a % 20 === 0) text(g, a === 100 ? '100+' : a ? String(a) : 'age 0', a === 100 ? X(N) : X(a), y, { size: G.small, color: theme.ink2, align: a === 100 ? 'right' : a ? 'center' : 'left', alpha }); };
 
+  /** the strip of age colours along the age axis; where two skylines share it, a thin one at the foot of each */
+  function shore(g, alpha = 1) {
+    const two = smooth(v.tower) * (1 - v.play), height = lerp(ctx.compact ? 3.5 : 5, ctx.phone ? 2 : 3, two); ageStrip(g, X(0), X(N), v.base + lerp(3, 2, two), theme, { height, alpha });
+    ageStrip(g, X(0), X(N), v.base + G.gut - 2 - height, theme, { height, alpha: alpha * two });
+  }
+
   /** how high the columns of both skylines should be now, in px; gives the year */
   function aim(i, ms) {
     if (i === LAST) { next[1].fill(0); return heights(next[0]); }
@@ -96,12 +102,13 @@ export default async function (ctx) {
     if (v.play < 1) skyline(g, shown[1], phase, 1, G.half, u, lerp(G.gut, 3 / thin, p));
     g.scale(1, 1 / thin); if (p > 0) { g.strokeStyle = ageGradient(g, theme, 0, 100 * u, 1, true); g.lineWidth = 2.5; g.globalAlpha = smooth(p * 5); g.beginPath(); g.moveTo(0, 0); g.lineTo(100 * u, 0); g.stroke(); }
     g.restore();
-    ages(g, v.base + lerp(G.gut / 2 + 5, ctx.compact ? 17 : 24, v.play), 1 - smooth(p * 4));
+    shore(g, 1 - smooth(p * 4)); ages(g, v.base + lerp(G.gut / 2 + 5, ctx.compact ? 19 : 24, v.play), 1 - smooth(p * 4));
     return { ...A, busy };
   }
 
   // ---------------------------------------------------------------- step 0: beads in slots, five years to a slot and to a turn
   const SLOTS = 20, TURNS = 40, TURN = 2700, five = run(W.c.pop(2023, 'f'), W.L, 5 * TURNS + 5); let B, turn = 0;
+  // before the first turn the axis stands upright, as in the first chapter, and lies down with everybody on it: v.lie
   const slot = (p, i) => sum(p.subarray(5 * i, i === SLOTS - 1 ? N : 5 * i + 5));
   const cells = { surv: Array.from({ length: SLOTS - 1 }, (_, i) => slot(five[5], i + 1) / slot(five[0], i)), fert: Array.from({ length: SLOTS }, (_, i) => sum(W.asfr.subarray(5 * i, 5 * i + 10))) }; // daughters of a turn: births at the ages a woman passes through
   function countBeads() {
@@ -121,7 +128,7 @@ export default async function (ctx) {
       for (let j = 0; j < now[i]; j++) {
         const [x, y] = place(i, j);
         if (j < stay) { const o = [x + p * B.wide, y - Math.sin(Math.PI * p) * B.pitch * 0.5, B.r, 5 * (i + p) + 2.5, 1]; out.push(o); if (j === 0 && i === k % SLOTS) ring = o; }
-        else out.push([x, lerp(y, v.base + 16, ease.gravity(q)), B.r, 5 * i + 2.5, 1 - smooth((q - 0.7) / 0.3)]);
+        else out.push([x, lerp(y, v.base + 14, ease.out(q)), B.r, 5 * i + 2.5, 1 - smooth((q - 0.7) / 0.3)]);
       }
     }
     B.mothers[k + 1].forEach((a, j) => {
@@ -132,17 +139,19 @@ export default async function (ctx) {
     return { out, ring, tau, k };
   }
   function beads(g, i, dt) {
-    const w = v.tower, on = 1 - smooth(w * 3), d = G.d; if (i === 0 && w === 0 && !ctx.still && ctx.stepTime > 900) turn = Math.min(TURNS * TURN, turn + dt);
+    const w = v.tower, on = 1 - smooth(w * 3), d = G.d, up = 1 - v.lie, tall = lerp(1, (0.97 * (G.ground - G.sky)) / (N * d), up), flat = smooth((v.lie - 0.95) / 0.05), foot = X(0) + up * 0.62 * N * d; if (i === 0 && w === 0 && !ctx.still && ctx.stepTime > 2300) turn = Math.min(TURNS * TURN, turn + dt);
     const { out, ring, tau, k } = beadsNow(), bins = new Map();
     // on the way to step 1 the crowd piles up in two towers, one bead to a year of width
     out.forEach(([x, y, r, a, alpha], n) => { if (w > 0) { const p = ease.inOut(clamp(w * 1.7 - 0.7 * ((n * 0.618) % 1))), down = n % 2, s = ((n >> 1) + 0.5) * d; x = lerp(x, X(down ? 40.5 : 0.5), p); y = lerp(y, down ? v.base + G.gut + s : v.base - s, p); r = lerp(r, d * 0.45, p); a = lerp(a, down ? 40.5 : 0.5, p); } const key = Math.round(a) + 1000 * Math.round(alpha * 20); if (!bins.has(key)) bins.set(key, [a, alpha, []]); bins.get(key)[2].push(x, y, r); });
-    g.save(); if (w > 0) { g.beginPath(); g.rect(0, G.top, ctx.W, G.foot - G.top); g.clip(); }
+    if (up > 0.8) for (let a = 0; a <= 100; a += 20) text(g, a ? String(a) : 'age 0', foot + 16, v.base - a * d * tall + 5, { size: G.small, color: theme.ink2, alpha: smooth((up - 0.8) / 0.2) });
+    g.save(); g.translate(foot, v.base); g.rotate((-Math.PI / 2) * up); g.scale(tall, tall); g.translate(-X(0), -v.base);
+    if (w <= 0.88) shore(g); if (w > 0) { g.beginPath(); g.rect(0, G.top, ctx.W, G.foot - G.top); g.clip(); }
     for (const [a, alpha, L] of bins.values()) { g.globalAlpha = alpha * (1 - smooth((w - 0.94) / 0.06)); if (g.globalAlpha < 0.01) continue; g.fillStyle = theme.age(a); g.beginPath(); for (let j = 0; j < L.length; j += 3) { g.moveTo(L[j] + L[j + 2], L[j + 1]); g.arc(L[j], L[j + 1], L[j + 2], 0, 6.2832); } g.fill(); }
     g.restore();
     if (on > 0.01) {
-      const one = ctx.still ? 1 : 1 - smooth((tau - 900) / 200), two = ctx.still ? 1 : 1 - one; g.save(); g.globalAlpha = on;
-      if (ring) { g.beginPath(); g.arc(ring[0], ring[1], B.r + 3, 0, 6.2832); g.strokeStyle = theme.ink; g.lineWidth = 2.5; g.stroke(); }
-      line(g, X(0), v.base + 1.5, X(N), v.base + 1.5, theme.ink3, 1.5); ages(g, v.base + (ctx.compact ? 19 : 31)); rules(g, one, two); matrix(g, one, two); g.restore();
+      const one = ctx.still ? 1 : 1 - smooth((tau - 900) / 200), two = ctx.still ? 1 : 1 - one; g.save();
+      g.globalAlpha = on * flat; if (ring) { g.beginPath(); g.arc(ring[0], ring[1], B.r + 3, 0, 6.2832); g.strokeStyle = theme.ink; g.lineWidth = 2.5; g.stroke(); }
+      ages(g, v.base + (ctx.compact ? 20 : 31)); rules(g, one, two); matrix(g, one, two); g.restore();
     }
     if (i === 0) tell([String(5 * k), ctx.phone ? 'years' : 'years later'], [fmt.big(sum(five[5 * k])), 'women']);
     return i === 0 && turn < TURNS * TURN && !ctx.still;
@@ -152,7 +161,7 @@ export default async function (ctx) {
   }
   /** the Leslie matrix as a picture of itself: births in the top row, survivors below the diagonal, zeros everywhere else */
   function matrix(g, one, two) {
-    const c = ctx.phone ? 5.4 : ctx.compact ? 7.5 : 12.6, x0 = ctx.box.r - SLOTS * c, y0 = G.sky + (ctx.phone ? 6 : 8), { surv, fert } = cells, most = Math.max(...fert), was = g.globalAlpha, size = ctx.phone ? 12.5 : 14;
+    const c = ctx.phone ? 5.4 : ctx.compact ? 7.5 : 12.6, x0 = ctx.box.r - SLOTS * c, y0 = G.sky + (ctx.phone ? 6 : 8), { surv, fert } = cells, most = Math.max(...fert), was = g.globalAlpha, size = ctx.phone ? 13 : 14;
     g.fillStyle = theme.a('ink3', 0.5); g.beginPath(); for (let i = 0; i < SLOTS; i++) for (let j = 0; j < SLOTS; j++) if (i !== j + 1 && (i || fert[j] < 0.002)) g.rect(x0 + (j + 0.5) * c - 0.7, y0 + (i + 0.5) * c - 0.7, 1.4, 1.4); g.fill();
     const cell = (i, j, part, k) => { const r = c * 0.92 * Math.sqrt(part); g.globalAlpha = was * lerp(0.5, 1, k); g.fillStyle = theme.age(5 * j + 2.5); g.fillRect(x0 + (j + 0.5) * c - r / 2, y0 + (i + 0.5) * c - r / 2, r, r); };
     surv.forEach((s, j) => cell(j + 1, j, s, one)); fert.forEach((f, j) => f > 0.002 && cell(0, j, f / most, two)); g.globalAlpha = was;
@@ -181,9 +190,10 @@ export default async function (ctx) {
     curve(g, Math.max(2, Math.floor(t) + 1), k => (k ? [x(k), yb(k)] : null), theme.age(0), 2.5);
     for (let k = 0; k <= T; k += ctx.phone ? 40 : 25) text(g, k ? String(k) : 'year 0', x(k), b.b, { size: G.small, color: theme.ink2, align: 'center' });
     const o = { size: Math.min(15, G.size), weight: 600, color: theme.ink, halo: theme.ground };
-    ['daughters', 'granddaughters', 'great-granddaughters'].forEach((name, n) => { const c = crests[n], left = !n && ctx.phone; if (n < 2 || s > 4.5) text(g, name, x(c) + (left ? 14 : 0), yb(c) - 9, { ...o, align: left ? 'right' : 'center', alpha: smooth((t - c - 2) / 5) }); });
-    text(g, 'the first girls', x(38) - 7, y(38) - 7, { ...o, rotate: -Math.PI / 4, align: 'center', alpha: smooth((t - 58) / 6) });
-    const [c, e] = crests, y1 = y0 - 13; if (high > 80) { const alpha = smooth((t - e - 2) / 5), w = 30; g.globalAlpha = on * alpha; for (const [p, q] of [[x(c), x((c + e) / 2) - w], [x((c + e) / 2) + w, x(e)]]) line(g, p, y1, q, y1, theme.ink3, 1.5); for (const p of [c, e]) line(g, x(p), y1 - 5, x(p), y1 + 5, theme.ink3, 1.5); text(g, `${e - c} years`, x((c + e) / 2), y1 + 5, { size: 14, color: theme.ink, align: 'center' }); }
+    ['daughters', 'granddaughters', 'great-granddaughters'].forEach((name, n) => { const c = crests[n], left = !n && ctx.phone; if (n < 2 || s > 4.5) text(g, name, x(c) + (left ? 14 : ctx.phone ? -16 : 0), yb(c) - 9, { ...o, align: left ? 'right' : ctx.phone ? 'left' : 'center', alpha: smooth((t - c - 2) / 5) }); });
+    text(g, 'the first girls', x(38) - 9, y(38) - 9, { ...o, rotate: -Math.PI / 4, align: 'center', alpha: smooth((t - 58) / 6) });
+    if (s > 1.9) text(g, ctx.phone ? 'births' : 'newborn girls, year by year', x(T), yb(T) - 11, { size: G.small, color: theme.ink2, align: 'right', alpha: smooth((t - T + 8) / 6) });
+    const [, c, e] = crests, y1 = y0 - 13; if (high > 80) { const alpha = smooth((t - e - 2) / 5), w = 30; g.globalAlpha = on * alpha; for (const [p, q] of [[x(c), x((c + e) / 2) - w], [x((c + e) / 2) + w, x(e)]]) line(g, p, y1, q, y1, theme.ink3, 1.5); for (const p of [c, e]) line(g, x(p), y1 - 5, x(p), y1 + 5, theme.ink3, 1.5); text(g, `${e - c} years`, x((c + e) / 2), y1 + 5, { size: 14, color: theme.ink, align: 'center' }); }
     g.restore();
   }
 
@@ -253,7 +263,7 @@ export default async function (ctx) {
   function strip(g) {
     const { x0, x1, y0, y1 } = G.strip, x = t => lerp(x0, x1, t / T), y = d => lerp(y1, y0, clamp(Math.log(Math.max(d, 1e-6) / 0.015) / Math.log(1 / 0.015))), lim = limit(M), { phone } = ctx;
     line(g, x0, y1, x1, y1, theme.ink3, 1.5); line(g, x0, y(FORGOTTEN), x1, y(FORGOTTEN), theme.ink3, 1.2, [5, 5]); text(g, '1 in 20', x1, y(FORGOTTEN) - 5, { size: G.small, color: theme.ink2, align: 'right', halo: theme.ground });
-    for (let t = 0; t < T; t += T > 300 ? 100 : 50) if (Math.abs(x(t) - x(lim)) > (phone ? 52 : 90)) text(g, t ? String(t) : 'year 0', x(t), ctx.box.b, { size: G.small, color: theme.ink2, align: t ? 'center' : 'left' });
+    for (let t = 0; t < T; t += T > 300 ? 100 : 50) if (!t || (phone ? x(t) - x0 > 52 && x(lim) - x(t) > 96 : Math.abs(x(t) - x(lim)) > 90)) text(g, t ? String(t) : 'year 0', x(t), ctx.box.b, { size: G.small, color: theme.ink2, align: t ? 'center' : 'left' });
     line(g, x(lim), y0, x(lim), y1 + 4, theme.ink2, 1.5); text(g, `${lim}${phone ? '' : ' years'} at most`, x(lim), ctx.box.b, { size: G.small, weight: 700, color: theme.ink, align: phone ? 'right' : 'center' });
     if (film.none) return;
     const at = k => [x(k), y(film.d[k])], now = Math.floor(year), hx = x(year), hy = y(lerp(film.d[now], film.d[Math.min(T, now + 1)], year - now)), pin = x(film.end);
@@ -270,14 +280,14 @@ export default async function (ctx) {
     text(g, big, ctx.box.r, G.sky + s, { size: s, weight: 800, face: 'display', color: theme.ink, ...o }); text(g, small, ctx.box.r, G.sky + s + G.size * 1.7, { size: G.size, color: theme.ink2, ...o });
   }
   function game(g, i, ms) {
-    const on = smooth(v.play * 2 - 1); if (!on) return false; let busy = false; const y0 = v.base, lit = year > 0 && year >= film.gone && !film.dies; g.save(); g.globalAlpha = on;
-    if (fit > 0) trace(g, film.P[0], px(), y0, -1, 0.4 * fit);
-    const end = a => [X(clamp(a - 0.5, 0, N)), y0 - goal.v[clamp(a - 1, 0, N - 1)]], dash = lit ? [] : [0.1, 7]; curve(g, N + 2, end, theme.a('ground', 0.5), 6); curve(g, N + 2, end, theme.ink, 3, { dash }); strip(g); g.restore(); if (i !== LAST) return false;
+    const on = smooth(v.play * 2 - 1); if (!on) return false; let busy = false; const y0 = v.base, lit = year > 0 && year >= film.gone && !film.dies; if (lit && !v.target('seal')) v.to({ seal: 1 }, { dur: 1200 }); // the final shape: shown when a drawing has reached it, and from then on g.save(); g.globalAlpha = on;
+    if (fit > 0) trace(g, film.P[0], px(), y0, -1, lerp(0.4, 0.2, lit ? smooth((year - film.gone) / 3) : 0) * fit);
+    const end = a => [X(clamp(a - 0.5, 0, N)), y0 - goal.v[clamp(a - 1, 0, N - 1)]], dash = lit ? [] : [0.1, 7]; if (v.seal > 0) { const n = Math.ceil((N + 2) * v.seal); curve(g, n, end, theme.a('ground', 0.5), 6); curve(g, n, end, theme.ink, 3, { dash }); if (lit) text(g, 'the final shape', X(27), y0 - Math.max(...goal.v.slice(27, 28 + Math.ceil((G.size * 7) / G.d))) - 12, { size: G.size, weight: 700, color: theme.ink, halo: theme.ground, alpha: smooth(v.seal * 4 - 3) }); } strip(g); g.restore(); if (i !== LAST) return false;
     if (year === 0 && !ctx.still) for (let a = 0; a < N; a++) { const m = 1 - (ctx.now - wet[a]) / 420; if (m > 0) { g.fillStyle = theme.a('ink', m); g.fillRect(X(a) + 0.5, y0 - shown[0][a + 1] - 1.5, G.d - 1, 3); } } // the last strokes are still wet
     if (year > 0) result(g);
     if (intro < 1) { busy = true; if (ms > 700) { intro = clamp((ms - 700) / 1700); const c = clamp(intro * N, 0, N - 1), y = y0 - next[0][Math.round(c) + 1]; ringY = lerp(ringY || y, y, 0.35); finger(g, X(c + 0.5), ringY); } }
     else if (hand === 'sky') finger(g, clamp(ctx.pointer.x, X(0), X(N)), clamp(ctx.pointer.y, y0 - G.room, y0), stroke.a);
-    else if (hover >= 0 && hover < N) text(g, `age ${hover}`, X(hover + 0.5), clamp(ctx.pointer.y - 16, G.sky + 6, y0 - 8), { size: G.size, weight: 700, color: theme.ink, align: 'center', halo: theme.ground });
+    else if (hover >= 0 && hover < N) text(g, `age ${hover}`, clamp(X(hover + 0.5), X(0) + 28, X(N) - 28), clamp(ctx.pointer.y - 16, G.sky + 6, y0 - 8), { size: G.size, weight: 700, color: theme.ink, align: 'center', halo: theme.ground });
     // a quiet call from the button until it is used
     const p = (ctx.now - asked) / 1600; if (!playing && !year && !film.none && intro >= 1 && !ctx.still && p < 5 && !hand) { busy = true; const e = start.el.getBoundingClientRect(), s = ctx.stage.getBoundingClientRect(), q = Math.max(0, p) % 1, m = 14 * ease.out(q); g.beginPath(); g.roundRect(e.left - s.left - m, e.top - s.top - m, e.width + 2 * m, e.height + 2 * m, 60); g.strokeStyle = theme.a('accent', 1 - q); g.lineWidth = 2.5; g.stroke(); }
     return busy;
@@ -294,7 +304,7 @@ export default async function (ctx) {
     lines.forEach((t, k) => text(g, t, x, y + k * s * 1.3, { size: k ? s * 0.92 : s, weight: k ? 500 : 700, color: k ? theme.ink2 : theme.ink, align: 'right', halo: theme.ground, haloWidth: 7, alpha }));
   }
   const own = () => (['WLD', 'NGA', 'KOR'].includes(ctx.home) ? 'DEU' : ctx.home), nameOf = async id => (await data.country(id)).name, box = ctx.controls();
-  const starts = ui.choice(box, { label: 'Start with', value: 'city', options: [['city', 'A city'], ['newborn', 'Only newborns'], ['forty', 'Only 40-year-olds'], ['upside', 'The outline, reversed'], ['home', `${await nameOf(ctx.home)} 2023`], ['nothing', 'Nobody yet']], on: name => { intro = 1; load(name); } });
+  const starts = ui.choice(box, { label: 'Start with', value: 'city', options: [['city', 'A city'], ['newborn', 'Only newborns'], ['forty', 'Only 40-year-olds'], ['upside', 'Upside down'], ['home', `${await nameOf(ctx.home)} 2023`], ['nothing', 'Nobody yet']], on: name => { intro = 1; load(name); } });
   const places = ui.choice(box, { label: 'Birth and death rates of 2023 in', value: 'WLD', options: [['WLD', 'the world'], ['NGA', 'Nigeria'], ['KOR', 'South Korea'], ['own', await nameOf(own())]], on: id => { intro = 1; setRates(id === 'own' ? own() : id); } });
   const slider = ui.range(box, { label: 'Years passed', max: T, step: 1, on: seek });
   function label(y) {
@@ -302,8 +312,15 @@ export default async function (ctx) {
     if (slider.value !== y) slider.set(y);
   }
 
+  const WORDS = ['The women of the world in 2023 as coloured dots in twenty slots by age. With every turn all dots move one slot to the right, some drop out, and new dots fly into the first slot. The Leslie matrix beside them shows the rates.',
+    'Two age structures mirrored on one axis. One began as newborn girls, the other as women aged 40. After 150 years with the same birth and death rates they are mirror images.',
+    'Time runs right, age runs up. The first girls are one diagonal line; their daughters, granddaughters and great-granddaughters are wider and fainter bands. A curve below shows the births of every year as a wave that dies out.',
+    'The same start under two sets of rates. With Niger’s it becomes a slide with many children, with South Korea’s a hill of old women.',
+    'The women of Germany and Nigeria in 1950, both sent through Nigeria’s birth and death rates to 2020. They start 24% apart and end as mirror images.',
+    'A population that can be drawn with the finger, one column for each year of age, and a line of time that shows after how many years its shape is forgotten.'];
   function step(i, prev) {
     const jump = prev < 0; back = prev > i; cut(); if (jump) before.forEach(a => a.fill(0));
+    v.to({ lie: 1 }, i || back ? { dur: 1 } : { dur: 1100, delay: 700 }); ctx.describe(WORDS[i]);
     v.to({ tower: +(i > 0) }, { dur: jump || prev > 1 ? 1 : 1500, ease: 'linear' }); v.to({ stand: +(i === 2) }, { dur: jump ? 1 : i === 2 ? 1700 : 1300, ease: 'inOut' });
     v.to({ base: baseOf(i), play: +(i === LAST) }, { dur: jump ? 1 : 1100 }); euler.hidden = i !== 3; band.hidden = i === 3; go.hidden = i !== LAST; if (i !== LAST) hint.hidden = true;
     if (i === LAST) { asked = ctx.now + 2600; if (!touched) { intro = ctx.still ? 1 : 0; ringY = 0; } } else playing = false;
@@ -316,10 +333,11 @@ export default async function (ctx) {
       if (i === 1) { tell([String(k), later], [pct(D[1][k]), short ? 'would have to change their age' : 'would have to change their age to match the other world']); absurd.forEach((a, w) => tag(g, !w, [w ? 'Began as 1,000 women aged 40' : 'Began as 1,000 newborn girls', `now ${fmt.int(a.size[k])}${w && !ctx.compact ? `, drawn ${Math.round(absurd[0].q / absurd[1].q)} times as large` : ''}`], on)); }
       if (i === 2) tell([String(k), later]);
       if (i > 2 && i < LAST) FILM[i].forEach((P, w) => trace(g, P[0], s.scale, v.base + (w ? G.gut : 0), w ? 1 : -1, 0.7 * smooth((ms - 1400) / 600)));
+      if (i > 2 && i < LAST) { const a = i === 3 ? 72 : 60, y = v.base - FILM[i][0][0][a] * s.scale - 9; if (y > G.top + (ctx.compact ? 54 : 24) + G.size) text(g, i === 3 ? (short ? 'start' : 'both began like this') : '1950', X(a), y, { size: ctx.compact ? 14 : 15, color: theme.ink2, halo: theme.ground, alpha: smooth((ms - 1600) / 600) }); }
       if (i === 3) [NER, KOR].forEach((m, w) => tag(g, !w, [w ? 'With South Korea’s rates' : 'With Niger’s rates', `${w ? 'halves' : 'doubles'} every ${Math.round(Math.LN2 / Math.abs(m.r))} years, ${fmt.pct(sum(m.end.subarray(65)))} aged 65 or over`], on, true));
-      if (i === 4) { tell([String(1950 + k), short ? '' : 'with Nigeria’s birth and death rates'], [pct(D[4][k]), short ? 'would have to change their age' : 'would have to change their age to match the other population']); tag(g, true, ['Women of Germany, 1950'], on); tag(g, false, ['Women of Nigeria, 1950'], on); }
+      if (i === 4) { tell([String(1950 + k), short ? '' : 'with Nigeria’s birth and death rates'], [pct(D[4][k]), short ? 'would have to change their age' : 'would have to change their age to match the other population']); tag(g, true, ['Began as Germany’s women of 1950'], on, true); tag(g, false, ['Began as Nigeria’s women of 1950'], on); }
       busy = game(g, i, ms) || busy;
-      if (i === LAST) { hint.hidden = touched && !film.none || year > 0 || playing; const y = Math.floor(year); if (film.none) tell(['0', 'women']); else tell([String(y), later], [pct(film.d[y]), `would have to change their age${short ? '' : ' to fit the outline'}`], !ctx.compact && [fmt.signed(100 * film.growth[y]) + '%', 'growth this year']); label(y); }
+      if (i === LAST) { hint.hidden = touched && !film.none || year > 0 || playing; const y = Math.floor(year); const grow = 100 * film.growth[y]; if (film.none) tell(['0', 'women']); else if (film.dies && year > 0) tell([String(y), later], [pct(film.size[y]), 'of the women are left']); else tell([String(y), later], [pct(film.d[y]), `would have to change their age${ctx.compact ? '' : ' to fit the final shape'}`], !ctx.compact && [(Math.abs(grow) < 0.05 ? '0.0' : fmt.signed(grow)) + '%', 'growth this year']); label(y); }
     }
     if (v.tower < 1) busy = beads(g, i, dt) || busy;
     return busy;
@@ -330,6 +348,7 @@ export default async function (ctx) {
     if (ctx.step < 0) euler.hidden = go.hidden = hint.hidden = true;
   }
   layout(); span(); await load('city');
-  ctx.numbers(() => ({ caption: `Share of women by age, rates of ${M.c.name} in 2023`, head: ['Age', 'Your drawing', `After ${Math.floor(year)} years`, 'Final shape'], rows: Array.from({ length: SLOTS }, (_, i) => [i === SLOTS - 1 ? '95+' : `${5 * i} to ${5 * i + 4}`, ...[film.P[0], film.P[Math.floor(year)], M.end].map(p => fmt.pct(slot(p, i), 1))]) }));
+  for (const [name, value] of Object.entries({ d100: pct(D[1][100]), d150: pct(D[1][150]), gen: Math.round(W.wave.period), half: Math.round(W.wave.halfLife), dbl: Math.round(Math.LN2 / NER.r), hlv: Math.round(-Math.LN2 / KOR.r), g0: pct(D[4][0]), g1: pct(D[4][70]) })) ctx.out(name, String(value));
+  ctx.numbers(() => ({ caption: `Share of women by age, rates of ${M.c.the} in 2023`, head: ['Age', 'Your drawing', `After ${Math.floor(year)} years`, 'Final shape'], rows: Array.from({ length: SLOTS }, (_, i) => [i === SLOTS - 1 ? '95+' : `${5 * i} to ${5 * i + 4}`, ...[film.P[0], film.P[Math.floor(year)], M.end].map(p => fmt.pct(slot(p, i), 1))]) }));
   return { step, frame, resize };
 }

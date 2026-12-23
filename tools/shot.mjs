@@ -3,7 +3,7 @@
 //   node tools/shot.mjs pyramid --step 2 --film 0,200,400,800,1600   a filmstrip of one transition
 //   node tools/shot.mjs pyramid --step all --size desktop,pane,phone
 //   node tools/shot.mjs pyramid --step last --eval "document.getElementById('pyramid-year').value=2060; document.getElementById('pyramid-year').dispatchEvent(new Event('input'))"
-//   options: --out file.png  --page index (use the built page)  --still (reduced motion)  --you 1985,DEU  --hover x,y (stage px)  --drag x0,y0,x1,y1  --scale 2  --head (include the chapter head)  --full (text below the steps)
+//   options: --out file.png  --page index (use the built page)  --still (reduced motion)  --you 1985,DEU  --hover x,y (stage px)  --drag x0,y0,x1,y1  --scale 2  --head (include the chapter head)  --below (enter each step from the one after it, scrolling up)  --full (text below the steps)
 import { createRequire } from 'node:module'; import { mkdirSync, writeFileSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { tmpdir } from 'node:os'; import { execSync } from 'node:child_process';
 import { serve } from './serve.mjs';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(join(execSync('npm root -g').toString().trim(), 'playwright')); }
@@ -22,9 +22,9 @@ await Promise.all(sizes.map(async size => {
   const id = ch.split(',').pop(), n = await p.evaluate(id => window.__page.scenes.find(s => s.id === id)?.steps.length || 1, id);
   const want = !opt.step || opt.step === 'all' ? [...Array(n).keys()] : String(opt.step).split(',').map(s => (s === 'last' ? n - 1 : +s));
   if (opt.head) want.unshift(-1);
-  let first = true;
+  let was = null; // every step is entered from its neighbour, as a reader would: from above, or from below with --below
   for (const s of want) {
-    if (s > 0 && first) { await p.evaluate(([id, s]) => window.__page.goto(id, s), [id, s - 1]); await p.evaluate(() => window.__page.advance(2500)); } first = false;
+    const from = opt.below ? s + 1 : s - 1; if (s >= 0 && was !== from && from >= 0 && from < n) { await p.evaluate(([id, s]) => window.__page.goto(id, s), [id, from]); await p.evaluate(() => window.__page.advance(2500)); } was = s;
     const info = await p.evaluate(([id, s]) => window.__page.goto(id, s), [id, s]); if (info.state !== 'ready') log.push(`[${size}] step ${s}: scene is ${info.state}`);
     if (opt.eval) await p.evaluate(opt.eval);
     let t = 0;

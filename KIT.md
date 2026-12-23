@@ -144,10 +144,10 @@ node tools/shot.mjs <id>                                        # every step, de
 node tools/shot.mjs <id> --step all --size desktop,pane,phone   # all layouts
 node tools/shot.mjs <id> --step 2 --film 0,150,300,600,900,1500,2500 --cols 4   # a filmstrip of one transition
 node tools/shot.mjs <id> --step last --eval "..."               # after changing a control
-   --you 1985,DEU   --hover 900,400   --drag 700,500,900,300   --still   --head   --full   --out /path/file.png
+   --you 1985,DEU   --hover 900,400   --drag 700,500,900,300   --still   --head   --full   --out /path/file.png   --below
 ```
 
-Look at the pictures at full size (`--step 3 --size desktop` gives one picture of 1440 x 900), not only at the overview: small overlaps are invisible in a contact sheet. The last step stays pinned longer than the others so that its controls can be used in peace.
+Every step is entered from its neighbour, as a reader would: from the step above, or with `--below` from the step after it, scrolling up. Look at the pictures at full size (`--step 3 --size desktop` gives one picture of 1440 x 900), not only at the overview: small overlaps are invisible in a contact sheet. The last step stays pinned longer than the others so that its controls can be used in peace.
 
 `node tools/check.mjs --ch <id>` checks one chapter: text rules, every step on desktop and phone, every control, errors, empty pictures, speed. `node tools/check.mjs` does it for the whole built page.
 

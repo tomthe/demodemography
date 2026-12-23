@@ -17,7 +17,7 @@ for (const f of readdirSync(join(ROOT, 'src/chapters')).filter(f => f.endsWith('
   const html = readFileSync(join(ROOT, 'src/chapters', f), 'utf8'), prose = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|math)[\s\S]*?<\/\1>/g, ' '), plain = prose.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
   const rule = (re, why, where = plain) => { for (const m of where.matchAll(re)) bad.push(`${id}: ${why}: "${where.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, ' ').trim()}"`); };
   rule(/—|&mdash;/g, 'em dash'); rule(/[a-z”)]!/g, 'exclamation mark'); rule(/\b(imagine|let’s|let's|delve|fascinating|crucial|simply put)\b/gi, 'word to avoid'); rule(/[a-z]'[a-z]/g, 'straight apostrophe'); rule(/\s"\w|\w"\s/g, 'straight quotation mark'); rule(/\b(TODO|TBD|XXX|lorem)\b/g, 'leftover');
-  rule(/\b(color|behavior|center|labor|neighbor|analyz\w+|aging)\b/g, 'American spelling');
+  rule(/\b(color|behavior|center|labor|neighbor|analyz\w+|aging)\b/g, 'American spelling', prose.replace(/<details class="sources">[\s\S]*?<\/details>/g, ' ').replace(/<[^>]+>/g, ' '));
   if (/<section class="chapter/.test(html)) { for (const [re, why] of [[/data-toc=/, 'no data-toc'], [/<canvas[^>]*aria-label="[^"]{20,}"/, 'canvas without a proper aria-label'], [/class="keep"/, 'no sentence to remember'], [/class="sources"/, 'no sources']]) if (!re.test(html)) bad.push(`${id}: ${why}`); const words = plain.split(/\s+/).length; note.push(`${id} ${words} words`); }
 }
 

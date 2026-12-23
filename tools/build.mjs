@@ -5,6 +5,7 @@
 //   css/ch/<id>.css             optional styles of a chapter
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url'; import { glossaryHTML, linkTerms } from '../src/glossary.mjs';
 
+if (process.argv.includes('--help') || process.argv.includes('-h')) { console.log('node tools/build.mjs [--only line,pyramid]   writes index.html and css/chapters.css'); process.exit(0); }
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), at = (...p) => join(ROOT, ...p), read = p => readFileSync(at(p), 'utf8');
 const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const word = n => (n <= 20 ? NUMBER[n] : `twenty-${NUMBER[n - 20]}`);

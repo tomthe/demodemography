@@ -4,7 +4,7 @@
 // birth year: first three clocks, then three sets of effects, one stem for every row, column and diagonal of the map.
 // ln m = mu + A(age) + P(year) + C(born). Each set hangs on a lever L; the map is right whenever the three levers stand at the same place.
 
-import { clamp, lerp, ease, smooth, fmt, rgba, parseColor, text, line, dot, arrow, person, curve, ageGradient, data } from '../kit/index.js';
+import { clamp, lerp, ease, smooth, fmt, rgba, parseColor, text, line, dot, arrow, person, curve, ageGradient, data, h } from '../kit/index.js';
 
 // Frost 1939: deaths from tuberculosis per 100,000 men, Massachusetts; rows are ages 10-19 to 70 and over
 const FY = [1880, 1890, 1900, 1910, 1920, 1930], FA = ['10–19', '20–29', '30–39', '40–49', '50–59', '60–69', '70+'];
@@ -27,7 +27,7 @@ export default async function (ctx) {
   const raw = new Float64Array(N[0] * N[1]), fitted = raw.slice(), now = raw.slice();
   for (let y = 1950; y <= 2024; y++) { const m = swe.mx(y, 'b'); for (let a = 40; a < 90; a++) { raw[cell(a, y)] = Math.log(m[a]); fitted[cell(a, y)] = F.mu + effect(0, a - 40, S1) + effect(1, y - 1950, S1) + effect(2, y - a - FROM[2], S1); } }
 
-  const v = ctx.values({ cam: 0, frost: 1, read: 0, close: 0, clocks: 0, walk: 0, moves: 0, swe: 0, trip: 0, route: 0, apart: 0, harp: 0, fit: 0, err: 0, gauge: 0, L0: STORY.times, L1: STORY.times, L2: STORY.times, was: 0, fan: 0, lo: 0, hi: 0, fold: 0, mag: 0, notes: 0 });
+  const v = ctx.values({ cam: 0, frost: 1, read: 0, close: 0, clocks: 0, walk: 0, moves: 0, swe: 0, trip: 0, route: 0, apart: 0, harp: 0, fit: 0, err: 0, gauge: 0, L0: STORY.times, L1: STORY.times, L2: STORY.times, was: 0, fan: 0, lo: 0, hi: 0, fold: 0, mag: 0, notes: 0, left: 0 });
   const cur = { L: STORY.born, moves: 'all', hold: null, hover: null };
 
   // ---------------------------------------------------------------- where things stand
@@ -220,7 +220,7 @@ export default async function (ctx) {
   const pivot = j => [PX(j, MID[j] - FROM[j]), G.plot.mid];
 
   function reading(j, L) {
-    const s = slope(j, L), q = Math.exp(s) - 1, flat = Math.abs(s) < 0.0005; if (j === 0) return flat ? ['no trend', 'with age'] : ['risk doubles', `every ${fmt.num(Math.LN2 / s)} years`];
+    const s = slope(j, L), q = Math.exp(s) - 1, flat = Math.abs(s) < (j ? 0.0005 : 0.002); if (j === 0) return flat ? ['no trend', 'with age'] : ['risk doubles', `every ${fmt.num(Math.LN2 / s)} years`];
     return flat ? ['no trend', ''] : [`${fmt.num(Math.abs(q) * 100)}% ${q < 0 ? 'safer' : 'deadlier'}`, j === 1 ? 'every year' : 'every birth year'];
   }
   function drawPanels(g) {
@@ -228,12 +228,12 @@ export default async function (ctx) {
     const ph = ctx.phone, { plot, cw, col } = G, mag = v.mag, size = ph ? 12.5 : 14, U = unit();
     g.save(); g.globalAlpha = k;
     // the scale: multiples of the average, or per cent from the straight trend once the picture is enlarged
-    const rows = (list, a) => { if (a > 0.01) for (const [e, name] of list) { const y = PY(e); if (y < plot.y - 2 || y > plot.b + 2) continue; g.save(); g.globalAlpha *= a; col.forEach(x => line(g, x, y, x + cw, y, theme.rule, 1)); text(g, name, col[0] - (ph ? 4 : 9), y + 5, { size: ph ? 12.5 : 14, color: theme.ink3, align: 'right' }); g.restore(); } };
+    const rows = (list, a) => { if (a > 0.01) for (const [e, name] of list) { const y = PY(e); if (y < plot.y - 2 || y > plot.b + 2 || (v.left > 0.01 && y < G.top + 62)) continue; g.save(); g.globalAlpha *= a; col.forEach(x => line(g, x, y, x + cw, y, theme.rule, 1)); text(g, name, col[0] - (ph ? 4 : 9), y + 5, { size: ph ? 12.5 : 14, color: theme.ink3, align: 'right' }); g.restore(); } };
     rows([[Math.log(100), ph ? '100' : '× 100'], [Math.log(10), ph ? '10' : '× 10'], [0, ph ? '1' : 'average'], [-Math.log(10), ph ? '1/10' : '÷ 10'], [-Math.log(100), ph ? '' : '÷ 100']], 1 - smooth(mag * 3)); rows([[Math.log(1.1), '+10%'], [0, ph ? '0' : 'trend'], [Math.log(0.9), '−10%']], smooth(mag * 3 - 2));
     col.forEach((x, j) => {
       line(g, x, plot.mid, x + cw, plot.mid, theme.ink3, 1.5);
       const t = (ph ? [[50, 80], [1960, 2010], [1880, 1960]] : [[40, 60, 80], [1960, 1990, 2020], [1870, 1920, 1970]])[j]; for (const q of t) text(g, String(q), PX(j, q - FROM[j]), plot.b + (ph ? 13 : 17), { size, color: theme.ink2, align: 'center' });
-      const y = G.top + (ph ? 8 : 12), [r1, r2] = v.fold > 0.5 ? [['turns up', 'around 65'], ['turns down', 'around 1980'], ['turns down', 'around 1930']][j] : reading(j, v['L' + j]), there = landed(j);
+      const y = G.top + (ph ? 8 : 12), [r1, r2] = v.fold > 0.5 ? [['bends up', 'around 65'], ['bends down', 'around 1980'], ['bends down', 'around 1930']][j] : reading(j, v['L' + j]), there = landed(j);
       text(g, NAME[j], x, y, { size: ph ? 14 : 18, weight: 700, color: theme.ink });
       if (ph) { text(g, r1, x, y + 15, { size, color: theme.ink2, alpha: there }); text(g, r2, x, y + 29, { size, color: theme.ink2, alpha: there }); } else text(g, r1 + ' ' + r2, x, y + 20, { size: ctx.compact ? 14 : 15, color: theme.ink2, alpha: there });
     });
@@ -251,6 +251,7 @@ export default async function (ctx) {
       trace(g, j, L, j ? theme.ink : ageGradient(g, theme, PX(0, -40), PX(0, 60), 1, true), ph ? 2.2 : 3.2, landed(j));
       if (v.fold < 0.99) { const [x, y] = pivot(j); dot(g, x, y, ph ? 3 : 4.5, theme.ground, theme.ink, 1); }
     }
+    if (v.left > 0.01) text(g, 'With both: the risk doubles every 6.8 to 8.0 years', col[0], G.top + (ph ? 54 : 56), { size: ph ? 14 : 17, weight: 700, color: theme.ink, halo: theme.ground, haloWidth: 6, alpha: v.left });
     if (v.notes > 0.01) {
       const o = { size: ph ? 12.5 : 15, weight: 700, color: theme.ink, halo: theme.ground, align: 'center' }, at = (j, q, dy, s, al = 'center') => { const i = q - FROM[j], y = PY(BEND[j][i]); text(g, s, PX(j, i), y + dy, { ...o, align: al, alpha: v.notes }); };
       at(0, 65, ph ? 18 : 28, '65'); at(1, 1978, ph ? -10 : -16, '1980'); at(1, 2020, ph ? -8 : -12, '2020'); at(2, 1931, ph ? -8 : -14, '1930');
@@ -270,10 +271,11 @@ export default async function (ctx) {
     const k = Math.max(v.err, v.gauge); if (k <= 0.01) return;
     const L = v.L0, link = Math.max(Math.abs(v.L0 - v.L1), Math.abs(v.L1 - v.L2), Math.abs(v.L0 - v.L2)) < 2e-4, near = TITLE.find(([n]) => link && Math.abs(L - STORY[n]) < 6e-4), name = v.fold > 0.5 ? ['Every', 'story'] : near ? near.slice(1) : link ? ['Fits', 'as well'] : ['Does not', 'fit'];
     g.save(); g.globalAlpha = k; name.forEach((s, i) => text(g, s, side.x, map.y + (ph ? 12 : 26 * q) + i * (ph ? 17 : cp ? 28 : 33 * q), { size: ph ? 15 : cp ? 23 : 30 * q, weight: ph ? 700 : 800, face: ph ? 'text' : 'display', color: theme.ink })); g.restore();
-    if (v.err > 0.01) { g.save(); g.globalAlpha = v.err; text(g, '3.4%', side.x, map.y + (ph ? 64 : cp ? 120 : 170 * q), { size: ph ? 28 : cp ? 40 : 56 * q, weight: 800, face: 'display', color: theme.ink }); (ph ? ['typical error', 'of the', 'rebuilt map'] : ['typical error of the map', 'rebuilt from 249 numbers']).forEach((s, i) => text(g, s, side.x, map.y + (ph ? 81 : cp ? 142 : 170 * q + 28) + i * (ph ? 15 : 20), { size: small_, color: theme.ink2 })); g.restore(); }
-    if (v.gauge > 0.01) {
+    const seen = q => clamp(q * 2 - 1);                                        // they share a place: one is gone before the other comes
+    if (v.err > 0.5) { g.save(); g.globalAlpha = seen(v.err); text(g, '3.4%', side.x, map.y + (ph ? 64 : cp ? 120 : 170 * q), { size: ph ? 28 : cp ? 40 : 56 * q, weight: 800, face: 'display', color: theme.ink }); (ph ? ['typical error', 'of the', 'rebuilt map'] : ['typical error of the map', 'rebuilt from 249 numbers']).forEach((s, i) => text(g, s, side.x, map.y + (ph ? 81 : cp ? 142 : 170 * q + 28) + i * (ph ? 15 : 20), { size: small_, color: theme.ink2 })); g.restore(); }
+    if (v.gauge > 0.5) {
       const low = ph && map.h < 130, r = ph ? 34 : cp ? 52 : 92 * q, gx = side.x + r + (ph ? 4 : 8), gy = map.y + (low ? 32 : ph ? 86 : cp ? 128 : 200 * q), ang = e => Math.PI * (1 + clamp(e / Math.log(1000))), end = Math.PI * 2;
-      g.save(); g.globalAlpha = v.gauge;
+      g.save(); g.globalAlpha = seen(v.gauge);
       if (!low) {
         g.beginPath(); g.arc(gx, gy, r, Math.PI, end); g.strokeStyle = theme.ink3; g.lineWidth = 2; g.stroke();
         ['0', '× 10', '× 100', '× 1,000'].forEach((s, i) => { const a = ang(i * Math.LN10), c = Math.cos(a), n = Math.sin(a); line(g, gx + c * r * 0.88, gy + n * r * 0.88, gx + c * r, gy + n * r, theme.ink2, 2); if (!cp) text(g, s, gx + c * (r + 12), gy + n * (r + 10) + (i % 3 ? 2 : 18), { size: 13, color: theme.ink2, align: i % 3 ? (c < 0 ? 'right' : 'left') : 'center' }); });
@@ -288,14 +290,15 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- playing
   const box = ctx.controls(), close = (a, b) => Math.abs(a - b) < 6e-4;
+  const creed = h('div', { class: 'beliefs', role: 'group' }, h('p', {}, 'Which of these do you believe, on average?')); box.append(creed);
+  const years = ui.toggle(creed, { label: 'The years got no deadlier', on: () => believe() });
+  const births = ui.toggle(creed, { label: 'The generations got no weaker', on: () => believe() });
+  const slider = ui.range(box, { label: 'Lever', min: 0, max: MAX, step: 0.0002, value: STORY.born, format: L => reading(cur.moves === 'all' ? 0 : +cur.moves, L).join(' '), on: L => pull(L, 0) });
   const tales = ui.choice(box, { label: 'Story', value: 'born', options: [['times', 'It’s the times'], ['born', 'It’s the generations'], ['none', 'Nobody ages']], on: n => { const L = STORY[n]; if (L < bounds()[0] - 1e-9) years.set(false); if (L > bounds()[1] + 1e-9) births.set(false); cur.moves = 'all'; hang.set('all'); fence(); pull(L, 700); } });
-  const slider = ui.range(box, { label: 'Lever', min: 0, max: MAX, step: 0.0002, value: STORY.born, format: L => (L < 0.002 ? 'no ageing at all' : `risk doubles every ${fmt.num(Math.LN2 / L)} years`), on: L => pull(L, 0) });
-  const years = ui.toggle(box, { label: 'Belief: on average, later years were not deadlier', on: () => believe() });
-  const births = ui.toggle(box, { label: 'Belief: on average, later generations were not weaker', on: () => believe() });
-  const hang = ui.choice(box, { label: 'The lever moves', value: 'all', options: [['all', 'all three'], ['0', 'only age'], ['1', 'only year'], ['2', 'only born']], on: m => { cur.moves = m; if (m === 'all') pull(cur.L, 600); } });
+  const hang = ui.choice(box, { label: 'The lever moves', value: 'all', options: [['all', 'all three'], ['0', 'only age'], ['1', 'only year'], ['2', 'only born']], on: m => { cur.moves = m; if (m !== 'all') cur.L = v.target('L' + m); pull(cur.L, 600); } });
   /** the levers that the switched-on beliefs allow: no upward trend over the years, none over the generations */
   const bounds = () => [years.value ? S1 : 0, births.value ? S1 - S2 : MAX];
-  const fence = (dur = 700) => { const [lo, hi] = bounds(); v.to({ lo, hi }, { dur }); };
+  const fence = (dur = 700) => { const [lo, hi] = bounds(); v.to({ lo, hi }, { dur }); v.to({ left: +(years.value && births.value) }, { dur: 400, delay: years.value && births.value ? dur : 0 }); };
   function believe() { cur.moves = 'all'; hang.set('all'); fence(); pull(cur.L, 700); }
   function pull(L, dur) {
     const [lo, hi] = cur.moves === 'all' ? bounds() : [0, MAX]; cur.L = clamp(L, lo, hi); slider.set(cur.L); const to = cur.moves === 'all' ? { L0: cur.L, L1: cur.L, L2: cur.L } : { ['L' + cur.moves]: cur.L };
@@ -326,7 +329,7 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- the steps
-  const OFF = { frost: 0, read: 2, close: 1, clocks: 0, walk: 3, moves: 0, swe: 1, trip: 0, route: 3, apart: 1, harp: 0, fit: 1, err: 0, gauge: 0, was: 0, fan: 0, fold: 0, mag: 0, notes: 0 };
+  const OFF = { frost: 0, read: 2, close: 1, clocks: 0, walk: 3, moves: 0, swe: 1, trip: 0, route: 3, apart: 1, harp: 0, fit: 1, err: 0, gauge: 0, was: 0, fan: 0, fold: 0, mag: 0, notes: 0, left: 0 };
   const levers = L => ({ L0: L, L1: L, L2: L });
   const END = [
     { cam: 0, frost: 1, close: 0, swe: 0, apart: 0, fit: 0 }, { cam: 1, frost: 1, clocks: 1, moves: 1, swe: 0, apart: 0, fit: 0 }, { cam: 2, clocks: 1, moves: 1, trip: 1, apart: 0, fit: 0 },
@@ -341,17 +344,32 @@ export default async function (ctx) {
     const go = (...own) => { for (const [part] of own) for (const k in part) delete to[k]; v.to(to, { dur: 700 }); for (const [part, o] of own) v.to(part, o); };      // some targets move on their own clock, the rest at once
     if (i === 0) { v.set({ ...to, read: 0 }); v.to({ read: 2 }, { dur: 3600, delay: 500, ease: 'linear' }); }
     if (i === 1) { v.set({ walk: 0 }); go([{ cam: 1, close: 1 }, { dur: 1400 }], [{ clocks: 1 }, { dur: 500, delay: 900 }], [{ walk: 3 }, { dur: 4500, delay: 1400, ease: 'linear' }]); }
-    if (i === 2) { v.set({ route: 0, apart: 0 }); go([{ cam: 2 }, { dur: 1800, ease: smooth }], [{ frost: 0 }, { dur: 1000, delay: 250 }], [{ swe: 1 }, { dur: 600, delay: 500 }], [{ trip: 1 }, { dur: 400, delay: 1600 }], [{ route: 3 }, { dur: 4500, delay: 1900, ease: 'linear' }]); }
+    if (i === 2) { v.set({ route: 0, apart: 0 }); go([{ cam: 2 }, { dur: 1800, ease: smooth }], [{ frost: 0 }, { dur: 1000, delay: 250 }], [{ swe: 1 }, { dur: 600, delay: 250 }], [{ trip: 1 }, { dur: 400, delay: 1600 }], [{ route: 3 }, { dur: 4500, delay: 1900, ease: 'linear' }]); }
     if (i === 3) { v.set({ apart: 0, ...levers(STORY.times) }); go([{ clocks: 0, trip: 0 }, { dur: 350 }], [{ harp: 1 }, { dur: 400, delay: 300 }], [{ apart: 1 }, { dur: 3600, delay: 500, ease: 'linear' }], [{ fit: 1 }, { dur: 700, delay: 3200 }], [{ err: 1 }, { dur: 500, delay: 3900 }]); }
-    if (i === 4) go(...['L0', 'L1', 'L2'].map((n, j) => [{ [n]: 0 }, { dur: 1200, delay: 700 + j * 1800 }]));
+    if (i === 4) go(...['L0', 'L1', 'L2'].map((n, j) => [{ [n]: 0 }, { dur: [1100, 1100, 1500][j], delay: [600, 2700, 5800][j] }]));      // broken, worse, held for two seconds, healed
     if (i === 5) { const even = [v.L0, v.L1, v.L2].every(L => close(L, 0)), dur = 3600; v.set({ lo: 0, hi: 0 }); go([{ hi: MAX }, { dur: dur * SWING, delay: 200 }], [levers(STORY.born), even ? { dur, delay: 200, ease: swing(STORY.born) } : { dur: 900 }]); }
     if (i === 6) go([{ fold: 1 }, { dur: 1300 }], [{ mag: 1 }, { dur: 1300, delay: 1500 }], [{ notes: 1 }, { dur: 400, delay: 2800 }]);
     if (i === LAST) { go([{ mag: 0 }, { dur: 900 }], [{ fold: 0 }, { dur: 900, delay: 800 }]); fence(); cur.moves = 'all'; hang.set('all'); pull(cur.L, 700); }
   }
-  const SAY = ['Death rates from tuberculosis among men in Massachusetts by age and year, 1880 to 1930, with two profiles: the column of 1930 peaks at ages 50 to 59, the generation born in the 1870s at 20 to 29.'];
+  const SAY = [
+    'Death rates from tuberculosis among men in Massachusetts by age and year, 1880 to 1930, with two profiles: the column of 1930 peaks at ages 50 to 59, the generation born in the 1870s at 20 to 29.',
+    'Four squares of the table and three clocks. One step up changes age and birth year, one step right changes year and birth year, one step along the diagonal changes age and year.',
+    'A map of Swedish death rates, ages 40 to 89, 1950 to 2024. Up the column the rate rises by 10.7% a year of age, along the row it falls by 1.5% a year, along the diagonal it rises by 9.1% a year.',
+    'The map, and below it three curves: the effects of age, year and birth year. The risk doubles every 6.8 years of age, every year is 1.6% safer, the generations show no trend. Typical error of the rebuilt map: 3.4%.',
+    'The age curve is flat, every calendar year is 9.0% deadlier and every birth year 9.7% safer. The map breaks when only one or two of the curves are changed. With all three it is the same as before.',
+    'All three curves have swung through a fan of possible trends. The map has not changed. One curve in each fan is bright: the risk doubles every 8.0 years of age, the years show no trend, each birth year is 1.6% safer.',
+    'The three curves without their straight trends, enlarged: age bends upwards around 65, the years bend downwards around 1980 and 2020 stands out, the generations bend downwards around 1930.',
+    'The map of Swedish death rates above the three fans of age, year and birth year, with a lever that tilts them. With both beliefs switched on, only stories remain in which the risk doubles every 6.8 to 8.0 years.',
+  ];
+  // the table: Frost's numbers for the first two steps, then the effects under the story that is on the stage
+  ctx.numbers(() => {
+    if (ctx.step < 2) return { caption: 'Deaths from tuberculosis per 100,000 men, Massachusetts', head: ['Age', ...FY], rows: FA.map((t, r) => [t, ...FROST[r]]) };
+    const rows = [[0, 40, 85, 5], [1, 1950, 2020, 10], [2, 1870, 1980, 10]].flatMap(([j, from, to, by]) => Array.from({ length: (to - from) / by + 1 }, (_, n) => from + n * by).map(q => { const i = q - FROM[j], e = Math.exp(effect(j, i, v.target('L' + j))), k = (Math.exp(BEND[j][i]) - 1) * 100; return [`${NAME[j]} ${q}`, e < 0.1 ? fmt.num(e, 3) : fmt.num(e, 2), (k < 0 ? '−' : '+') + fmt.num(Math.abs(k), 1)]; }));
+    return { caption: 'Sweden, ages 40 to 89, 1950 to 2024: effects in the story now on the stage', head: ['', 'Times the average', 'Distance from the straight trend, %'], rows };
+  });
 
   return {
-    step(i, prev) { step(i, prev); ctx.describe(SAY[i] || SAY[0]); },
+    step(i, prev) { step(i, prev); ctx.describe(SAY[i]); },
     resize() { layout(); },
     frame() {
       const { g, W, H } = ctx; g.clearRect(0, 0, W, H); aim(); if (v.swe > 0.01) rebuild();
