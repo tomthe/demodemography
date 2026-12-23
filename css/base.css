@@ -240,13 +240,16 @@ dialog p { font-size: 17px; color: #554b66; }
   .ch-foot, .part-card .txt > div, .bands > li { grid-template-columns: minmax(0, 1fr); }
   .bands ol { gap: 0 20px; font-size: 17px; }
   .next ~ .notes { grid-column: 1; grid-row: auto; }
+  /* the picture fills the top of the screen, so the buttons go down to the thumb and make room while one reads on */
+  .dock { top: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transition: transform .28s cubic-bezier(.2,.8,.2,1); } .dock.away:not(:focus-within) { transform: translateY(96px); }
 }
 @media (max-width: 600px) {
   body { font-size: 17px; }
   .part-card h2 { font-size: 20vw; } .p2 > .part-card h2 { font-size: 30vw; } .p5 > .part-card h2 { font-size: 15.1vw; } .p7 > .part-card h2 { font-size: 17.8vw; } .part-card .txt > div { margin-top: 7vw; }
   .ch-head, .steps, .ch-foot, .map-head, .bands > li, .part-card .txt { padding-right: 34px; } /* keep clear of the rail */ .part-card ol { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 16px; gap: 0 18px; }
   .step p { font-size: 17.5px; } .step h3 { font-size: 26px; }
-  .dock { right: 30px; top: 10px; } .pill { min-height: 38px; font-size: 14px; padding: 0 13px; }
+  .dock { right: 30px; } .pill, .pill.icon { min-height: 44px; } .pill.icon { width: 44px; }
+  #you-pill { width: 44px; padding: 0; justify-content: center; } #you-pill span { display: none; } #you-pill i { width: 16px; height: 16px; }
   .rail { width: 22px; } .rail .track { right: 6px; width: 5px; } .rail .me { right: 1px; }
   .stage { height: 52vh; height: 52svh; }
 }

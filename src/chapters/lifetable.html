@@ -1,0 +1,84 @@
+<section class="chapter light p3" id="lifetable" data-ch="lifetable" data-toc="A thousand imaginary lives">
+  <header class="ch-head">
+    <h2>A thousand imaginary lives</h2>
+    <p class="lede">Life expectancy in Germany was 81.4 years in 2023. Nobody knows how long the children of that year will live. The number is about a crowd that demographers have invented.</p>
+  </header>
+  <div class="scrolly flip">
+    <div class="stage"><canvas aria-label="John Graunt’s table of 1662 as rows of little people: 100 at birth, 64 at age 6, 40 at 16, and so on to one at 76."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>A guess from 1662</h3>
+        <p>In 1662 a book on London’s lists of the dead appeared under the name of John Graunt. It follows 100 newborns: 64 are alive at six, 40 at 16, one at 76.</p>
+        <p>The lists gave no ages. Graunt guessed both ends and filled in the middle by arithmetic: the first sketch of a <dfn>life table</dfn>.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The year that never ends</h3>
+        <p>A death rate is the number of deaths divided by the years people lived. Today we have one for every age.</p>
+        <p>Stop the calendar at the end of 2023. Cut the year out, lay it on its side and pretend that it never ends.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>A thousand newborns</h3>
+        <p>Send 1,000 invented newborns through that year. Those who die lie down at the age they have reached.</p>
+        <p>Three die before their first birthday, 893 reach 65, 647 reach 80. The line that the crowd leaves behind is the <dfn>survival curve</dfn>.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Find the balance</h3>
+        <p>Now the floor is a beam. Drag the wedge until it lies level.</p>
+        <div class="controls beam"></div>
+        <p>It balances at 81.4 years, the average age at death in this crowd. That is <dfn>life expectancy</dfn>: a description of one year. Six in ten live longer.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Share out the years</h3>
+        <p>Turn each life into a line as long as the life, and stack the lines. Their edge is the survival curve.</p>
+        <p>Then the long lives give years to the short ones until all are equally long: 81.4 years each, the same number as before.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Few died at 36</h3>
+        <p>At the death rates of Sweden from 1751 to 1800, 205 of 1,000 newborns died before their first birthday.</p>
+        <p>The dots are computed. The church books behind them were kept child by child.</p>
+        <p>Life expectancy was 36, yet 6 in 100 died in their thirties. The average lies between many children and many people over 60.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Start again at 20</h3>
+        <p>Keep those who reached 20, and the beam tips. They balance at 59: a twenty-year-old had 39 more years ahead, on average.</p>
+        <p>Germany in 2023 balances at 81.4 for a newborn, and at 84.8 for those who reach 65.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Not a forecast</h3>
+        <p>Sweden again. In the table of 1918 the influenza never ends, and life lasts 50 years. The children born that year walked out of it and lived 68 on average.</p>
+        <p>The first is a <dfn>period life table</dfn>, the second a <dfn>cohort life table</dfn>.</p>
+        <p class="two"><output data-out="two">Of the women born in Germany in 1985 and alive today, half would pass 86 at the rates of 2023. With the UN’s projection, half are expected to pass 91. For men it is 82 and 88.</output></p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Ten more years</h3>
+        <p>At what age are ten more years an even bet? Drag the first marker until about 50 of 100 live on. Then try Sweden in 1751.</p>
+        <div class="controls play"></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">Life expectancy describes one year of deaths as if it were a whole life.</p>
+    <div class="notes">
+      <details class="maths"><summary>How a life table is made</summary><div class="body">
+        <p>Start with the death rates <i>m</i>(<i>x</i>) of one year, one for each year of age. Turn each into the risk <i>q</i>(<i>x</i>) of dying between two birthdays. Those who die at age <i>x</i> have lived a part <i>a</i>(<i>x</i>) of that year: half of it, and less in infancy, because most deaths of the first year fall in its first weeks.</p>
+        <math display="block"><mrow><mi>q</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>m</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><mrow><mn>1</mn><mo>+</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>⁢</mo><mi>m</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mfrac></mrow></math>
+        <p>Then walk through the ages. Of the survivors <i>l</i>(<i>x</i>) the number <i>d</i>(<i>x</i>) = <i>l</i>(<i>x</i>) <i>q</i>(<i>x</i>) die, and the others see the next birthday. All years lived from age <i>x</i> on, divided by the people who share them, are the remaining life expectancy:</p>
+        <math display="block"><mrow><mi>e</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>l</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mfrac><mo>⁢</mo><munder><mo>∑</mo><mrow><mi>y</mi><mo>≥</mo><mi>x</mi></mrow></munder><mo stretchy="false">[</mo><mi>l</mi><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo><mo>−</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>⁢</mo><mi>d</mi><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo></mrow></math>
+        <p>So <i>e</i>(0) is the area under the survival curve, the average age at death, and the point where the ages at death balance: one number, seen three ways.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p>Life expectancy is an average. In the table of Germany for 2023, half reach 84.5, and the most common age at death is 88.</p>
+        <p>A period table can miss in both directions. By the tables of the Human Mortality Database, for Swedes born in 1920 it said 59 years, and they lived 69 on average. For those born in 1751 it said 38, and they lived 34.</p>
+        <p>In places and times with many deaths in childhood, a child gains on its own future. In Sweden from 1751 to 1800 a newborn had 36 years ahead on average, a five-year-old 48. For the world of 2023 the UN’s estimates still give a newborn 73.2 years and a one-year-old 74.2.</p>
+        <p>The 1,000 ages at death are not drawn by lot. They are spread evenly over the table, so the crowd’s average is the table’s life expectancy. The lives in the picture of the stopped calendar are simulated, one line for 250,000 people.</p>
+        <p>Graunt’s numbers describe a life of about 18 years on average (our calculation). The authorship of the book has been disputed: some give it to his friend William Petty. In 1693 Edmond Halley used recorded ages at death from Breslau and found that half of the children born there were dead within 17 years.</p>
+        <p>National statistical offices have their own tables, which can differ from the UN’s by up to a year. Swedish single ages before 1861 are estimated from five-year groups.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>Germany and all other countries: United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>, death rates by single year of age; estimates to 2023, medium projection afterwards. Sweden from 1751 and France from 1816: <a href="https://www.mortality.org">Human Mortality Database</a>. The life tables are our own calculations; the children of 1918 are followed through the death rates of each year they lived in, which gives them 68.2 years. The database’s own table for people born in 1918 has 67.8.</p>
+        <p>J. Graunt (1662), <a href="http://www.edstephan.org/Graunt/11-12.html"><i>Natural and Political Observations Made upon the Bills of Mortality</i></a>, chapter XI. E. Halley (1693), <a href="https://doi.org/10.1098/rstl.1693.0007">An estimate of the degrees of the mortality of mankind</a>, <i>Philosophical Transactions</i> 17(196). D. R. Bellhouse (2011), <a href="https://doi.org/10.1111/j.1467-985X.2010.00684.x">A new look at Halley’s life table</a>, <i>Journal of the Royal Statistical Society</i> A 174(3).</p>
+        <p>On what the number means: M. Luy and others (2020), <a href="https://doi.org/10.1159/000500955">Life expectancy: frequently used, but hardly understood</a>, <i>Gerontology</i> 66(1). J. R. Goldstein and K. W. Wachter (2006), <a href="https://doi.org/10.1080/00324720600895876">Relationships between period and cohort life expectancy</a>, <i>Population Studies</i> 60(3). On the first year of life: E. M. Andreev and W. W. Kingkade (2015), <a href="https://doi.org/10.4054/DemRes.2015.33.13"><i>Demographic Research</i> 33(13)</a>.</p>
+      </div></details>
+    </div>
+  </div>
+</section>

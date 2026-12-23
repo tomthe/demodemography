@@ -82,7 +82,8 @@ function buildDock() {
   const pause = h('button', { type: 'button', class: 'pill icon', id: 'motion', onclick: () => { clock.still = !clock.still; lab(); scenes.forEach(s => (s.dirty = true)); } });
   const lab = () => { pause.innerHTML = clock.still ? R : P; pause.setAttribute('aria-label', clock.still ? 'Turn motion on' : 'Turn motion off'); pause.title = pause.getAttribute('aria-label'); }; lab();
   const list = h('button', { type: 'button', class: 'pill icon', id: 'contents-open', 'aria-label': 'Contents', title: 'Contents', 'aria-controls': 'contents', html: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5h14v2H1zM1 7h14v2H1zM1 11.5h9v2H1z"/></svg>', onclick: () => openToc(!toc.classList.contains('open')) });
-  document.body.append(h('div', { class: 'dock' }, pill, pause, list));
+  const dock = h('div', { class: 'dock' }, pill, pause, list); document.body.append(dock);
+  let was = scrollY; addEventListener('scroll', () => { const y = scrollY, end = document.documentElement.scrollHeight - innerHeight - y < 80; if (Math.abs(y - was) < 8 && !end) return; dock.classList.toggle('away', y > was && y > innerHeight * 0.6 && !end); was = y; }, { passive: true }); // only narrow windows act on .away
 }
 
 /** Right and left arrow keys walk through the steps, for talks and for people who dislike scrolling. */
