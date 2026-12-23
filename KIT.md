@@ -149,6 +149,8 @@ node tools/shot.mjs <id> --step last --eval "..."               # after changing
 
 Every step is entered from its neighbour, as a reader would: from the step above, or with `--below` from the step after it, scrolling up. Look at the pictures at full size (`--step 3 --size desktop` gives one picture of 1440 x 900), not only at the overview: small overlaps are invisible in a contact sheet. The last step stays pinned longer than the others so that its controls can be used in peace.
 
+`node tools/labels.mjs <id>[,<id>] [--size short,phone]` records every label that a chapter draws, at the end of every step, and reports labels that collide, are cut off, lie under the buttons or the age rail, run into the text, or are too small. It does not see labels that lie on lines or dots. The size `short` (1185 x 640) is a low laptop window, where most collisions happen. The buttons take about 235 x 55 px at the top right on windows from 1000 px up, and lie at the bottom right below that.
+
 `node tools/check.mjs --ch <id>` checks one chapter: text rules, every step on desktop and phone, every control, errors, empty pictures, speed. `node tools/check.mjs` does it for the whole built page.
 
 The shot tool freezes the page clock and steps it, prints errors, warnings, horizontal overflow and JavaScript time per frame. Budget: average under 6 ms, worst under 30 ms after the first frame.

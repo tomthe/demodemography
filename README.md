@@ -1,10 +1,24 @@
 # Every life is a line
 
-An explorable introduction to demography. It starts with one person and one line, and ends at the open questions of the field: the shape of countries, the law of mortality, life tables, the myths about fertility, migration, momentum, projections, Lexis surfaces, age, period and cohort, censored lives, kinship.
+An explorable introduction to demography in 26 animated chapters. It starts with one person and one line, and ends at the open questions of the field. No prior knowledge is needed; the methods are the real ones, with the maths and the sources one click below each chapter.
 
 ![A sky of diagonal life lines, coloured by age from yellow to night blue](preview.png)
 
-One idea holds the page together: a person is a dot, a life is a line on the [Lexis diagram](https://en.wikipedia.org/wiki/Lexis_diagram), and **colour always means age**. Every picture is drawn from real data while you scroll, and nearly every one can be played with.
+One idea holds the page together: a person is a dot, a life is a line on the [Lexis diagram](https://en.wikipedia.org/wiki/Lexis_diagram), and **colour always means age**. Every picture is drawn from real data while you scroll, and nearly every chapter ends with something to try.
+
+## What is in it
+
+| Part | Chapters | What they explain |
+|---|---|---|
+| **People** | One life, one line · Two ways in, two ways out · How to count a crowd · A count is not a risk | Lexis diagram, period, age and cohort; stocks, flows and the balancing equation; censuses, registers, capture–recapture, age heaping; person-years and rates |
+| **Age** | The shape of a country · The comparison trap | population pyramids; Simpson's paradox and standardisation |
+| **Death** | The law of mortality · A thousand imaginary lives · How we gained forty years · Survivors are not like the rest of us | Gompertz's law; the life table, life expectancy by period and by cohort; whose survival made lives longer, and how alike lives have become; frailty, crossovers and plateaus |
+| **Birth** | How many children make a generation? · Fewer or later? | total fertility rate, replacement level, net reproduction rate; the tempo effect and completed families |
+| **Movement** | People on the move · When and where people move | migrant stocks and mirror statistics; migration schedules and the gravity model |
+| **Change** | The great transition · Why populations cannot brake · The population that forgets · Projecting the future · When does old age begin? | the demographic transition; momentum; stable populations and the Leslie matrix; projections and their uncertainty; prospective age and dependency ratios |
+| **The frontier** | A landscape of mortality · More deaths than expected · The puzzle without a solution · Unfinished stories · Well, ill, well again · The family around you · What we do not know yet · Your line | Lexis surfaces; excess deaths and their baselines; age, period and cohort effects; censoring and Kaplan–Meier; multistate life tables and healthy life expectancy; kinship models; open questions |
+
+Whoever has only half an hour takes the short route that the page offers after the first chapter: eight chapters, and the finale.
 
 ## Look at it
 
@@ -18,7 +32,7 @@ Then open <http://localhost:8000/>. Opening `index.html` directly from the disk 
 
 To put it online with GitHub Pages: *Settings → Pages → Deploy from a branch*, choose the branch and the folder `/ (root)`. There is nothing to build first.
 
-**For talks and lectures:** the arrow keys → and ← walk from step to step, and every chapter has its own address (`…/#pyramid`). The button in the upper right corner opens the contents. "Add yourself" draws your own line in green on every chart that can show it; the year of birth stays in your browser.
+**For talks and lectures:** the arrow keys → and ← walk from step to step, and every chapter has its own address (`…/#pyramid`). The button with the three lines opens the contents. "Add yourself" draws your own line in green on every chart that can show it; the year of birth stays in your browser.
 
 ## How it is made
 
@@ -41,6 +55,7 @@ After a change in `src/` or `css/ch/`:
 node tools/build.mjs                                   # writes index.html and css/chapters.css
 node --test                                            # data and methods
 node tools/check.mjs --size desktop,phone              # every step and every control in a real browser (needs Playwright)
+node tools/labels.mjs pyramid --size short,phone       # labels that collide or are cut off
 node tools/shot.mjs pyramid --size desktop,phone       # pictures of one chapter
 ```
 
