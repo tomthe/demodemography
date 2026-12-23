@@ -1,0 +1,73 @@
+<section class="chapter light p1" id="risk" data-ch="risk" data-toc="A count is not a risk">
+  <header class="ch-head">
+    <h2>A count is not a risk</h2>
+    <p class="lede">In the 1860s almost exactly as many Swedes died in their twenties as in their eighties. Few would call the two ages equally dangerous. Something is missing from the count, and it can be measured.</p>
+  </header>
+  <div class="scrolly">
+    <div class="stage"><canvas aria-label="Dots for deaths in Sweden by year and age. Two squares of ten years by ten ages are enlarged, each with ten dots."></canvas></div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>Two squares, one count</h3>
+        <p>This is the picture of the first chapter with the lines taken away. Every dot is 4,050 deaths, placed at their year and age. Two squares are cut out, both ten years by ten ages, both from the 1860s. Each holds ten dots.</p>
+        <p>In which square was life more dangerous? Tap it.</p>
+        <div class="guess"></div>
+        <p class="said" aria-live="polite"></p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Now draw the living</h3>
+        <p>The dots mark where lines end. Let the ten years run again and draw everybody who was there, one line for 4,050 people.</p>
+        <p>The lower square fills to a thicket, the upper one grows a few stalks. At any time about 636,000 people in their twenties lived in Sweden, and 20,000 in their eighties.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Lay them down</h3>
+        <p>Some lines cross a whole square, others clip a corner. So add up time. Every piece turns flat into its own shadow and is set like type, 100 years to a row.</p>
+        <p>Almost the same number of deaths. Thirty-one times as much life.</p>
+        <p>Nobody lived this line. It is many people’s time, and the order means nothing. It is counted in <dfn>person-years</dfn>: ten people for one year, or one person for ten.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>One death to a row</h3>
+        <p>Share the time out evenly among the deaths and set the rows again. Now both blocks are ten rows high, and the difference has gone into their width.</p>
+        <p>In their twenties people lived 157 years for every death. In their eighties they lived five.</p>
+        <p>Demographers turn the fraction over, deaths divided by person-years, and call it the <dfn>death rate</dfn>.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Anything that can happen</h3>
+        <p>Keep the length of that row and count other events in it. In 157 years lived by Swedish women aged 30 there are now 17 births. In 157 years lived around the 23rd birthday there are 65 moves to another home.</p>
+        <p>Events, divided by the time in which they could happen: most numbers on the rest of this page are made this way. The time matters. In 1863 London’s hospitals seemed to lose more than 90 percent of their patients, because the deaths of a year had been divided by the patients of one day. Divided by all patients of the year, it was 10.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Two squares to find</h3>
+        <p>Find the deadliest square for anybody under 25, then the safest of all. Drag the box over 274 years of Sweden.</p>
+        <p>The dots of the map mislead. The wall below it always shows the same amount of life, 20,000 years at the rate inside the box, and there the dots tell the truth.</p>
+        <div class="controls"></div>
+        <p class="told"></p>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">A number of deaths says little until it is divided by the time that people lived.</p>
+    <div class="notes">
+      <details class="maths"><summary>The maths</summary><div class="body">
+        <p>The death rate <i>m</i> is the number of deaths <i>D</i> divided by the person-years <i>E</i>, both in the same box of ages and years:</p>
+        <math display="block"><mrow><mi>m</mi><mo>=</mo><mfrac><mi>D</mi><mi>E</mi></mfrac></mrow></math>
+        <p>Its unit is “per year”. For people in their twenties in the 1860s it was 6.4 per 1,000 person-years, in their eighties 199. The reciprocal, <i>E</i>/<i>D</i>, is the number of years lived for every death. It is no forecast for one person, whose risk changes with every birthday.</p>
+        <p>On the diagonal of the diagram one year of life is drawn √2 = 1.41 years long. Lying flat it has its true length again, which is why each piece falls into its own shadow. Without individual lines, person-years are estimated as the average of the population at the start and at the end, times the length of the period.</p>
+        <p>A rate is not a probability. The probability <i>q</i> of dying within <i>n</i> years divides deaths by the people who started:</p>
+        <math display="block"><mrow><mi>q</mi><mo>=</mo><mfrac><mrow><mi>n</mi><mi>m</mi></mrow><mrow><mn>1</mn><mo>+</mo><mo>(</mo><mi>n</mi><mo>−</mo><mi>a</mi><mo>)</mo><mi>m</mi></mrow></mfrac></mrow></math>
+        <p>Here <i>a</i> is the average time lived in the interval by those who die in it. When risks are small the two agree. In the first year of life in Sweden in 1800 the rate was 270 per 1,000 person-years, but 227 of every 1,000 newborns died before their first birthday. In 2024 both numbers are 1.9.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p>The lines in the two squares are simulated from the real death rates and populations, 319 and 16 of them, with a fixed random seed. It was chosen so that both squares hold ten deaths and, to within half a percent, the real amount of time. The numbers beside them are the real ones. The dots of the map are not simulated: each is 4,050 recorded deaths, placed at random within their year and age.</p>
+        <p>Before 1860 Swedish deaths and people were published in groups of five ages, and the ages of the oldest were often rounded or exaggerated. Values for single ages in that time are estimates by the Human Mortality Database.</p>
+        <p>A count of deaths varies by chance by about its square root. That is why a box with fewer than 30 deaths gives no number here. A box that spans many ages mixes them: its rate depends also on how many people there are of each age.</p>
+        <p>The births come from the UN’s estimate for women aged 30 in Sweden in 2023, 111 births per 1,000. The moves are changes of address inside Sweden by people who turned 23 in 2024, 415 per 1,000. Events are spread along the ribbons at random.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>Deaths and person-years: <a href="https://www.mortality.org">Human Mortality Database</a>, Sweden, 1751 to 2024, release of 25 September 2025. Adding up the length of the lines in a box is the definition in its <a href="https://www.mortality.org/File/GetDocument/Public/Docs/MethodsProtocolV6.pdf">Methods Protocol</a> (J. Wilmoth and others, version 6, section 2.2).</p>
+        <p>Births by age: United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>. Moves by age: own calculation from open data of <a href="https://www.statistikdatabasen.scb.se/">Statistics Sweden</a>.</p>
+        <p>Hospitals: L. Iezzoni (1996), <a href="https://doi.org/10.7326/0003-4819-124-12-199606150-00009">100 apples divided by 15 red herrings</a>, <i>Annals of Internal Medicine</i> 124(12). The mistake was in official tables that Florence Nightingale used.</p>
+        <p>On rates and probabilities: J. P. Vandenbroucke and N. Pearce (2012), <a href="https://doi.org/10.1093/ije/dys142">Incidence rates in dynamic populations</a>, <i>International Journal of Epidemiology</i> 41(5). S. Preston, P. Heuveline and M. Guillot (2001), <i>Demography</i>, chapters 1 to 3, Blackwell.</p>
+      </div></details>
+    </div>
+  </div>
+</section>

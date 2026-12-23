@@ -1,50 +1,73 @@
 <section class="chapter dark p7" id="surface" data-ch="surface" data-toc="A landscape of mortality">
   <header class="ch-head">
     <h2>A landscape of mortality</h2>
-    <p class="lede">For every year since 1751 it is known how many Swedes died at every age. Set side by side, 27,674 death rates turn into a country with cliffs, valleys and walls, and you can read in its shape what happened to 20 million people.</p>
+    <p class="lede">Sweden has counted its dead by age since 1751. Side by side, 27,674 death rates turn into a country with cliffs, valleys and walls, shaped by what happened to 20 million people.</p>
   </header>
   <div class="scrolly">
-    <div class="stage"><canvas aria-label="A map of Swedish death rates: calendar years from 1751 to 2024 to the right, ages upwards, one square per year and age, brighter where more people died."></canvas></div>
+    <div class="stage"><canvas aria-label="A map of Swedish death rates: calendar years from 1751 to 2024 to the right, ages upwards, one square per year and age, brighter where the risk of dying was higher."></canvas></div>
     <div class="steps">
       <div class="step"><div>
         <h3>One year, one column</h3>
-        <p>Text.</p>
+        <p>The first column is 1751, newborns at its foot. Each square is a <dfn>death rate</dfn>: deaths in a year per 100 people of that age. In the first year of life it was 23, at 10 it was 0.6, at 90 it was 29. Brighter squares mean a higher risk.</p>
+        <p>Then comes 1752, and so on to 2024. Such a map is called a <dfn>Lexis surface</dfn>.</p>
       </div></div>
       <div class="step"><div>
         <h3>Stand it up</h3>
-        <p>Text.</p>
+        <p>Now the risk becomes height. From one line on the walls to the next it is ten times as high.</p>
+        <p>The newborns are the cliff in front. Behind them lies a valley around age 10, the safest years of life. From there the ground climbs.</p>
       </div></div>
       <div class="step"><div>
         <h3>The land sinks</h3>
-        <p>Text.</p>
+        <p>Pour in water up to a risk of 1 in 100 a year. In the 1750s people came ashore at 29, in the 2020s at 67. Even the cliff of the newborns has been under water since 1973.</p>
+        <p>The walls that run from front to back are bad years.</p>
       </div></div>
       <div class="step"><div>
         <h3>A wall</h3>
-        <p>Text.</p>
+        <p>Take 1773 out of the land. The slice is a curve of risk by age. The dashed line shows the years around it.</p>
+        <p>The harvests had failed, and epidemics followed. At 5 to 14 the risk was almost four times as high. One Swede in 19 died that year.</p>
       </div></div>
       <div class="step"><div>
         <h3>Half a wall</h3>
-        <p>Text.</p>
+        <p>1918, the year of the great influenza. Sweden had stayed out of the war. At 25 to 29 the risk was 3.4 times that of the years around it.</p>
+        <p>From 75 on, the two lines meet. The wall ends there.</p>
       </div></div>
       <div class="step"><div>
-        <h3>A generation climbs over a war</h3>
-        <p>Text.</p>
+        <h3>A generation meets a war</h3>
+        <p>The land rolls over into another: the men of France. Now the knife goes in along a diagonal, because people grow a year older every year. The slice is one generation, born in 1894.</p>
+        <p>Of the men alive on New Year’s Day 1914, 31% were dead five years later. Of the women, 3.5%.</p>
       </div></div>
       <div class="step"><div>
         <h3>The same war, lying down</h3>
-        <p>Text.</p>
+        <p>The risks sink away, and another land rises. Its height is people: how many there were at each age.</p>
+        <p>The furrow is the children not born during the war. It grows a year older every year. In 1977 France had 283,000 people aged 61 and 517,000 aged 63. One war, two marks: a wall and a diagonal.</p>
       </div></div>
       <div class="step"><div>
         <h3>Cut it yourself</h3>
-        <p>Text.</p>
+        <p>Sweden again. The blade now runs along one age, through all the years. Slide it up the ages until the wall of 1918 is gone.</p>
+        <p>Then cut where you like. South African women at 30 have an island of risk around 2005, from AIDS.</p>
         <div class="controls"></div>
       </div></div>
     </div>
   </div>
   <div class="ch-foot">
-    <p class="keep">Keep.</p>
+    <p class="keep">A bad year is a wall, a generation is a diagonal, and progress is the whole land sinking. How high a wall is depends on what you call ordinary ground, and that is harder to say than it looks.</p>
     <div class="notes">
-      <details class="sources"><summary>Sources</summary><div class="body"><p>Sources.</p></div></details>
+      <details class="maths"><summary>One surface, three cuts</summary><div class="body">
+        <p>The height of the land is the logarithm of the death rate <i>m</i> at age <i>x</i> in year <i>t</i>. <i>D</i> is the number of deaths, <i>E</i> the number of years lived at that age in that year:</p>
+        <math display="block"><mrow><mi>m</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>D</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo></mrow><mrow><mi>E</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo></mrow></mfrac></mrow></math>
+        <p>Adding up the risks along a cut gives the share of people who survive to age <i>x</i>. Along one year <i>t</i> it is the survival of a <dfn>period</dfn>, a calculation for people who would spend their whole lives in that year:</p>
+        <math display="block"><mrow><msub><mi>S</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>exp</mi><mo>(</mo><mo>−</mo><munder><mo>∑</mo><mrow><mi>a</mi><mo>&lt;</mo><mi>x</mi></mrow></munder><mi>m</mi><mo>(</mo><mi>a</mi><mo>,</mo><mi>t</mi><mo>)</mo><mo>)</mo></mrow></math>
+        <p>Along the diagonal of the birth year <i>c</i> it is the survival of a <dfn>cohort</dfn>, people who really lived:</p>
+        <math display="block"><mrow><msub><mi>S</mi><mi>c</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>exp</mi><mo>(</mo><mo>−</mo><munder><mo>∑</mo><mrow><mi>a</mi><mo>&lt;</mo><mi>x</mi></mrow></munder><mi>m</mi><mo>(</mo><mi>a</mi><mo>,</mo><mi>c</mi><mo>+</mo><mi>a</mi><mo>)</mo><mo>)</mo></mrow></math>
+        <p>A cut along one age shows how the risk of that age changed over time. A diagonal line in such a map is a hint of something that a generation carries through life, not a proof of it. Another chapter of this page, on age, period and cohort, is about that.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>Sweden 1751 to 2024 and France 1816 to 2023: <a href="https://www.mortality.org">Human Mortality Database</a>, release of September 2025. Until 1860 Sweden published deaths and people in groups of five ages only. The single ages of those years are estimates by the database, and fine texture there means nothing. The French rates include the soldiers who died in the war. The French population of 1914 to 1919 leaves out the ten <i>départements</i> of the war zone.</p>
+        <p>All other countries, 1950 to 2023: estimates of the United Nations, <a href="https://population.un.org/wpp/">World Population Prospects 2024</a>.</p>
+        <p>Where only a few people died, chance alone would raise hills. In the pictures of Sweden and France such cells are averaged with their neighbours. The numbers in the text and under the pointer are not. “The years around it” are 1766 to 1770 and 1775 to 1779 for 1773, and 1913 to 1917 and 1921 to 1925 for 1918. The shore is measured on rates averaged over three ages, for 1751 to 1760 and 2020 to 2024. The losses of the generation of 1894 are added up along the diagonal from yearly rates.</p>
+        <p>The first landscape of this kind was drawn by Luigi Perozzo in 1880. It shows the Swedish population from 1750 to 1875, with people as height: <a href="https://ebiblio.istat.it/digibib/Annali/TO00003841_Serie02Vol12ed1880.pdf"><i>Annali di Statistica</i>, series 2, vol. 12, plate V</a>. The name Lexis surface comes from W. B. Arthur and J. W. Vaupel (1984), <a href="https://doi.org/10.2307/2736755">Some general relationships in population dynamics</a>, <i>Population Index</i> 50(2).</p>
+        <p>To read on: R. Rau, C. Bohk-Ewald, M. M. Muszyńska and J. W. Vaupel (2018), <a href="https://doi.org/10.1007/978-3-319-64820-0">Visualizing Mortality Dynamics in the Lexis Diagram</a>, free to read. J. W. Vaupel, B. A. Gambill and A. I. Yashin (1987), <a href="https://pure.iiasa.ac.at/id/eprint/2905/">Thousands of Data at a Glance</a>. On diagonals and years: E. Barbi and J. W. Vaupel (2005), <a href="https://doi.org/10.1126/science.1108707"><i>Science</i> 308</a>.</p>
+      </div></details>
     </div>
   </div>
 </section>

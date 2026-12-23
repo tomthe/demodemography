@@ -2,6 +2,7 @@
 // or one chapter on the workbench, without building: node tools/check.mjs --ch pyramid
 //   1. text rules (dashes, exclamation marks, unexplained leftovers), links, ids, labels, alternative texts
 //   2. in the browser: every step of every scene is reached and drawn, no errors, no empty canvas, nothing wider than the screen,
+//      (a remark of headless Chromium on its software renderer, 'GPU stall due to ReadPixels', is ignored)
 //      every <output data-out> is filled, every control changes something without an error, time per frame
 // Exit code 1 if anything is wrong.
 import { createRequire } from 'node:module'; import { readFileSync, readdirSync, existsSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url'; import { execSync } from 'node:child_process';
@@ -26,7 +27,7 @@ const srv = await serve(), browser = await pw.chromium.launch(), perf = {};
 await Promise.all(sizes.map(async size => {
   const [width, height] = SIZES[size] || size.split('x').map(Number), c = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600 }), p = await c.newPage(), raw = p.evaluate.bind(p); let where = 'start';
   p.evaluate = (...x) => raw(...x).catch(e => { bad.push(`[${size}] ${where}: ${e.message.split('\n').slice(0, 2).join(' ')}`); });
-  p.on('pageerror', e => bad.push(`[${size}] ${where}: ${e.message}`)); p.on('console', m => ['error', 'warning'].includes(m.type()) && bad.push(`[${size}] ${where}: ${m.type()} ${m.text().split('\n').slice(0, 2).join(' ')}`)); p.on('requestfailed', r => bad.push(`[${size}] request failed ${r.url()}`)); p.on('response', r => r.status() >= 400 && bad.push(`[${size}] ${r.status()} ${r.url()}`));
+  p.on('pageerror', e => bad.push(`[${size}] ${where}: ${e.message}`)); p.on('console', m => ['error', 'warning'].includes(m.type()) && !/GPU stall due to ReadPixels/.test(m.text()) && bad.push(`[${size}] ${where}: ${m.type()} ${m.text().split('\n').slice(0, 2).join(' ')}`)); p.on('requestfailed', r => bad.push(`[${size}] request failed ${r.url()}`)); p.on('response', r => r.status() >= 400 && bad.push(`[${size}] ${r.status()} ${r.url()}`));
   await p.goto(`http://127.0.0.1:${srv.port}/${opt.ch ? `dev.html?test=1&ch=${opt.ch}` : 'index.html?test=1'}`); await p.waitForFunction(() => window.__page, null, { timeout: 20000 }); await p.evaluate(() => window.__page.ready());
   for (const m of await p.evaluate(() => { const r = [], seen = new Set(); for (const e of document.querySelectorAll('[id]')) { if (seen.has(e.id)) r.push('id twice: ' + e.id); seen.add(e.id); } for (const e of document.querySelectorAll('a[href^="#"]')) if (!document.getElementById(decodeURIComponent(e.getAttribute('href').slice(1)))) r.push('dead link ' + e.getAttribute('href')); return r; })) bad.push(m);
   const scenes = await p.evaluate(() => window.__page.scenes.map(s => ({ id: s.id, n: s.steps.length || 1 })));

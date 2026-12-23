@@ -1,0 +1,81 @@
+<section class="chapter light p2" id="standard" data-ch="standard" data-toc="The comparison trap">
+  <header class="ch-head">
+    <h2>The comparison trap</h2>
+    <p class="lede">How many of every thousand people died this year? It is the plainest number about a country, and every country has one. Put two of them side by side, and they can tell you the opposite of the truth.</p>
+  </header>
+  <div class="scrolly flip">
+    <div class="stage">
+      <canvas aria-label="A thousand people in each of two countries. Twelve died in country A, five in country B."></canvas>
+    </div>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>Two countries</h3>
+        <p>Here are 1,000 people from each of two countries. During 2023, twelve of them died in country A and five in country B. This number is called the <dfn>crude death rate</dfn>.</p>
+        <p>In which of the two do people live longer?</p>
+        <div class="controls guess"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>Every age says the opposite</h3>
+        <p>In A. It is Germany, and B is Egypt. Lay the ages down and compare the two death rates, one age at a time. Germany’s part stands above the line, Egypt’s hangs below.</p>
+        <p>From birth to 100, Egypt’s part is the larger. At age 1 its rate is seven times Germany’s, at 50 twice. The whole says one thing and every part the other: <dfn>Simpson’s paradox</dfn>.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>What tips the scale</h3>
+        <p>Now each bar takes its true height, the death rate, and becomes as wide as the share of people of that age. Its area is the deaths.</p>
+        <p>Egypt’s towers are higher, Germany’s are wider. Of every 1,000 people in Germany 64 are in their eighties, in Egypt 4. Pour the whole area into one column, and you are back at the crude rate.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The same thousand people</h3>
+        <p>Give both countries the ages of the world. Watch the roofs slide along their lines. None rises or falls. Only the widths change.</p>
+        <p>The cloth between the ages hangs straight, and the order turns round: Germany 4.7, Egypt 11.1. This is <dfn>standardisation</dfn>. The new numbers serve to compare. Nobody lives in this Germany.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>How much of it is age?</h3>
+        <p>Walk from Egypt’s rate to Germany’s. The older population adds 16.3 deaths per 1,000, almost nine tenths of them from age 70 up. The lower death rates take 9.5 away again. What remains is the gap of 6.8.</p>
+        <p>Evelyn Kitagawa published this account in 1955. It is bookkeeping, and leaves the causes open.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>A good guide goes bad</h3>
+        <p>In 1950 the crude rate was a fair guide: where few died, lives were long. Then countries grew older, each at its own time.</p>
+        <p>Take all pairs in which one country has the lower death rate at every single age. In 1950 the crude rate put 1% of them in the wrong order, in 2023 55%. Tossing a coin would be a little better.</p>
+        <div class="controls years"></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>Borrowed ages</h3>
+        <p>Give Germany Egypt’s ages, bit by bit. When does it fall below Egypt? Drag the cloth or the slider.</p>
+        <p>Then lend the United States and Czechia the ages of Nigeria, and after that those of Japan.</p>
+        <div class="controls play"></div>
+        <p class="verdict" aria-live="polite"></p>
+      </div></div>
+    </div>
+  </div>
+  <div class="ch-foot">
+    <p class="keep">Before you compare two totals, ask how old the people in them are.</p>
+    <div class="notes">
+      <details class="maths"><summary>The maths</summary><div class="body">
+        <p>Let <i>c</i>(<i>x</i>) be the share of the population that is <i>x</i> years old, and <i>m</i>(<i>x</i>) the death rate at that age. The crude death rate is the average of the rates, each age weighted by its people:</p>
+        <math display="block"><mrow><mi>CDR</mi><mo>=</mo><munder><mo>∑</mo><mi>x</mi></munder><mi>c</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>⁢</mo><mi>m</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>
+        <p>In the picture <i>c</i>(<i>x</i>) is a width, <i>m</i>(<i>x</i>) a height, and the sum an area. The standardised rate keeps the heights and takes the widths <i>s</i>(<i>x</i>) from a <dfn>standard population</dfn>:</p>
+        <math display="block"><mrow><mi>SDR</mi><mo>=</mo><munder><mo>∑</mo><mi>x</mi></munder><mi>s</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>⁢</mo><mi>m</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>
+        <p>Kitagawa splits the gap between two countries A and B into a part for the rates and a part for the ages. Nothing is left over:</p>
+        <math display="block"><mrow><msub><mi>CDR</mi><mi>A</mi></msub><mo>−</mo><msub><mi>CDR</mi><mi>B</mi></msub><mo>=</mo><munder><mo>∑</mo><mi>x</mi></munder><mo>(</mo><msub><mi>m</mi><mi>A</mi></msub><mo>−</mo><msub><mi>m</mi><mi>B</mi></msub><mo>)</mo><mfrac><mrow><msub><mi>c</mi><mi>A</mi></msub><mo>+</mo><msub><mi>c</mi><mi>B</mi></msub></mrow><mn>2</mn></mfrac><mo>+</mo><munder><mo>∑</mo><mi>x</mi></munder><mo>(</mo><msub><mi>c</mi><mi>A</mi></msub><mo>−</mo><msub><mi>c</mi><mi>B</mi></msub><mo>)</mo><mfrac><mrow><msub><mi>m</mi><mi>A</mi></msub><mo>+</mo><msub><mi>m</mi><mi>B</mi></msub></mrow><mn>2</mn></mfrac></mrow></math>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p>There is no true death rate behind the crude one. Every standardised rate belongs to its standard, so the standard has to be named. If one country has the lower rate at every age, it comes out lower with any standard. The size of the gap depends on the choice: Egypt’s rate is 2.4 times Germany’s with the ages of the world, 2.2 times with those of Japan.</p>
+        <p>Life expectancy is made from the same death rates and needs no standard. By the UN’s estimate it was 81.4 years in Germany and 71.6 in Egypt in 2023.</p>
+        <p>Every bar is one year of age. From 90 on they are drawn as one block with one rate; the totals are computed from all ages. The crude rate here is the deaths by age divided by the people of 1 July. The UN’s own figure for Germany is 12.2, because it divides by a slightly different count of people.</p>
+        <p>The pairs come from the 161 countries that had at least a million people in 2023. In 5,384 of the 12,880 possible pairs one country has the lower rate at each of the 101 ages, and in 2,967 of these it has the higher crude rate. Many of the death rates are estimates from thin data.</p>
+      </div></details>
+      <details><summary>A quarrel at Christmas</summary><div class="body">
+        <p>On 18 December 1843 Edwin Chadwick proposed to compare the health of places by the average age of their dead. On 15 January 1844 the actuary F. G. P. Neison answered him. “No two districts or places are under the same distribution of population as to ages”, he said, and he worked out what the average would be if a district were “placed under the same population as the metropolis”. This is standardisation, apparently found over the holidays.</p>
+        <p>The trap was set again in 2020. In June the share of known Covid-19 cases that ended in death was 2.2% in South Korea and 14.0% in Italy. The ages of the people who had tested positive often explained more than two thirds of such differences.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>: people on 1 July and death rates by single year of age, women and men together. Rates, decompositions and pairs are computed from them.</p>
+        <p>E. M. Kitagawa (1955), <a href="https://doi.org/10.1080/01621459.1955.10501299">Components of a difference between two rates</a>, <i>Journal of the American Statistical Association</i> 50(272). E. H. Simpson (1951), <a href="https://doi.org/10.1111/j.2517-6161.1951.tb00088.x">The interpretation of interaction in contingency tables</a>, <i>Journal of the Royal Statistical Society B</i> 13(2).</p>
+        <p>F. G. P. Neison (1844), <a href="https://doi.org/10.2307/2337745"><i>Journal of the Statistical Society of London</i> 7(1)</a>. The history, with the quotations: N. Keiding and D. Clayton (2014), <a href="https://doi.org/10.1214/13-STS453"><i>Statistical Science</i> 29(4)</a>.</p>
+        <p>Covid-19: C. Dudel and others (2020), <a href="https://doi.org/10.1371/journal.pone.0238904"><i>PLOS ONE</i> 15(9)</a>. A worked example with Sweden and Kazakhstan, after S. H. Preston, P. Heuveline and M. Guillot, <i>Demography</i> (2001): <a href="https://grodri.github.io/demography/std">G. Rodríguez</a>.</p>
+      </div></details>
+    </div>
+  </div>
+</section>

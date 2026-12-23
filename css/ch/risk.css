@@ -1,0 +1,6 @@
+#risk .stage { touch-action: pan-y; }
+#risk .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; }
+#risk .btns { gap: 7px; }
+#risk .btns .btn { font-size: 15px; min-height: 40px; padding: 6px 12px; }
+#risk .guess { margin-top: 14px; }
+#risk .said, #risk .told { font-weight: 600; min-height: 1.5em; margin-top: 14px; }
