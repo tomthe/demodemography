@@ -83,6 +83,9 @@ export default async function (ctx) {
 
 * `ctx.g` 2D context in CSS pixels; `ctx.W, ctx.H`; `ctx.box {x, y, w, h, r, b, cx, cy}`; `ctx.compact` (stacked layout), `ctx.phone`.
 * `ctx.step` current step; `ctx.stepTime` ms since it began (1e9 when motion is off). Choreograph with it: `ease.out(clamp((ctx.stepTime - i * 3) / 700))`.
+* `ui.country(..., { about: 'deaths' })` in charts of deaths, `about: 'people'` in charts of people: a note under the picker says where the UN's figures for that country are known to be weak or come from a model.
+* `outlook(c, born, now)` -> `{ f, m, ages, left }`: the ages that half of the women and half of the men of a birth year will pass if they are alive today, by cohort. Use it wherever the reader's own future appears, so that every chapter gives the same answer.
+* `c.the` is the name inside a sentence ("the Netherlands"), `c.name` the name on a label.
 * `ctx.values({...})` -> `v.to({a: 1}, {dur, delay, ease})`, `v.set({...})`, read `v.a`, `v.target('a')`. `ctx.series(n, init)` -> `s.to(array, {dur, stagger: i => ms, ease})`, `s.set(array)`, read `s.v[i]`. Interrupting them is always safe.
 * `frame` runs only when something changed: an animated value moves, the pointer moves, a control changed, `ctx.invalidate()`, or the last `frame` returned `true`. Return `true` while time-based motion is running and `false` afterwards. Draw everything from state each time; the canvas can be thrown away and recreated at any moment.
 * Time comes from `ctx.now`, `ctx.stepTime`, `dt`. Never use `Date.now()`, `setTimeout`, CSS animations or `requestAnimationFrame` for motion: the reader can switch motion off, and tests freeze the clock.

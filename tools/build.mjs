@@ -8,6 +8,8 @@ import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'; 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), at = (...p) => join(ROOT, ...p), read = p => readFileSync(at(p), 'utf8');
 const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const word = n => (n <= 20 ? NUMBER[n] : `twenty-${NUMBER[n - 20]}`);
+/** The way through for people with half an hour: chapters that also stand on their own feet, in the order of the page. */
+const ROUTE = ['line', 'risk', 'pyramid', 'lifetable', 'tempo', 'migration', 'momentum', 'you'];
 const attr = (html, name) => (html.match(new RegExp(`${name}="([^"]*)"`)) || [])[1];
 
 const o = process.argv.indexOf('--only'), only = o > 0 && process.argv[o + 1].split(',');
@@ -21,16 +23,19 @@ page = page.replace(/<section class="part (\w+) (p\d)" id="([\w-]+)" data-toc="(
   body = body.replace(/<!-- chapter:([\w-]+) -->/g, (m, ch) => {
     const f = `src/chapters/${ch}.html`; if (!existsSync(at(f)) || (only && !only.includes(ch))) { missing.push(ch); return ''; }
     const html = read(f).trim(); if (attr(html, 'id') !== ch) throw new Error(`${f}: the section must have id="${ch}"`);
-    part.chapters.push({ id: ch, name: attr(html, 'data-toc') || ch }); used.push(ch); return linkTerms(html, ch);
+    part.chapters.push({ id: ch, name: attr(html, 'data-toc') || ch }); used.push(ch); return linkTerms(ROUTE.includes(ch) ? html.replace('<section ', '<section data-short ') : html, ch);
   });
   body = body.replace('<!-- build:part-list -->', `<ol>${part.chapters.map(c => `<li><a href="#${c.id}">${c.name}</a></li>`).join('')}</ol>`);
   return `<section class="part ${ground} ${p}" id="${id}" data-toc="${name}">${body}</section>`;
 });
 
-// 2. contents map, counts
-const all = parts.flatMap(p => p.chapters), counted = all.filter(c => c.id !== 'you');
+// 2. contents map, counts, the short route
+const all = parts.flatMap(p => p.chapters), counted = all.filter(c => !['headlines', 'you'].includes(c.id)), route = all.filter(c => ROUTE.includes(c.id)), stops = route.length;
+const item = c => `<li${route.includes(c) ? ' class="short"' : ''}><a href="#${c.id}">${c.name}</a></li>`;
+route.forEach((c, i) => { if (i < stops - 1) page = page.replace(new RegExp(`(<section data-short [^>]*id="${c.id}"[\\s\\S]*?<p class="keep">[\\s\\S]*?</p>)`), (m, head) => `${head}\n    <p class="next">On the half-hour route the next stop is <a href="#${route[i + 1].id}">${route[i + 1].name}</a>.</p>`); });
+page = page.replace('<!-- build:route -->', stops > 2 ? `<p class="route">Only half an hour? Follow the ${word(stops)} chapters with a dot. At the end of each one a link takes you to the next.</p>` : '');
 page = page.replace('<!-- build:remaining -->', word(counted.length - 1));
-page = page.replace('<!-- build:map -->', `<ol class="bands">\n${parts.map(p => `    <li class="${p.p}${p.ground === 'dark' ? ' late' : ''}"><a class="name" href="#${p.id}">${p.name}</a><ol>${p.chapters.map(c => `<li><a href="#${c.id}">${c.name}</a></li>`).join('')}</ol></li>`).join('\n')}\n  </ol>`);
+page = page.replace('<!-- build:map -->', `<ol class="bands">\n${parts.map(p => `    <li class="${p.p}${p.ground === 'dark' ? ' late' : ''}"><a class="name" href="#${p.id}">${p.name}</a><ol>${p.chapters.map(item).join('')}</ol></li>`).join('\n')}\n  </ol>`);
 
 // 3. back matter, preloads
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/'/g, '’').replace(/\b(\d{4})-(\d{4})\b/g, '$1 to $2').replace(/\.$/, '');

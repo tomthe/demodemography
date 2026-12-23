@@ -45,12 +45,12 @@ function buildRail() {
   toc = h('nav', { class: 'toc', id: 'contents', 'aria-label': 'Contents' });
   const open = openToc = on => { toc.classList.toggle('open', on); btn.setAttribute('aria-expanded', on); if (on) toc.querySelector('[aria-current], a')?.focus({ preventScroll: false }); };
   const close = h('button', { type: 'button', class: 'icon-btn close', 'aria-label': 'Close contents', html: X, onclick: () => { open(false); btn.focus(); } });
-  toc.append(close, h('h2', {}, 'Contents'));
+  toc.append(close, h('h2', {}, 'Contents')); const short = document.querySelectorAll('[data-short]').length; if (short > 2) toc.append(h('p', { class: 'route' }, `${short} chapters for half an hour`));
   let list = null;
   for (const el of document.querySelectorAll('[data-toc]')) {
     const name = el.dataset.toc;
     if (el.classList.contains('part')) { const c = getComputedStyle(el).getPropertyValue('--card'); toc.append(h('h3', { style: `--card:${c}` }, h('a', { href: '#' + el.id, style: 'text-decoration:none' }, name))); list = null; }
-    else { if (el.closest('.back') && !list?.back) list = null; if (!list) { toc.append((list = h('ol'))); list.back = !!el.closest('.back'); } const a = h('a', { href: '#' + el.id }, name); links.push([a, el]); list.append(h('li', {}, a)); }
+    else { if (el.closest('.back') && !list?.back) list = null; if (!list) { toc.append((list = h('ol'))); list.back = !!el.closest('.back'); if (list.back) list.className = 'after'; } const a = h('a', { href: '#' + el.id }, name); links.push([a, el]); list.append(h('li', el.hasAttribute('data-short') ? { class: 'short' } : {}, a)); }
   }
   toc.addEventListener('click', e => { if (e.target.closest('a')) open(false); });
   for (const b of document.querySelectorAll('[data-act=contents]')) b.addEventListener('click', e => { e.stopPropagation(); open(true); });
@@ -101,6 +101,9 @@ function keys() {
 export async function start({ shell = true } = {}) {
   for (const root of document.querySelectorAll('[data-ch]')) scenes.push(new Scene(root));
   if (shell) { buildRail(); buildDock(); keys(); words(); }
+  // blocks of text without a drawing: their module gets the element when the reader comes near; until then the plain HTML stands there
+  const near = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { near.unobserve(e.target); import(`../chapters/${e.target.dataset.plain}.js`).then(m => m.default(e.target)).catch(console.error); } }, { rootMargin: '150% 0%' });
+  for (const el of document.querySelectorAll('[data-plain]')) near.observe(el);
   new ResizeObserver(() => { layoutDirty = true; for (const s of scenes) if (!s.asleep) s.resize(); }).observe(document.documentElement);
   addEventListener('resize', () => { layoutDirty = true; for (const s of scenes) if (!s.asleep) s.resize(); });
   document.fonts?.ready.then(() => { layoutDirty = true; for (const s of scenes) s.dirty = true; });

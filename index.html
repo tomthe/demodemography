@@ -36,7 +36,7 @@
 
 <!-- The opening picture is the opener of the first part, so People has no card of its own. -->
 <section class="part light p1" id="people" data-toc="People">
-<section class="chapter light p1" id="line" data-ch="line" data-toc="One life, one line">
+<section data-short class="chapter light p1" id="line" data-ch="line" data-toc="One life, one line">
   <div class="scrolly">
     <div class="stage">
       <canvas aria-label="Thousands of simulated Swedish lives drawn as diagonal lines, from the eighteenth century to today. Early lines are short and often end near the bottom; later ones are long."></canvas>
@@ -103,6 +103,7 @@
   </div>
   <div class="ch-foot">
     <p class="keep">Time runs right, age runs up, and every life climbs at the same speed.</p>
+    <p class="next">On the half-hour route the next stop is <a href="#pyramid">The shape of a country</a>.</p>
     <div class="notes">
       <details><summary>Where the diagram comes from</summary><div class="body">
         <p>It is called the <dfn id="def-lexis-diagram">Lexis diagram</dfn>, after the German statistician Wilhelm Lexis, who published his version in 1875. In his drawing the lives stood upright and the calendar ran obliquely; the switch in the last step above shows it. The version used today, with time to the right and age upwards, had been drawn five years earlier by Otto Brasche, whom hardly anyone remembers, and Gustav Zeuner had solved the problem in 1869, in three dimensions. “The diagram is badly named, but its name will undoubtedly last,” concluded Christophe Vandeschrick, who traced the story.</p>
@@ -121,10 +122,11 @@
   <div class="map-head">
     <h2 id="map-title">From sunrise to night</h2>
     <p>One chapter down, one to go. They build on each other, but each can be read alone, so read on or jump in. The page grows older with every part, and so do its colours.</p>
+    
   </div>
   <ol class="bands">
-    <li class="p1"><a class="name" href="#people">People</a><ol><li><a href="#line">One life, one line</a></li></ol></li>
-    <li class="p2"><a class="name" href="#age">Age</a><ol><li><a href="#pyramid">The shape of a country</a></li></ol></li>
+    <li class="p1"><a class="name" href="#people">People</a><ol><li class="short"><a href="#line">One life, one line</a></li></ol></li>
+    <li class="p2"><a class="name" href="#age">Age</a><ol><li class="short"><a href="#pyramid">The shape of a country</a></li></ol></li>
     <li class="p3"><a class="name" href="#death">Death</a><ol></ol></li>
     <li class="p4"><a class="name" href="#birth">Birth</a><ol></ol></li>
     <li class="p5 late"><a class="name" href="#movement">Movement</a><ol></ol></li>
@@ -149,7 +151,7 @@
     </div>
   </div>
 </div>
-<section class="chapter light p2" id="pyramid" data-ch="pyramid" data-toc="The shape of a country">
+<section data-short class="chapter light p2" id="pyramid" data-ch="pyramid" data-toc="The shape of a country">
   <header class="ch-head">
     <h2>The shape of a country</h2>
     <p class="lede">Line up everyone in a country by age, the youngest at the bottom, men to the left, women to the right. You get the most famous picture in demography, and one of the few in which you can still see a war that ended eighty years ago.</p>
@@ -175,6 +177,7 @@
         <h3>1950: read the scars</h3>
         <p>Germany again, five years after the war, east and west together. Look at the women first. Their dents are people who were never born, because their fathers were at the front or their parents out of work.</p>
         <p>The men have the same dents and a wound of their own. Between the ages of 25 and 39 there were 150 women for every 100 men.</p>
+        <p>A dent needs one age to lose more than its neighbours. Where people of every age were murdered, as in the Holocaust, the shape hides most of it.</p>
       </div></div>
       <div class="step"><div>
         <h3>Scars grow old</h3>
@@ -187,6 +190,11 @@
         <p>Japan has a notch one year wide. 1966 was a year of the Fire Horse, and an old superstition about girls born under that sign made many couples hurry or wait. A quarter fewer babies came than the year before.</p>
         <p>The sign returned in 2026. This time births have hardly moved.</p>
         <p>The gap in China is the famine of 1959 to 1961, during and after the Great Leap Forward. For every person born in 1961 there are two who were born in 1963.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The edge of a law</h3>
+        <p>In October 1966 Romania banned nearly all abortions. Within a year births almost doubled. Watch the edge climb. In 2026 there are 17 people born in 1967 for every 10 born in 1966.</p>
+        <p>Couples soon found ways around the law, and births fell again. By the time the ban ended, in 1989, around 10,000 women are estimated to have died of unsafe abortions.</p>
       </div></div>
       <div class="step"><div>
         <h3>Any country, any year</h3>
@@ -205,15 +213,18 @@
         <p>A dent alone does not tell which of the three it was. Comparing the two sides helps: births fail for both sexes alike, wars kill mostly men.</p>
       </div></details>
       <details><summary>What to keep in mind</summary><div class="body">
+        <p>The registers and censuses behind this picture know two sexes, so it has two sides. In German tables by age, people registered as diverse or without an entry are assigned to one of them at random.</p>
         <p>Side by side, the bars show shares of each population, so that Italy and Niger can be compared although their sizes differ. In the pictures of Germany they show numbers of people.</p>
         <p>For many countries without registers the UN estimates five-year age groups and splits them into single years. A very smooth pyramid can therefore mean missing data.</p>
         <p>The UN smooths the Japanese dip a little. The health ministry counted 1,823,697 births in 1965, 1,360,974 in 1966 and 1,935,647 in 1967. In the first nine months of 2026 it counted 523,304, against 525,064 a year earlier (preliminary).</p>
+        <p>Romania’s ban had exceptions, among them women over 45 and women who had already raised four children. No register counted all its victims. The 10,000 are a rough estimate from the <a class="term" href="#word-death-rate">death rates</a> after abortions.</p>
         <p>Median ages are computed from the single years of age. The indicator table on the UN’s website shows values one year lower, which does not match the UN’s own population figures.</p>
       </div></details>
       <details class="sources"><summary>Sources</summary><div class="body">
         <p>United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>, population by single year of age and sex on 1 January; estimates to 2023, medium projection afterwards. The top layer holds everyone aged 100 or over. Germany always includes the former GDR.</p>
         <p>Births in Germany 1964 and 1975: <a href="https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Geburten/geburtenrueckgang-deutschland.html">Federal Statistical Office</a>. Births in Japan: <a href="https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/geppo/nengai24/dl/gaikyouR6.pdf">Ministry of Health, Labour and Welfare</a>, and its <a href="https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/geppo/s2026/dl/202609.pdf">monthly report for September 2026</a>.</p>
-        <p>On the pill: S. Lehmann (2025), <a href="https://ideas.repec.org/a/ces/ifodre/v32y2025i03p04-07.html"><i>ifo Dresden berichtet</i> 32(3)</a>. On 1966: K. Kaku (1975), <a href="https://doi.org/10.1080/03014467500000651"><i>Annals of Human Biology</i> 2(2)</a>. On China: B. Ashton, K. Hill, A. Piazza and R. Zeitz (1984), <a href="https://doi.org/10.2307/1973284"><i>Population and Development Review</i> 10(4)</a>.</p>
+        <p>On the pill: S. Lehmann (2025), <a href="https://ideas.repec.org/a/ces/ifodre/v32y2025i03p04-07.html"><i>ifo Dresden berichtet</i> 32(3)</a>. On 1966: K. Kaku (1975), <a href="https://doi.org/10.1080/03014467500000651"><i>Annals of Human Biology</i> 2(2)</a>. On China: B. Ashton, K. Hill, A. Piazza and R. Zeitz (1984), <a href="https://doi.org/10.2307/1973284"><i>Population and Development Review</i> 10(4)</a>. On Romania: H. Ritchie, <a href="https://ourworldindata.org/the-human-cost-of-unsafe-abortions">The human cost of unsafe abortions</a>, Our World in Data; M. Lataianu (2001), <a href="https://www.demogr.mpg.de/Papers/workshops/010623_paper25.pdf">The 1966 law concerning prohibition of abortion in Romania and its consequences</a>.</p>
+        <p>On people registered without male or female: <a href="https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Bevoelkerungsstand/Methoden/Erlauterungen/geschlechtsauspraegungen.html">Federal Statistical Office</a>, notes on the population figures (in German).</p>
         <p>On reading pyramids: T. Wilson (2016), <a href="https://doi.org/10.4054/DemRes.2016.35.29">Visualising the demographic factors which shape population age structure</a>, <i>Demographic Research</i> 35(29).</p>
       </div></details>
     </div>
@@ -228,7 +239,7 @@
   <div class="txt">
     <h2>Death</h2>
     <div>
-      <p>Everybody dies once, and for centuries somebody has been writing it down. Out of those lists came something close to a law of nature, a machine for comparing centuries, and a surprise about survivors.</p>
+      <p>Everybody dies once, and in a few countries somebody has been writing it down for centuries. Out of those lists came something close to a law of nature, a machine for comparing centuries, and a surprise about survivors.</p>
       <ol></ol>
     </div>
   </div>
@@ -245,7 +256,7 @@
   <div class="txt">
     <h2>Birth</h2>
     <div>
-      <p>Birth is harder to study than death. It can happen never, once or ten times. It can be planned, postponed and regretted. It takes two people and is counted on one. Small misunderstandings about it have frightened whole governments.</p>
+      <p>Birth is harder to study than death. It can happen never, once or ten times. It can be planned, postponed and regretted. It takes two people and is counted on one. Small misunderstandings about it have frightened whole governments, and frightened governments have harmed people.</p>
       <ol></ol>
     </div>
   </div>
@@ -260,7 +271,7 @@
   <div class="txt">
     <h2>Movement</h2>
     <div>
-      <p>Moving is the only one of the three that can be undone, repeated and disputed. Two countries rarely agree on how many people went from one to the other. It is the hardest thing to foresee, and the quickest way to change a population.</p>
+      <p>Moving is the only one of the three that can be undone. Two countries rarely agree on how many people went from one to the other. It is the hardest thing to foresee, and the quickest way to change a population.</p>
       <ol></ol>
     </div>
   </div>
@@ -293,11 +304,12 @@
   <div class="txt">
     <h2>Frontier</h2>
     <div>
-      <p>After dark, the tools and quarrels of research today: 270 years of death as a landscape, a puzzle that cannot be solved, stories without an ending, and the relatives you will or will not have.</p>
+      <p>After dark, the tools and quarrels of research today: 270 years of death as a landscape, a puzzle that cannot be solved, stories without an ending, and the family around one person.</p>
       <ol></ol>
     </div>
   </div>
 </div>
+
 
 
 
@@ -359,7 +371,7 @@
     <div id="word-multistate-model"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><circle cx="11" cy="14" r="7" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="37" cy="14" r="7" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="24" cy="38" r="7" stroke="currentColor" stroke-width="2" fill="none"/><path d="M19 11L29 11M24.3 8.1L29 11L24.3 13.9" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M29 17L19 17M23.7 19.9L19 17L23.7 14.1" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 21L19 31M19.5 25.5L19 31L14.3 28.1" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M34 21L29 31M33.7 28.1L29 31L28.5 25.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><dt>Multistate model</dt><dd>People move between states, such as healthy, ill and dead, at rates that depend on their age.</dd></div>
     <div id="word-natural-increase"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="10" width="10" height="34" fill="#f7b500"/><rect x="27" y="24" width="10" height="20" fill="#261a5b"/><path d="M21 10L40 10" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="0.1 4" stroke-linecap="round"/><path d="M32 12L32 22" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><dt>Natural increase</dt><dd>Births minus deaths. It can be negative.</dd></div>
     <div id="word-net-migration"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 16L44 16M39.3 13.1L44 16L39.3 18.9" stroke="currentColor" stroke-width="4" fill="none"/><path d="M36 32L12 32M16.7 34.9L12 32L16.7 29.1" stroke="currentColor" stroke-width="4" fill="none"/></svg><dt>Net migration</dt><dd>Arrivals minus departures. The two flows are often much larger than their difference.</dd></div>
-    <div id="word-net-reproduction-rate"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="url(#g-up)"/><circle cx="16" cy="8" r="3" fill="url(#g-up)"/><circle cx="24" cy="8" r="3" fill="url(#g-up)"/><circle cx="32" cy="8" r="3" fill="url(#g-up)"/><circle cx="40" cy="8" r="3" fill="url(#g-up)"/><circle cx="12" cy="24" r="3" fill="url(#g-up)"/><circle cx="20" cy="24" r="3" fill="url(#g-up)"/><circle cx="28" cy="24" r="3" fill="url(#g-up)"/><circle cx="36" cy="24" r="3" fill="url(#g-up)"/><circle cx="16" cy="40" r="3" fill="url(#g-up)"/><circle cx="24" cy="40" r="3" fill="url(#g-up)"/><circle cx="32" cy="40" r="3" fill="url(#g-up)"/></svg><dt>Net reproduction rate</dt><dd>Daughters per woman who live to have children themselves, under one year’s birth and death rates. One means exact replacement.</dd></div>
+    <div id="word-net-reproduction-rate"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="url(#g-up)"/><circle cx="16" cy="8" r="3" fill="url(#g-up)"/><circle cx="24" cy="8" r="3" fill="url(#g-up)"/><circle cx="32" cy="8" r="3" fill="url(#g-up)"/><circle cx="40" cy="8" r="3" fill="url(#g-up)"/><circle cx="12" cy="24" r="3" fill="url(#g-up)"/><circle cx="20" cy="24" r="3" fill="url(#g-up)"/><circle cx="28" cy="24" r="3" fill="url(#g-up)"/><circle cx="36" cy="24" r="3" fill="url(#g-up)"/><circle cx="16" cy="40" r="3" fill="url(#g-up)"/><circle cx="24" cy="40" r="3" fill="url(#g-up)"/><circle cx="32" cy="40" r="3" fill="url(#g-up)"/></svg><dt>Net reproduction rate</dt><dd>The daughters a newborn girl would have, on average, if one year’s birth and death rates lasted all her life. One means exact replacement.</dd></div>
     <div id="word-old-age-dependency-ratio"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><rect x="11" y="39.9" width="26" height="3.6" fill="url(#g-up)"/><rect x="10" y="35.3" width="28" height="3.6" fill="url(#g-up)"/><rect x="8" y="30.7" width="32" height="3.6" fill="url(#g-up)"/><rect x="7" y="26.1" width="34" height="3.6" fill="url(#g-up)"/><rect x="8" y="21.5" width="32" height="3.6" fill="url(#g-up)"/><rect x="11" y="16.9" width="26" height="3.6" fill="url(#g-up)"/><rect x="13" y="10.9" width="22" height="3.6" fill="url(#g-up)"/><rect x="16" y="6.3" width="16" height="3.6" fill="url(#g-up)"/><rect x="19" y="1.7" width="10" height="3.6" fill="url(#g-up)"/><path d="M3 16.2L45 16.2" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><dt>Old-age dependency ratio</dt><dd>People aged 65 and over per 100 people aged 20 to 64.</dd></div>
     <div id="word-period"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M1 37L34 4" stroke="url(#g-up)" stroke-width="2" fill="none" opacity="0.35"/><path d="M4 44L38 10" stroke="url(#g-up)" stroke-width="2" fill="none" opacity="0.35"/><path d="M14 44L42 16" stroke="url(#g-up)" stroke-width="2" fill="none" opacity="0.35"/><path d="M24 44L42 26" stroke="url(#g-up)" stroke-width="2" fill="none" opacity="0.35"/><path d="M27 3L27 46" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="27" cy="11" r="3" fill="url(#g-up)"/><circle cx="27" cy="21" r="3" fill="url(#g-up)"/><circle cx="27" cy="31" r="3" fill="url(#g-up)"/><circle cx="27" cy="41" r="3" fill="url(#g-up)"/></svg><dt><a href="#line">Period</a></dt><dd>A moment or a stretch of calendar time. Period measures sum up one year across all ages, so no real generation lives through them.</dd></div>
     <div id="word-person-years"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 12L19 12" stroke="url(#g-over)" stroke-width="3.4" fill="none"/><path d="M21 12L30 12" stroke="url(#g-over)" stroke-width="3.4" fill="none"/><path d="M32 12L44 12" stroke="url(#g-over)" stroke-width="3.4" fill="none"/><path d="M4 24L12 24" stroke="url(#g-over)" stroke-width="3.4" fill="none"/><path d="M14 24L36 24" stroke="url(#g-over)" stroke-width="3.4" fill="none"/><path d="M38 24L44 24" stroke="url(#g-over)" stroke-width="3.4" fill="none"/><path d="M4 36L23 36" stroke="url(#g-over)" stroke-width="3.4" fill="none"/><path d="M25 36L36 36" stroke="url(#g-over)" stroke-width="3.4" fill="none"/><circle cx="23" cy="36" r="3.6" fill="currentColor"/></svg><dt>Person-years</dt><dd>Time lived, added up over people: ten people for one year, or one person for ten. It is what every rate is divided by.</dd></div>
@@ -393,7 +405,7 @@
       <h3>What is measured, what is drawn</h3>
       <p>Rates, shares and curves come straight from the data. Where people are drawn one by one, they are simulated: nobody’s real life is shown, except where a name is given. The simulated lives follow the death rates, birth rates and moves that were recorded for their year, sex and age, and the page says so beside them.</p>
       <p>Whatever lies after 2023 in the United Nations data is a projection. It is dotted wherever it is drawn as a line.</p>
-      <h3>Women, men and everybody else</h3>
+      <h3>Two sexes in the data</h3>
       <p>Most population statistics record two sexes, and most birth rates are counted for women only. This page follows its sources. It is a limit of the data and says nothing about how people see themselves.</p>
       <h3>Borders and names</h3>
       <p>Countries have today’s borders, also in the past. Names and borders follow the United Nations, sometimes shortened, and express no opinion on the status of any territory.</p>

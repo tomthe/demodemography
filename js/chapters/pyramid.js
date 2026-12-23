@@ -19,17 +19,20 @@ const MARKS = { // t: label, s: short label for phones
   ],
   JPN: [{ b: [1966, 1966], t: ['Born in 1966, the', 'year of the Fire Horse'], s: ['1966'], side: 1 }, { b: [1947, 1949], t: ['Post-war boom,', '1947 to 1949'], s: ['Baby', 'boom'], side: 1 }],
   CHN: [{ b: [1959, 1961], t: ['The famine of', '1959 to 1961'], s: ['Famine,', '1959 to 61'], side: 1 }],
+  ROU: [{ b: [1967, 1967], t: ['Born in 1967, after', 'the ban on abortion'], s: ['1967, after', 'the ban'], side: 1, from: 1968 }, { b: [1966, 1966], t: ['Born in 1966'], s: ['1966'], side: -1, from: 1968 }],
 };
+/** Romania: the years pass slowly while the law enters the picture, stand still, and then run on to today */
+const law = q => (q < 0.32 ? lerp(1966, 1970, q / 0.32) : q < 0.45 ? 1970 : lerp(1970, NOW, (q - 0.45) / 0.55));
 const UNBORN = { b: [NOW + 1, 2100], t: ['Not born yet'], s: ['Not', 'born yet'], side: 1, from: NOW + 1.5 };
 
 export default async function (ctx) {
   const { theme, ui } = ctx;
   const C = {}; const get = async id => (C[id] ||= await data.country(id));
-  await Promise.all(['DEU', 'NER', 'ITA', 'QAT', 'JPN', 'CHN', ctx.home].map(get));
+  await Promise.all(['DEU', 'NER', 'ITA', 'QAT', 'JPN', 'CHN', 'ROU', ctx.home].map(get));
 
   // three slots; x and w are fractions of the box
   const S = [0, 1, 2].map(i => ({ f: ctx.series(N), m: ctx.series(N), id: null, t: NOW, v: ctx.values({ x: i, w: 1, a: 0, solo: 1, room: 0 }) }));
-  const v = ctx.values({ year: NOW, dots: 0, marks: 0, you: 0, head: 0 });
+  const v = ctx.values({ year: NOW, law: 1, dots: 0, marks: 0, you: 0, head: 0 });
   const ghost = ctx.$('.year');
   const st = { id: ctx.home, vs: '', abs: false, year: NOW };
   const setYear = t => { const y = String(Math.floor(t + 1e-6)); if (ghost.textContent !== y) ghost.textContent = y; };
@@ -165,22 +168,24 @@ export default async function (ctx) {
   ctx.onPointer({ move: point, tap: point, leave: () => { hover = null; ctx.tip.hide(); } });
 
   // ---------------------------------------------------------------- steps
-  const scale = () => longest('DEU', count, 1950, 2026);
+  const scale = (id = 'DEU') => longest(id, count, id === 'DEU' ? 1950 : 1966, 2026);
   function step(i, prev) {
     const jump = prev < 0; hover = null; ctx.tip.hide(); ro.hidden = i !== LAST; ghost.style.opacity = i === 1 || i === 4 ? 0 : ''; if (i !== LAST) when.play(false);
     if (i === 0 || i === 2) setYear(i ? 1950 : NOW); v.to({ head: +(i === LAST) }, { dur: 700 });
-    v.to({ dots: +(i === 0) }, { dur: i === 0 ? 1 : 700 }); v.to({ marks: +(i === 2 || i === 3 || i === 4), you: +(i === LAST) }, { dur: 700, delay: i === 2 ? 900 : i === 4 ? 700 : 0 });
+    v.to({ dots: +(i === 0) }, { dur: i === 0 ? 1 : 700 }); v.to({ marks: +(i > 1 && i < LAST), you: +(i === LAST) }, { dur: 700, delay: i === 2 ? 900 : i === 4 ? 700 : 0 });
     if (i === 0) { fill(0, 'DEU', NOW, { max: scale(), dur: 0 }); alone(jump ? 0 : 700); }
     if (i === 1) sideBySide(['NER', 'ITA', 'QAT']);
     if (i === 2) { fill(0, 'DEU', 1950, { max: scale(), dur: 1100 }); alone(); }
     if (i === 3) { alone(); fill(0, 'DEU', prev === 2 || jump ? 1950 : NOW, { max: scale(), dur: prev === 2 ? 0 : 800 }); if (prev === 2 || jump) { v.set({ year: 1950 }); v.to({ year: NOW }, { dur: 17000, delay: 700, ease: 'linear' }); } else setYear(NOW); }
     if (i === 4) sideBySide(['JPN', 'CHN'], ctx.phone ? [42, 70] : ctx.compact ? [150, 100] : [178, 118]);
+    if (i === 5) { const run = prev === 4 || jump; alone(); fill(0, 'ROU', (shown = run ? 1966 : NOW), { max: scale('ROU'), dur: 900 }); setYear(shown); v.set({ law: run ? 0 : 1 }); if (run) v.to({ law: 1 }, { dur: 13000, delay: 1500, ease: 'linear' }); }
     if (i === LAST) { alone(); show(900); }
   }
   let shown = 0;
   function frame() {
     const { g, W, H } = ctx; layout(); g.clearRect(0, 0, W, H);
-    if (ctx.step === 3 && v.year !== shown) { shown = v.year; fill(0, 'DEU', v.year, { max: scale(), dur: 0 }); S[0].f._update(0); S[0].m._update(0); setYear(v.year); }
+    const id = { 3: 'DEU', 5: 'ROU' }[ctx.step], year = ctx.step === 3 ? v.year : law(v.law);
+    if (id && year !== shown) { shown = year; fill(0, id, year, { max: scale(id), dur: 0 }); S[0].f._update(0); S[0].m._update(0); setYear(year); }
     const said = ctx.step === 0 ? smooth((ctx.stepTime - 1500) / 700) : 1;
     const on = drawDots(g); for (const s of S) { pyramid(g, s); frameOf(g, s, said); marks(g, s); } outline(g); projected(g);
     return on || (ctx.step === 0 && ctx.stepTime < 2300);
