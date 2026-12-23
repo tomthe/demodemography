@@ -48,19 +48,26 @@ export default async function line_(ctx) {
     const [past, g] = make(), [future, f] = make();
     g.strokeStyle = f.strokeStyle = ageGradient(g, theme, c.base, c.base - 100 * c.s, 0.78); g.lineWidth = f.lineWidth = Math.max(0.7, c.s * 0.17); g.globalCompositeOperation = 'multiply'; f.setLineDash([1.4, 4]);
     const n = Math.min(N, Math.round(N * clamp((W / c.s / 245) * 0.36 + (c.s / 5.6) * 0.1 - 0.02, 0.26, 0.5))), left = cam.T0 = c.t - ctx.box.cx / c.s;
-    for (let k = 0; k < 34; k++) {
-      g.beginPath(); f.beginPath(); f.lineDashOffset = (k * 2.09) % 5.4; // staggered, or the dashes line up into a pattern
-      for (let i = k; i < n; i += 34) {
-        const b = B[i], d = D[i]; if (b + d < left - 2) continue;
-        const e = Math.min(d, NOW - b), s = Math.max(0, FROM - b);
-        if (e > s) { g.moveTo(X(b + s), Y(s)); g.lineTo(X(b + e), Y(e)); }
-        if (b + d > NOW) { const s2 = Math.max(0, NOW - b); f.moveTo(X(b + s2), Y(s2)); f.lineTo(X(b + d), Y(d)); }
+    // 34 bundles of lines, then the dots at their ends. At the start they are painted a few at a time, so that the page never stops: the sweep has not reached them yet
+    let k = 0;
+    const next = () => {
+      if (k < 34) {
+        g.beginPath(); f.beginPath(); f.lineDashOffset = (k * 2.09) % 5.4; // staggered, or the dashes line up into a pattern
+        for (let i = k; i < n; i += 34) {
+          const b = B[i], d = D[i]; if (b + d < left - 2) continue;
+          const e = Math.min(d, NOW - b), s = Math.max(0, FROM - b);
+          if (e > s) { g.moveTo(X(b + s), Y(s)); g.lineTo(X(b + e), Y(e)); }
+          if (b + d > NOW) { const s2 = Math.max(0, NOW - b); f.moveTo(X(b + s2), Y(s2)); f.lineTo(X(b + d), Y(d)); }
+        }
+        g.stroke(); f.stroke();
+      } else {
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.95;
+        for (let i = 0; i < n; i++) { const e = B[i] + D[i]; if (e > NOW || e < left) continue; g.fillStyle = theme.age(D[i]); g.beginPath(); g.arc(X(e), Y(D[i]), Math.max(0.9, c.s * 0.27), 0, 6.3); g.fill(); }
       }
-      g.stroke(); f.stroke();
-    }
-    g.globalCompositeOperation = 'source-over';
-    for (let i = 0; i < n; i++) { const e = B[i] + D[i]; if (e > NOW || e < left) continue; g.fillStyle = theme.age(D[i]); g.globalAlpha = 0.95; g.beginPath(); g.arc(X(e), Y(D[i]), Math.max(0.9, c.s * 0.27), 0, 6.3); g.fill(); }
-    hero = { past, future, X, Y, n, left, ...c };
+      return ++k < 35;
+    };
+    const paint = all => { let j = 0, more; do more = next(); while (more && (all || ++j < 2)); if (!more) hero.paint = null; ctx.g.drawImage(past, 0, 0, 1, 1, 0, 0, 1, 1); ctx.g.drawImage(future, 0, 0, 1, 1, 0, 0, 1, 1); }; // (copying a pixel makes the browser do the work now)
+    hero = { past, future, X, Y, n, left, paint, ...c }; if (sweep0 != null || ctx.still) paint(true);
   }
 
   // ---------------------------------------------------------------- small pieces
@@ -160,6 +167,7 @@ export default async function line_(ctx) {
     if (v.crowd <= 0.004) return;
     const { W, H } = ctx, hs = hero, z = cam.s / hs.s, moving = Math.abs(v.ls - Math.log(hs.s)) > 1e-3 || Math.abs(v.t - hs.t) > 1e-2;
     sweep0 ??= now; const p = ctx.still ? 1 : clamp((now - sweep0 - 250) / 5200), front = lerp(hs.left, NOW, ease.inOut(p)), after = ctx.still ? 1 : clamp((now - sweep0 - 5450) / 1200);
+    hs.paint?.(ctx.still || moving || p > 0.14);
     g.save(); g.globalAlpha = v.crowd;
     if (moving) { const ox = cam.X(cam.T0), oy = cam.Y(0) - hs.base * z; g.drawImage(hs.past, ox, oy, W * z, H * z); g.drawImage(hs.future, ox, oy, W * z, H * z); g.restore(); return; }
     const x = hs.X(front);
