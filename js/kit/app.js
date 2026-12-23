@@ -123,8 +123,8 @@ export async function start({ shell = true } = {}) {
       const r = el.getBoundingClientRect(), wide = innerWidth >= 1000; scrollTo(0, r.top + scrollY - (i < 0 ? 0 : s.steps.length ? (wide ? 0.04 : 0.5) * innerHeight : 0));
       await settle(); draw(clock.now); return { step: s.step, state: s.state, steps: s.steps.length };
     },
-    /** advance the clock by ms in 60 fps steps */
-    advance(ms) { const end = clock.now + ms; while (clock.now < end - 0.01) draw(Math.min(end, clock.now + 1000 / 60)); },
+    /** advance the clock by ms in 60 fps steps, or in longer ones if a check only needs the end */
+    advance(ms, step = 1000 / 60) { const end = clock.now + ms; while (clock.now < end - 0.01) draw(Math.min(end, clock.now + step)); },
     perf: () => scenes.filter(s => s.perf.n).map(s => ({ id: s.id, frames: s.perf.n, avg: +(s.perf.t / s.perf.n).toFixed(2), max: +s.perf.max.toFixed(2) })),
     errors: () => scenes.filter(s => s._err || s.state === 'failed').map(s => s.id + ': ' + (s._err?.message || s.state)),
   };
