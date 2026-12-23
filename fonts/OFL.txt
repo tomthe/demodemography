@@ -1,5 +1,6 @@
 Besley (besley.woff2, besley-italic.woff2)
 Copyright 2020 The Besley Project Authors (https://github.com/indestructible-type)
+Changed for this page: the tabular zero had no bold form, it is now drawn from the normal zero.
 
 Familjen Grotesk (familjen.woff2, familjen-italic.woff2, familjen-ext.woff2)
 Copyright 2021 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sthlm/Familjen-Grotesk)

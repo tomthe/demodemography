@@ -78,7 +78,7 @@ function bytes(b64) { const s = atob(b64), a = new Uint8Array(s.length + 8); for
  *  {id, name, kind: 'country' | 'aggregate', pop (persons, 1 July 2026), area (km2 of land), loc (UN code), wpp? (official name, if different),
  *   countries: region ('Europe'), sub ('Western Europe'), iso2, income? ('HIC' 'UMC' 'LMC' 'LIC', World Bank, May 2024), ldc? (1), alt? (other names),
  *              note? (what is included),
- *              caution? ({years: [from, to], text}: jumps in the UN's figures that are no history. Hong Kong 1961 to 1970, Macao 1964 to 1979,
+ *              caution? ({about: 'people' | 'deaths', years: [from, to], text}: jumps in the UN's figures that are no history. Hong Kong 1961 to 1970, Macao 1964 to 1979,
  *              Central African Republic 2009 to 2022),
  *              crises? ([[1994, 'genocide or mass killing', 772438], ...]: crises that killed at least 1 in 2,000 people, by year. Kinds and numbers are
  *              the UN's: conflict, genocide or mass killing, famine or drought, epidemic, COVID-19, earthquake, tsunami, storm, flood, heat wave,

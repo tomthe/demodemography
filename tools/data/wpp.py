@@ -113,10 +113,10 @@ ALT = {
 # of policy (Romania 1967) or, in Japan after 1966, the end of a year of the Fire Horse. Central African Republic: the surveys found 2.0, 0.84
 # and 1.57 deaths per 10,000 people and day, which is 73, 31 and 57 per 1,000 a year; the UN has 72.5, 30.3 and 55.1.
 CAUTION = {
-    'CAF': ([2009, 2022], 'Life expectancy falls to 14.7 years in 2009, 31.5 in 2019 and 18.8 in 2022, because for these three years the UN follows nationwide household surveys of deaths (listed in Gang and others 2023, Conflict and Health 17:21). For the years between there is no such survey, and the UN\'s death rates are far lower. The dips show when somebody counted, not how life changed from one year to the next.'),
-    'HKG': ([1961, 1970], 'The UN figures for 1961 to 1970 jump up and down by a million people, from 3.2 million in 1961 to 2.5 in 1964, 4.0 in 1967 and 2.9 in 1968. The 2022 edition showed steady growth. Do not read history into these years.'),
-    'KOR': ([2007, 2100], 'From about 2007 the UN\'s death rates for South Koreans aged 15 to 39 fall below those of the Human Mortality Database, in 2019 to less than half of them. Only for 2020 to 2022 do both agree. The jump in these three years is not an event, and from 2023 on the rates at these ages are too low again.'),
-    'MAC': ([1964, 1979], 'The UN figures for 1964 to 1979 jump: 184,000 people in 1964, 267,000 a year later, and births that fall by four fifths from 1973 to 1974. The 2022 edition showed none of this. Do not read history into these years.'),
+    'CAF': ('deaths', [2009, 2022], 'Life expectancy falls to 14.7 years in 2009, 31.5 in 2019 and 18.8 in 2022, because for these three years the UN follows nationwide household surveys of deaths (listed in Gang and others 2023, Conflict and Health 17:21). For the years between there is no such survey, and the UN\'s death rates are far lower. The dips show when somebody counted, not how life changed from one year to the next.'),
+    'HKG': ('people', [1961, 1970], 'The UN figures for 1961 to 1970 jump up and down by a million people, from 3.2 million in 1961 to 2.5 in 1964, 4.0 in 1967 and 2.9 in 1968. The 2022 edition showed steady growth. Do not read history into these years.'),
+    'KOR': ('deaths', [2007, 2100], 'From about 2007 the UN\'s death rates for South Koreans aged 15 to 39 fall below those of the Human Mortality Database, in 2019 to less than half of them. Only for 2020 to 2022 do both agree. The jump in these three years is not an event, and from 2023 on the rates at these ages are too low again.'),
+    'MAC': ('people', [1964, 1979], 'The UN figures for 1964 to 1979 jump: 184,000 people in 1964, 267,000 a year later, and births that fall by four fifths from 1973 to 1974. The 2022 edition showed none of this. Do not read history into these years.'),
 }
 
 # Broken death rates: at many ages between 1 and 49 the published tables have a floor of 0 to 0.5 deaths per 100,000, at 50 to 64 up to twice the usual
@@ -617,7 +617,7 @@ def main():
         if c not in AGG and (c in NOTE or o.get('note')):
             e['note'] = NOTE.get(c) or o['note']
         if c in CAUTION:
-            e['caution'] = {'years': CAUTION[c][0], 'text': CAUTION[c][1]}
+            e['caution'] = {'about': CAUTION[c][0], 'years': CAUTION[c][1], 'text': CAUTION[c][2]}
         pk = o.get('peak')
         if pk and pk[0]:
             e['peak'] = [x if isinstance(x, (int, float)) else None for x in pk]

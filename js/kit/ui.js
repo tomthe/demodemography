@@ -47,13 +47,15 @@ export function makeUI(scene) {
       const el = h('div', { class: 'ctl' }, h('div', { class: 'lab', 'aria-hidden': 'true' }, label), f); parent.append(el);
       return { el, get value() { return value; }, set(v, fire = false) { value = v; f.querySelectorAll('input').forEach(x => (x.checked = x.value === String(v))); if (fire) { on?.(v); poke(); } } };
     },
-    /** country picker (native select, all countries). {label, value: 'DEU', aggregates: true, on: id => {}} */
-    country(parent, { label = 'Country', value = 'DEU', aggregates = true, on }) {
+    /** country picker (native select, all countries). {label, value: 'DEU', aggregates: true, on: id => {}, about: 'people' | 'deaths'}
+     *  Four places have figures with jumps that are no history: a small note opens under the picker when one of them is chosen and the chart is `about` such figures. */
+    country(parent, { label = 'Country', value = 'DEU', aggregates = true, on, about = 'people' }) {
       const i = id(label), s = h('select', { id: i }, h('option', { value }, '…')); let v = value;
-      s.addEventListener('change', () => { v = s.value; on?.(v); poke(); });
-      const el = h('div', { class: 'ctl' }, h('label', { for: i }, label), s); parent.append(el);
-      const ready = fillCountries(s, value, aggregates).then(() => { s.value = v; });
-      return { el, input: s, ready, get value() { return v; }, set(x, fire = false) { v = x; s.value = x; if (fire) { on?.(x); poke(); } } };
+      const el = h('div', { class: 'ctl' }, h('label', { for: i }, label), s), note = h('details', { class: 'caution' }, h('summary', {}, 'A word of caution about these figures'), h('p')); parent.append(el);
+      const warn = () => { const c = countryList?.find(p => p.id === v)?.caution; if (c && c.about === about) { note.open = false; note.lastChild.textContent = c.text; el.append(note); } else note.remove(); };
+      s.addEventListener('change', () => { v = s.value; warn(); on?.(v); poke(); });
+      const ready = fillCountries(s, value, aggregates).then(() => { s.value = v; warn(); });
+      return { el, input: s, ready, get value() { return v; }, set(x, fire = false) { v = x; s.value = x; warn(); if (fire) { on?.(x); poke(); } } };
     },
     /** any short list. {label, options: [[value, text], ...], value, on} */
     select(parent, { label, options, value, on }) {
