@@ -1,21 +1,70 @@
 <section class="chapter light p1" id="flows" data-ch="flows" data-toc="Two ways in, two ways out">
   <header class="ch-head">
     <h2>Two ways in, two ways out</h2>
-    <p class="lede">Draft.</p>
+    <p class="lede">In 2025 the population of Germany shrank by 110,000. Behind that small number its doors opened 4.4 million times. There are four of them, and no country has a fifth.</p>
   </header>
   <div class="scrolly">
-    <div class="stage"><canvas aria-label="Everybody in Germany as a river of dots, from the newborn on the left to the oldest on the right."></canvas></div>
+    <div class="stage"><canvas aria-label="Everybody in Germany as a river of dots, from the youngest on the left to the oldest on the right."></canvas></div>
     <div class="steps">
-      <div class="step"><div><h3>Everybody at once</h3><p>Text.</p></div></div>
-      <div class="step"><div><h3>In by birth, out by death</h3><p>Text.</p></div></div>
-      <div class="step"><div><h3>In and out by moving</h3><p>Text.</p></div></div>
-      <div class="step"><div><h3>The balancing equation</h3><p>Text.</p></div></div>
+      <div class="step"><div>
+        <h3>Everybody at once</h3>
+        <p>Here is everybody in Germany on 1 January 2025, one dot for <output data-out="dot">10,000</output> people. The age axis lies down: young on the left, old on the right. The river is widest at 60, because so many were born in 1964.</p>
+        <p>Then a year passes. If nobody came and nobody went, everybody would be a year older. People counted on one day are a <dfn>stock</dfn>, what changes their number during a year is a <dfn>flow</dfn>.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>In by birth, out by death</h3>
+        <p>654,241 children were born in 2025. They all come in at the same place.</p>
+        <p>1,006,588 people died. This door is open at every age, but six in ten of them had turned 80.</p>
+        <p>With these two doors alone Germany would have lost 352,000 people. Deaths have outnumbered births there every year since 1972.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>In and out by moving</h3>
+        <p>1.48 million arrived across the border in 2025, and 1.24 million left. Both crowds are young: half of those who came were under 29.</p>
+        <p>It took 2.7 million moves to add 235,000 people. The difference is called <dfn>net migration</dfn>. Nobody is a net migrant.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The balancing equation</h3>
+        <p>The four heaps line up as an account. A birth makes up for a death, an arrival for a departure, and the pairs turn pale. Of <output data-out="events">438</output> dots <output data-out="left">60</output> are left.</p>
+        <p>This <dfn>balancing equation</dfn> cannot be wrong. Counting can: the statistical office ends the year with 7,324 people more than its own numbers give, and books them as corrections.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Every country has its own mixture</h3>
+        <p>Now all of Germany becomes one dot among 160 others. Births minus deaths run to the right, arrivals minus departures upwards. Above the slanted line a country grows.</p>
+        <p>By the UN’s estimates for 2014 to 2023, Nigeria grows from inside, Qatar mostly through arrivals, Germany only through arrivals. In Japan they do not fill the gap. Ukraine lost people both ways, most of them after the invasion of 2022.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>The Earth has no border</h3>
+        <p>Every departure is an arrival somewhere else. For all countries together moving cancels out, and two doors remain.</p>
+        <p>One small dot is now <output data-out="earthdot">1 million</output> people. The large ones are single people at true speed: about four births and two deaths a second. Half of humanity is under 32.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Hold the doors</h3>
+        <p>In 2025 Germany lost 117,000 people through its doors, 110,000 with the corrections. Bring it level with one slider: make both rows equally long.</p>
+        <div class="controls"></div>
+        <p class="result" aria-live="polite"></p>
+        <p>Each of the three sliders can do it. Then let the years run. The number stands still, and the people grow older all the same.</p>
+      </div></div>
     </div>
   </div>
   <div class="ch-foot">
-    <p class="keep">Keep.</p>
+    <p class="keep">A population changes through four doors: birth, death, arrival and departure.</p>
     <div class="notes">
-      <details class="sources"><summary>Sources</summary><div class="body"><p>Sources.</p></div></details>
+      <details class="maths"><summary>The maths</summary><div class="body">
+        <math display="block"><mrow><mi>P</mi><mo>(</mo><mi>t</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>=</mo><mi>P</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>+</mo><mi>B</mi><mo>−</mo><mi>D</mi><mo>+</mo><mi>I</mi><mo>−</mo><mi>E</mi></mrow></math>
+        <p><i>P</i> is the number of people at the start of a year, <i>B</i> the births, <i>D</i> the deaths, <i>I</i> the arrivals (immigration) and <i>E</i> the departures (emigration) in the course of it. The equation holds as long as the borders stay where they are.</p>
+        <p>Divide the flows by the average population of the year and you have <dfn>crude rates</dfn>. Their balance is the growth rate, <math><mrow><mi>r</mi><mo>=</mo><mi>b</mi><mo>−</mo><mi>d</mi><mo>+</mo><mi>m</mi></mrow></math>, with <i>m</i> for net migration. If <i>r</i> stays the same, a population doubles in about 70 divided by the growth in per cent: at 2 per cent a year in 35 years.</p>
+      </div></details>
+      <details><summary>What to keep in mind</summary><div class="body">
+        <p>The official figures count moves across the border. Whoever comes twice in a year counts twice. The ages of movers and of the dead are the pattern of 2024, scaled to the totals of 2025; for movers they rest on stays of twelve months or longer.</p>
+        <p>The UN’s net migration is what remains when its population figures are balanced. For a single year it can be far off, so step five shows averages of ten years. A low death rate says little about health: Qatar’s 1 per 1,000 comes from a population in which hardly anybody is old.</p>
+        <p>The last step is arithmetic. Your rates stay fixed while the ages change, which no country would manage. The dead are spread over the ages by the country’s own death rates, people who move by the ages of those who moved to or from Germany. Germany starts with the official figures of 2025, every other country with the UN’s population on 1 January 2024 and its average rates of 2014 to 2023.</p>
+        <p>The counters use the average of a year. Real births do not arrive at even intervals.</p>
+      </div></details>
+      <details class="sources"><summary>Sources</summary><div class="body">
+        <p>Germany: Federal Statistical Office, <a href="https://www.destatis.de/EN/Themes/Society-Environment/Population/Births/Tables/lrbev04.html">births, deaths and population growth</a> and <a href="https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Wanderungen/Tabellen/wanderungen-zwischen-deutschland-und-dem-ausland-jahr-02.html">migration across the border</a>, population based on the census of 2022. Ages: Eurostat, tables demo_pjan, demo_magec, migr_imm8 and migr_emi2.</p>
+        <p>All other countries and the world: United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>, estimates to 2023, medium projection for 2026. Step five shows countries with more than a million people.</p>
+        <p>S. H. Preston, P. Heuveline and M. Guillot (2001), <i>Demography: Measuring and Modeling Population Processes</i>, Blackwell, chapter 1. On net migrants: A. Rogers (1990), <a href="https://doi.org/10.1111/j.1538-4632.1990.tb00212.x">Requiem for the net migrant</a>, <i>Geographical Analysis</i> 22(4). Who counts as a migrant: United Nations (2025), <a href="https://unstats.un.org/unsd/demographic-social/sconcerns/migration/docs/Recommendations-on-Statistics-of-International-Migration-and-Temporary-Mobility_rev2.pdf">Recommendations on Statistics of International Migration and Temporary Mobility</a>.</p>
+      </div></details>
     </div>
   </div>
 </section>
