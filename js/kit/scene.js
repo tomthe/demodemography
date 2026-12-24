@@ -121,9 +121,9 @@ export class Scene {
     };
   }
   _wipe() { for (const p of this._plates) { p.key = null; if (p.c) p.c.width = p.c.height = 0; } }
-  /** run fn(dt, now) every frame while on screen; return true to keep drawing */
   /** `await ctx.pause()` between two pieces of a long calculation while the chapter is being set up: gives way to the page after every 12 ms of work */
   pause() { return pause(); }
+  /** run fn(dt, now) every frame while on screen; return true to keep drawing */
   tick(fn) { this._ticks.push(fn); return () => { this._ticks = this._ticks.filter(f => f !== fn); }; }
   invalidate() { this.dirty = true; }
   $(sel) { return this.root.querySelector(sel); }
@@ -226,7 +226,9 @@ export class Scene {
   /** Beside the picture of one step the controls of the next, or of the last, may already be in sight. Whoever uses one of them means that step: it takes the stage, and keeps it until the reader arrives there or turns away. */
   _used(e) {
     const el = e.target.closest?.('.step'), k = this.steps.indexOf(el); if (k < 0 || this.state !== 'ready' || !e.target.closest('button, input, select, label')) return;
+    const q = e.target.closest('input, select') || e.target.closest('label')?.control, is = q && (/^(checkbox|radio)$/.test(q.type) ? 'checked' : 'value'), chosen = q?.[is];
     if (k !== this.step || this._held) this._held = { k, top: el.getBoundingClientRect().top }; this.goto(k);
+    if (q && q[is] !== chosen) q[is] = chosen; // the step may have put its controls back to their beginning; what the reader has just chosen counts
   }
   /** the step that belongs on the stage when step k has reached the reading line */
   onStage(k) {

@@ -48,7 +48,7 @@ export function makeUI(scene) {
       const paint = () => { out.textContent = format(+inp.value); inp.style.setProperty('--f', (100 * (inp.value - min)) / (max - min) + '%'); inp.setAttribute('aria-valuetext', out.textContent); };
       const el = h('div', { class: 'ctl' }, h('label', { for: i }, h('span', { html: label }), out), inp), ask = asker({ ok: poke, say: e => el.append(e) }); parent.append(el); paint();
       inp.addEventListener('input', () => { paint(); ask(mine => on?.(+inp.value, mine)); scene.dirty = true; });
-      return { el, input: inp, get value() { return +inp.value; }, set(v, fire = false) { inp.value = v; paint(); if (fire) { on?.(+inp.value); poke(); } }, bounds(a, b) { inp.min = min = a; inp.max = max = b; paint(); }, disable(d) { inp.disabled = d; } };
+      return { el, input: inp, get value() { return +inp.value; }, set(v, fire = false) { inp.value = v; paint(); if (fire) { ask(mine => on?.(+inp.value, mine)); scene.dirty = true; } }, bounds(a, b) { inp.min = min = a; inp.max = max = b; paint(); }, disable(d) { inp.disabled = d; } };
     },
     /** one of a few. {label, options: [[value, text], ...], value, on} */
     choice(parent, { label, options, value, on }) {

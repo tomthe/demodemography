@@ -16,7 +16,7 @@ One idea holds the page together: a person is a dot, a life is a line on the [Le
 | **Birth** | How many children make a generation? · Fewer or later? | total fertility rate, replacement level, net reproduction rate; the tempo effect and completed families |
 | **Movement** | Born somewhere else · Is there a law of moving? | migrant stocks and mirror statistics; migration schedules and the gravity model |
 | **Change** | The great transition · Why populations cannot brake · The population that forgets · Three moves to 2100 · When does old age begin? | the demographic transition; momentum; stable populations and the Leslie matrix; projections and their uncertainty; prospective age and dependency ratios |
-| **The frontier** | A landscape of mortality · More deaths than expected · The puzzle without a solution · The family around you · Unfinished stories · Well, ill, well again · What we do not know yet · Your line | Lexis surfaces; excess deaths and their baselines; age, period and cohort effects; kinship models; censoring and Kaplan–Meier; multistate life tables and healthy life expectancy; open questions |
+| **The frontier** | A landscape of mortality · More deaths than expected · The puzzle without a solution · The family around you · Unfinished stories · Well, ill, well again · What we do not know yet · What you know by now · Your line | Lexis surfaces; excess deaths and their baselines; age, period and cohort effects; kinship models; censoring and Kaplan–Meier; multistate life tables and healthy life expectancy; open questions; six headlines to take apart |
 
 Whoever has only half an hour takes the short route that the page offers after the first chapter: nine chapters, the finale among them.
 
@@ -32,7 +32,7 @@ Then open <http://localhost:8000/>. Opening `index.html` directly from the disk 
 
 To put it online with GitHub Pages: *Settings → Pages → Deploy from a branch*, choose the branch and the folder `/ (root)`. There is nothing to build first.
 
-**For talks and lectures:** the arrow keys → and ← walk from step to step, and every chapter has its own address (`…/#pyramid`). The button with the three lines opens the contents. "Add yourself" draws your own line in green on every chart that can show it; the year of birth stays in your browser. So does the place where you stop reading: the first screen offers to go on from there.
+**For talks and lectures:** the arrow keys → and ← walk from step to step, and every chapter has its own address (`…/#pyramid`). The address follows you through the page, so what you copy from the browser leads to the chapter in front of you. The button with the three lines opens the contents. "Add yourself" draws your own line in green on every chart that can show it; the year of birth stays in your browser. So does the place where you stop reading: the first screen offers to go on from there.
 
 ## How it is made
 

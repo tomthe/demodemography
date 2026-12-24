@@ -37,8 +37,10 @@ const ORDER = ['later', 'ages', 'expect', 'whom', 'ruler', 'left'];
 export default function (root) {
   const box = root.querySelector('.press'), title = id => document.getElementById(id)?.dataset.toc, words = s => s.split(' ');
   let n = 0;
-  const dots = SIX.map(() => h('li')), where = h('span'), old = h('span', { class: 'old' }), head = h('p', { class: 'head' }, old), slot = h('div', { class: 'head slot', 'aria-live': 'polite' }), cards = h('div', { class: 'cards' }), reply = h('div', { class: 'reply', 'aria-live': 'polite' });
+  const dots = SIX.map(() => h('li')), where = h('span'), old = h('span', { class: 'old' }), head = h('p', { class: 'head', tabindex: -1 }, old), slot = h('div', { class: 'head slot', 'aria-live': 'polite' }), cards = h('div', { class: 'cards' }), reply = h('div', { class: 'reply', 'aria-live': 'polite' });
   const ask = h('p', { class: 'ask' });
+  /** on a small window what is new may stand above its upper edge */
+  const bring = e => { const y = e.getBoundingClientRect().top; if (y < 0) scrollBy({ top: y - innerHeight * 0.06, behavior: clock.still ? 'instant' : 'smooth' }); };
 
   function show() {
     const q = SIX[n]; dots.forEach((d, i) => { d.className = i < n ? 'done' : i === n ? 'on' : ''; }); where.textContent = `Invented headline ${n + 1} of ${SIX.length}`;
@@ -50,8 +52,8 @@ export default function (root) {
     const q = SIX[n]; if (cards.classList.contains('over') || b.classList.contains('no')) return;
     if (k !== q.ask) { b.classList.add('no'); b.setAttribute('aria-disabled', 'true'); reply.replaceChildren(h('p', {}, q.almost?.[k] || `“${ASK[k][0]}” ${ASK[k][1]}. ${q.hint}`)); return; }
     cards.classList.add('over'); b.classList.add('yes'); for (const x of cards.children) if (x !== b) x.setAttribute('aria-disabled', 'true'); dots[n].className = 'done'; head.classList.add('struck'); ask.textContent = 'One question later:';
-    const late = clock.still ? 0 : 700, line = h('p', { class: 'new', style: 'margin:0' }); words(q.better).forEach((w, i) => line.append(h('span', clock.still ? { style: 'animation:none;opacity:1;transform:none' } : { style: `animation-delay:${late + i * 75}ms` }, w), ' ')); slot.replaceChildren(line);
-    const last = n === SIX.length - 1, name = title(q.ch), next = h('button', { type: 'button', class: 'btn', onclick: () => { n = last ? 0 : n + 1; show(); cards.firstChild.focus({ preventScroll: true }); } }, last ? 'Start again' : 'Next headline');
+    const late = clock.still ? 0 : 700, line = h('p', { class: 'new', style: 'margin:0' }); words(q.better).forEach((w, i) => line.append(h('span', clock.still ? { style: 'animation:none;opacity:1;transform:none' } : { style: `animation-delay:${late + i * 75}ms` }, w), ' ')); slot.replaceChildren(line); bring(slot);
+    const last = n === SIX.length - 1, name = title(q.ch), next = h('button', { type: 'button', class: 'btn', onclick: () => { n = last ? 0 : n + 1; show(); head.focus({ preventScroll: true }); bring(box); } }, last ? 'Start again' : 'Next headline');
     reply.replaceChildren(h('div', {}, h('p', {}, q.why), name ? h('p', {}, 'The whole story: ', h('a', { href: '#' + q.ch }, name)) : '', last ? h('p', {}, h('b', {}, 'Six questions. They work on tomorrow’s headlines, too.')) : ''), next);
   }
 

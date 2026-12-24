@@ -3,7 +3,7 @@
 //   1. text rules (dashes, exclamation marks, unexplained leftovers), links, ids, labels, alternative texts
 //   2. in the browser: every step of every scene is reached and drawn, no errors, no empty canvas, nothing wider than the screen,
 //      (a remark of headless Chromium on its software renderer, 'GPU stall due to ReadPixels', is ignored)
-//      every <output data-out> is filled, every control changes something without an error, time per frame,
+//      every <output data-out> is filled, every control changes something without an error, also when it is used from the neighbouring step, time per frame,
 //      and no kept picture (`ctx.plate()`) is out of date: the same moment painted afresh has to look the same
 // Exit code 1 if anything is wrong.
 import { createRequire } from 'node:module'; import { readFileSync, readdirSync, existsSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url'; import { execSync } from 'node:child_process';
@@ -52,6 +52,17 @@ await Promise.all(sizes.map(async size => {
       const unnamed = els.filter(e => !e.labels?.length && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby') && !e.textContent.trim()).length; return { k, unnamed, old }; }, id);
     for (const m of k?.old || []) bad.push(`[${size}] ${id} ${m}`);
     if (k?.unnamed) bad.push(`[${size}] ${id}: ${k.unnamed} control(s) without a name`);
+    // a control in sight beside the picture of a neighbouring step: its own step has to take the stage, and what the reader has chosen has to stay
+    where = `${id} controls of a neighbour`;
+    for (const m of (await p.evaluate(async id => { const S = window.__page.scenes.find(s => s.id === id), lost = []; await new Promise(r => setTimeout(r, 500)); // (what the buttons above have asked for has to arrive first)
+      for (const [j, el] of S.steps.entries()) for (const i of [j - 1, j + 1]) if (S.steps[i]) for (const e of el.querySelectorAll('.controls input, .controls select')) {
+        await window.__page.goto(id, i); await window.__page.advance(700); if (e.disabled) continue; let want;
+        if (e.type === 'range') { e.value = +e.min + 0.3 * (e.max - e.min); want = e.value; e.dispatchEvent(new Event('input', { bubbles: true })); }
+        else if (e.tagName === 'SELECT') { want = e.value = e.options[Math.floor(e.options.length / 4)].value; e.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 150)); }
+        else { want = e.type === 'radio' || !e.checked; e.click(); }
+        const got = e.type === 'radio' || e.type === 'checkbox' ? e.checked : e.value; if (S.step !== j || got !== want) lost.push(`${e.labels[0]?.textContent.trim().slice(0, 30)} (step ${j}, used from step ${i}): ${got} instead of ${want}, step ${S.step} on the stage`); if (e.type === 'checkbox') e.click(); // (a switch may limit the sliders)
+      }
+      return lost; }, id)) || []) bad.push(`[${size}] ${id} ${m}`);
   }
   for (const s of (await p.evaluate(() => window.__page.perf())) || []) (perf[s.id] ??= {})[size] = [s.avg, s.max]; for (const e of (await p.evaluate(() => window.__page.errors())) || []) bad.push(`[${size}] ${e}`);
   await c.close();

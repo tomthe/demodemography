@@ -3,7 +3,7 @@
 //   node tools/shot.mjs pyramid --step 2 --film 0,200,400,800,1600   a filmstrip of one transition
 //   node tools/shot.mjs pyramid --step all --size desktop,pane,phone
 //   node tools/shot.mjs pyramid --step last --eval "document.getElementById('pyramid-year').value=2060; document.getElementById('pyramid-year').dispatchEvent(new Event('input'))"
-//   options: --out file.png  --page index (use the built page)  --still (reduced motion)  --you 1985,DEU  --hover x,y (stage px)  --drag x0,y0,x1,y1  --scale 2  --head (include the chapter head)  --below (enter each step from the one after it, scrolling up)  --full (text below the steps)
+//   options: --out file.png  --page index (use the built page)  --still (reduced motion)  --you 1985,DEU  --date 2031-07-01 (the page on another day)  --hover x,y (stage px)  --drag x0,y0,x1,y1  --scale 2  --head (include the chapter head)  --below (enter each step from the one after it, scrolling up)  --full (text below the steps)
 import { createRequire } from 'node:module'; import { mkdirSync, writeFileSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { tmpdir } from 'node:os'; import { execSync } from 'node:child_process';
 import { serve, SIZES } from './serve.mjs';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(join(execSync('npm root -g').toString().trim(), 'playwright')); }
@@ -15,6 +15,7 @@ await Promise.all(sizes.map(async size => {
   const [width, height] = SIZES[size] || size.split('x').map(Number);
   const c = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: +opt.scale || 1, reducedMotion: opt.still ? 'reduce' : 'no-preference', hasTouch: width < 600 });
   const p = await c.newPage(); p.on('pageerror', e => log.push(`[${size}] PAGE ERROR ${e.message}\n${(e.stack || '').split('\n').slice(1, 4).join('\n')}`)); p.on('console', m => ['error', 'warning'].includes(m.type()) && log.push(`[${size}] ${m.type()}: ${m.text()}`)); p.on('requestfailed', r => log.push(`[${size}] request failed ${r.url()}`));
+  if (opt.date) await p.clock.setFixedTime(new Date(opt.date));
   if (opt.you) { const [b, k] = String(opt.you).split(','); await p.addInitScript(([b, k]) => localStorage.setItem('lifeline.you', JSON.stringify({ born: +b, country: k || 'DEU' })), [b, k]); }
   await p.goto(`http://127.0.0.1:${srv.port}/${opt.page === 'index' ? 'index.html?test=1' : `dev.html?test=1&ch=${ch}${opt.shell ? '&shell=1' : ''}`}`);
   await p.waitForFunction(() => window.__page, null, { timeout: 15000 }).catch(() => log.push(`[${size}] page did not start`)); await p.evaluate(() => window.__page.ready());
