@@ -1,5 +1,6 @@
 // Uses the whole built page the way a reader does, with real keys, wheel, mouse and finger: node tools/reader.mjs [--size desktop,phone]
-//   the arrow keys, the dialog "Add yourself", the contents, a chapter from end to end, a slider, a country picker, the card of a word, a link and the way back, the notes
+//   the arrow keys, the dialog "Add yourself", the contents, a chapter from end to end, a slider, a country picker, the card of a word, a link and the way back, the notes,
+//   a reload in the middle of a chapter, and another day
 // check.mjs looks at the chapters one by one; this one looks at what lies between them. Exit code 1 if anything is wrong.
 import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { join } from 'node:path';
 import { serve } from './serve.mjs';
@@ -39,7 +40,11 @@ async function read(size) {
   await press('#pyramid .step a.term'); await T(300); const link = page.locator('.word-pop > a'); if (await link.count()) { const to = await link.getAttribute('href'); await press('.word-pop > a'); await T(1800); const there = await page.evaluate(q => Math.round(document.querySelector(q).getBoundingClientRect().top), to); await page.goBack(); await T(1800); const back = (await y()) - y0; say(there > -h / 2 && there < h && Math.abs(back) < h / 2, `link to ${to}: it stands at ${there} px; the way back misses by ${back} px`); }
 
   await show('#gompertz details summary'); await T(1500); await show('#gompertz details summary'); await press('#gompertz details summary'); say(await page.evaluate(() => document.querySelector('#gompertz details').open), 'the notes open');
-  const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); say(wide <= 0, `nothing is wider than the window (${wide} px)`); say(!errors.length, errors.length ? `errors: ${[...new Set(errors)].slice(0, 6).join(' | ')}` : 'no errors'); await page.context().close();
+  const line = p => p.evaluate(() => { const s = [...document.querySelectorAll('.step')].filter(e => e.getBoundingClientRect().top < innerHeight * 0.5).pop(); return [s.closest('section').id, Math.round(s.getBoundingClientRect().top)]; }), near = (a, b) => a[0] === b[0] && Math.abs(a[1] - b[1]) < 5;
+  await page.evaluate(() => document.querySelector('.toc a[href="#frailty"]').click()); await T(1200); for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, h * 0.4); await T(140); } await T(800); const at = await line(page), hash = await page.evaluate(() => location.hash);
+  await page.reload(); await T(2200); const again = await line(page); say(near(at, again) && hash === '#frailty', `reload: ${at.join(' ')} before, ${again.join(' ')} after, address ${hash}`); await page.close();
+  const day = await page.context().newPage(); await day.goto(`http://127.0.0.1:${srv.port}/index.html`); await day.waitForTimeout(1500); await day.locator('.go-on').locator('visible=true').first().click({ timeout: 4000 }).catch(() => {}); await day.waitForTimeout(2000); const on = await line(day); say(near(at, on), `another day: the first screen leads back to ${on.join(' ')}`);
+  const wide = await day.evaluate(() => document.documentElement.scrollWidth - innerWidth); say(wide <= 0, `nothing is wider than the window (${wide} px)`); say(!errors.length, errors.length ? `errors: ${[...new Set(errors)].slice(0, 6).join(' | ')}` : 'no errors'); await day.context().close();
 }
 const done = await Promise.allSettled(sizes.map(read)); for (const d of done) if (d.status === 'rejected') { wrong++; console.log('✗ ', String(d.reason.message).split('\n').slice(0, 3).join(' ')); }
 await browser.close(); srv.close(); console.log(wrong ? `${wrong} problem(s)` : 'no problems found'); process.exit(wrong ? 1 : 0);

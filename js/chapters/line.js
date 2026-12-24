@@ -3,7 +3,7 @@
 // so every life runs at 45 degrees at every zoom level.
 
 import { clamp, lerp, ease, follow, fmt, text, block, line, dot, person, ageGradient, callout, roundRect, h, rgba, data, demog, TODAY, outlook, beside } from '../kit/index.js';
-import { askYou } from '../kit/app.js';
+import { askYou, goOn } from '../kit/app.js';
 
 const FROM = 1751, NOW = TODAY;
 const CAST = {
@@ -287,7 +287,8 @@ export default async function line_(ctx) {
   // ---------------------------------------------------------------- "when were you born?"
   function paintCTA(p, far) {
     for (const e of ctx.$$('.hero-you')) {
-      e.replaceChildren(p ? h('p', { class: 'you-on' }, h('b', {}, `You are the green line, born in ${p.born}.`), ' ', far && h('span', {}, far, ' '), h('button', { type: 'button', class: 'link', onclick: askYou }, 'Change')) : h('button', { type: 'button', class: 'btn', onclick: askYou }, 'Add your own line'));
+      const on = goOn(); // for readers who were here before; then there is no room for more words
+      e.replaceChildren(p ? h('p', { class: 'you-on' }, h('b', {}, `You are the green line, born in\u00a0${p.born}.`), ' ', far && !on && h('span', {}, far, ' '), h('button', { type: 'button', class: 'link', onclick: askYou }, 'Change')) : h('button', { type: 'button', class: 'btn', onclick: askYou }, 'Add your own line'), ...(on ? [on] : []));
     }
   }
 

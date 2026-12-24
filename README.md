@@ -32,7 +32,7 @@ Then open <http://localhost:8000/>. Opening `index.html` directly from the disk 
 
 To put it online with GitHub Pages: *Settings → Pages → Deploy from a branch*, choose the branch and the folder `/ (root)`. There is nothing to build first.
 
-**For talks and lectures:** the arrow keys → and ← walk from step to step, and every chapter has its own address (`…/#pyramid`). The button with the three lines opens the contents. "Add yourself" draws your own line in green on every chart that can show it; the year of birth stays in your browser.
+**For talks and lectures:** the arrow keys → and ← walk from step to step, and every chapter has its own address (`…/#pyramid`). The button with the three lines opens the contents. "Add yourself" draws your own line in green on every chart that can show it; the year of birth stays in your browser. So does the place where you stop reading: the first screen offers to go on from there.
 
 ## How it is made
 

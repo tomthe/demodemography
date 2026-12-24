@@ -2,6 +2,7 @@
 
 import { clamp } from './core.js';
 import { words } from './words.js';
+import { keep, reloaded, earlier } from './place.js';
 import { Scene, clock, beside, reading } from './scene.js';
 import { h, fillCountries } from './ui.js';
 import { you, TODAY } from './you.js';
@@ -28,15 +29,19 @@ let aim = null; // the target of a jump keeps its place until the reader moves
 /** a target inside a closed note: older browsers do not open it by themselves */
 const unfold = el => { for (let d = el; (d = d.closest('details:not([open])')); ) d.open = true; return el; };
 function aimAt(el) { aim = el && { el, top: parseFloat(getComputedStyle(el).scrollMarginTop) || 0, at: null, until: performance.now() + 5000 }; }
+/** back to a place {el, part}: that part of the block stands at the reading line again, also when the block grows while it is loaded */
+function standAt(p) { aim = { ...p, at: null, until: performance.now() + 5000 }; }
 // The way back from a link leads to the line where the reader was. Chrome alone would go to the last target in the address, which may be ten chapters away.
 const left = new Map();
 function leave() { const id = performance.timeOrigin + performance.now(); left.set(id, place && { ...place }); try { history.replaceState({ ...history.state, left: id }, ''); } catch { /* then as the browser likes it */ } }
-function comeBack(n) { if (!left.has(n)) return; const p = left.get(n), el = p ? p.el : document.body; aim = { el, top: p ? reading() - p.part * el.getBoundingClientRect().height : 0, at: null, until: performance.now() + 2500 }; }
+function comeBack(n) { if (left.has(n)) standAt(left.get(n) || { el: document.body, top: 0 }); }
+let held = false;
 function hold() {
+  if (!!aim !== held) { held = !held; document.documentElement.style.overflowAnchor = held ? 'none' : ''; } // as long as the page holds a place itself, the browser must not correct as well
   if (!aim) return; if (performance.now() > aim.until) { aim = null; return; }
-  const top = aim.el.getBoundingClientRect().top, at = top + scrollY;
-  if (Math.abs(top - aim.top) > 2) { if (aim.at !== null && Math.abs(at - aim.at) < 1.5) { aim = null; return; } scrollBy(0, top - aim.top); } // nothing above has grown, so the reader has moved, with the scroll bar for instance; or the page ends here
-  aim.at = at;
+  const r = aim.el.getBoundingClientRect(), goal = aim.part == null ? aim.top : reading() - aim.part * r.height, at = r.top + scrollY;
+  if (Math.abs(r.top - goal) > 2) { if (aim.at !== null && Math.abs(at - aim.at) < 1.5 && Math.abs(goal - aim.goal) < 1.5) { aim = null; return; } scrollBy(0, r.top - goal); } // nothing above has grown, so the reader has moved, with the scroll bar for instance; or the page ends here
+  aim.at = at; aim.goal = goal;
 }
 
 function readScroll(force) {
@@ -57,7 +62,7 @@ function readScroll(force) {
   }
   if (Math.abs(grown) > 1) scrollBy(0, grown);
   keepPlace(scenes.find(s => { const r = s.root.getBoundingClientRect(); return r.top <= reading() && r.bottom > reading(); }));
-  furniture(current);
+  furniture(current); if (!TEST) address(current);
 }
 
 function draw(now) { const dt = Math.min(64, now - clock.now) || 0; clock.now = now; hold(); readScroll(); for (const s of scenes) s.draw(dt, now); }
@@ -71,6 +76,17 @@ function furniture(current) {
   if (!me) return;
   const max = document.documentElement.scrollHeight - vh; me.style.top = 14 + (Math.min(1, Math.max(0, scrollY / max || 0))) * (vh - 28) + 'px';
   for (const [a, el] of links) { const on = current && el === current.root; if (on !== a.hasAttribute('aria-current')) on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }
+}
+/** The address goes with the reader, so that the chapter in front of them can be passed on. One attempt per chapter: where the page is a guest, the browser may refuse. */
+let told = null;
+function address(current) {
+  if (!current || aim) return; const to = current === scenes[0] && current.step <= 0 ? '' : '#' + current.id; if (to === told) return; told = to; if (to === location.hash) return;
+  try { history.replaceState(history.state, '', to || location.pathname + location.search); } catch { /* then it stays as it is */ }
+}
+/** A link for readers who come back another day, or nothing. */
+export function goOn() {
+  const p = earlier(); if (!p) return null;
+  return h('a', { class: 'go-on', href: '#' + p.id, onclick: e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); leave(); standAt(p); } }, 'Go on with ', h('b', {}, `“${p.title}”`));
 }
 const X = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg>';
 
@@ -149,7 +165,9 @@ export async function start({ shell = true } = {}) {
   addEventListener('resize', () => { layoutDirty = true; aim = null; backToPlace(); for (const s of scenes) if (!s.asleep) s.resize(); });
   Scene.changed = () => { layoutDirty = true; };
   document.fonts?.ready.then(() => { layoutDirty = true; for (const s of scenes) s.dirty = true; });
-  if (location.hash.length > 1) requestAnimationFrame(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { unfold(el).scrollIntoView(); aimAt(el); } });
+  const was = TEST ? null : reloaded(); if (!TEST) { addEventListener('pagehide', () => keep(place)); document.addEventListener('visibilitychange', () => document.hidden && keep(place)); }
+  if (was) { try { history.scrollRestoration = 'manual'; setTimeout(() => { history.scrollRestoration = 'auto'; }, 4000); } catch { /* the browser may do it too */ } standAt(was); }
+  else if (location.hash.length > 1) requestAnimationFrame(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { unfold(el).scrollIntoView(); aimAt(el); } });
   addEventListener('click', e => { if (e.defaultPrevented) return; const a = e.target.closest?.('a[href^="#"]'), el = a && document.getElementById(a.getAttribute('href').slice(1)); aim = null; if (el) { leave(); unfold(el); requestAnimationFrame(() => aimAt(el)); } });
   addEventListener('popstate', e => comeBack(e.state?.left));
   addEventListener('hashchange', () => { const el = document.getElementById(location.hash.slice(1)); if (el && !aim && Math.abs(el.getBoundingClientRect().top) < innerHeight / 3) aimAt(el); }); // an address typed by hand; the way back to where one was reading is left alone
