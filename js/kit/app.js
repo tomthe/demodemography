@@ -88,6 +88,13 @@ export function goOn() {
   const p = earlier(); if (!p) return null;
   return h('a', { class: 'go-on', href: '#' + p.id, onclick: e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); leave(); standAt(p); } }, 'Go on with ', h('b', {}, `“${p.title}”`));
 }
+/** What is wider than its place, a table or a formula, can be scrolled sideways, and so it must be within reach of the keyboard. Not every browser sees to that. */
+function reach() {
+  for (const e of document.querySelectorAll('.scroll, math[display=block]')) {
+    const wide = e.scrollWidth > e.clientWidth + 1; if (wide === e.hasAttribute('tabindex')) continue; const name = e.querySelector('caption')?.textContent;
+    wide ? e.setAttribute('tabindex', '0') : e.removeAttribute('tabindex'); if (name) for (const [k, v] of [['role', 'group'], ['aria-label', name]]) wide ? e.setAttribute(k, v) : e.removeAttribute(k);
+  }
+}
 const X = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg>';
 
 function buildRail() {
@@ -138,7 +145,7 @@ function buildDock() {
 /** Right and left arrow keys walk through the steps, for talks and for people who dislike scrolling. */
 function keys() {
   addEventListener('keydown', e => {
-    if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'].includes(e.key) || e.target.closest?.('input,select,textarea,dialog,[role=slider],.toc')) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'].includes(e.key) || e.target.closest?.('input,select,textarea,dialog,[role=slider],.scroll[tabindex],math[tabindex],.toc')) return;
     if (e.key.startsWith('Page') && !document.fullscreenElement) return;
     const wide = beside(), stops = [...document.querySelectorAll('.map, .part-card, .ch-head, .step, .ch-foot')].map(el => { const r = el.getBoundingClientRect(), t = r.top + scrollY; return el.classList.contains('step') ? t - (wide ? 0.04 : 0.5) * vh : el.classList.contains('ch-foot') ? t - vh * 0.3 : t; });
     const fwd = e.key === 'ArrowRight' || e.key === 'PageDown', y = scrollY, to = fwd ? stops.find(t => t > y + 12) : stops.filter(t => t < y - 12).pop();
@@ -162,6 +169,7 @@ export async function start({ shell = true } = {}) {
   const near = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { near.unobserve(e.target); import(`../chapters/${e.target.dataset.plain}.js`).then(m => m.default(e.target)).catch(console.error); } }, { rootMargin: '150% 0%' });
   for (const el of document.querySelectorAll('[data-plain]')) near.observe(el);
   new ResizeObserver(() => { layoutDirty = true; for (const s of scenes) if (!s.asleep) s.resize(); }).observe(document.documentElement);
+  addEventListener('toggle', () => requestAnimationFrame(reach), true); document.fonts?.addEventListener?.('loadingdone', reach); addEventListener('keydown', e => { if (e.key === 'Tab') reach(); }, true); // when a note is opened, when the font of its formula has arrived, and at the latest when somebody looks for it
   addEventListener('resize', () => { layoutDirty = true; aim = null; backToPlace(); for (const s of scenes) if (!s.asleep) s.resize(); });
   Scene.changed = () => { layoutDirty = true; };
   document.fonts?.ready.then(() => { layoutDirty = true; for (const s of scenes) s.dirty = true; });

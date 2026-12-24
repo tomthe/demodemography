@@ -88,7 +88,7 @@ export function glossaryHTML(known = () => true, page = '') {
   const stops = ['#f3b300', '#fb8600', '#f7472f', '#d6085e', '#78115f', '#3a1a72', '#1b1a46'].map((c, i) => `<stop offset="${r(i / 6)}" stop-color="${c}"/>`).join('');
   return `<svg width="0" height="0" class="defs" aria-hidden="true"><defs><linearGradient id="g-up" gradientUnits="userSpaceOnUse" x1="0" y1="44" x2="0" y2="4">${stops}</linearGradient><linearGradient id="g-over" gradientUnits="userSpaceOnUse" x1="4" y1="0" x2="44" y2="0">${stops}</linearGradient></defs></svg>
   <dl class="words">
-${GLOSSARY.map(([term, ch, def, glyph]) => `    <div id="${id(term)}"><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true">${glyph}</svg><dt>${known(ch) ? `<a href="#${page.includes(`id="def-${slug(term)}"`) ? 'def-' + slug(term) : ch}">${term}</a>` : term}</dt><dd>${def}</dd></div>`).join('\n')}
+${GLOSSARY.map(([term, ch, def, glyph]) => `    <div id="${id(term)}"><dt><svg class="glyph" viewBox="0 0 48 48" aria-hidden="true">${glyph}</svg>${known(ch) ? `<a href="#${page.includes(`id="def-${slug(term)}"`) ? 'def-' + slug(term) : ch}">${term}</a>` : term}</dt><dd>${def}</dd></div>`).join('\n')}
   </dl>`;
 }
 

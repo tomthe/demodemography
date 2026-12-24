@@ -140,7 +140,7 @@ export class Scene {
   numbers(fn) {
     let notes = this.$('.notes'); if (!notes) return;
     const body = h('div', { class: 'body scroll' }), d = h('details', { class: 'numbers' }, h('summary', {}, 'The numbers behind the picture'), body);
-    const fill = () => { const { caption, head, rows } = fn(); body.replaceChildren(h('table', {}, h('caption', {}, caption), h('thead', {}, h('tr', {}, ...head.map(t => h('th', { scope: 'col' }, t)))), h('tbody', {}, ...rows.map(r => h('tr', {}, ...r.map((c, i) => h(i ? 'td' : 'th', i ? {} : { scope: 'row' }, String(c)))))))); };
+    const fill = () => { const { caption, head, rows } = fn(); body.replaceChildren(h('table', {}, h('caption', {}, caption), h('thead', {}, h('tr', {}, ...head.map(t => (t ? h('th', { scope: 'col' }, t) : h('td'))))), h('tbody', {}, ...rows.map(r => h('tr', {}, ...r.map((c, i) => h(i ? 'td' : 'th', i ? {} : { scope: 'row' }, String(c)))))))); };
     d.addEventListener('toggle', () => d.open && fill()); this._fillNumbers = () => d.open && fill();
     const src = notes.querySelector('.sources'); src ? src.before(d) : notes.append(d);
   }

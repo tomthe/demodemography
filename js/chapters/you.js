@@ -212,10 +212,15 @@ export default async function (ctx) {
     v.to({ anna: +(i === 0 || i >= 4) }, { dur: 500 * quick });
     v.to({ room: +(i >= 1 && i <= 3) }, { dur: 700 * quick }); v.to({ cut: +(i === 1 || i === 2) }, { dur: 500 * quick, delay: run ? 500 : 0 }); v.to({ crowd: +(i >= 1 && i <= 4) }, { dur: 600 * quick, delay: run ? 500 : 0 }); // in step 4 the zoom itself fades the others out
     if (i === 5) { v.to({ dawn: 1 }, { dur: 3400 * quick, ease: smooth }); v.to({ pan: 1 }, { dur: 1500 * quick, delay: 3300 * quick }); } else v.to({ dawn: 0, pan: 0 }, { dur: 900 * quick });
-    ctx.describe(SAYS[i]);
+    ctx.describe(SAYS[i]); if (!ctx.visible) unseen();
   }
   /** the clock of step 1: back to the year of birth, a moment of stillness, then forward to today */
   function clockwork() { if (!run || ctx.still || ctx.step !== 1) return NOW; const t = ctx.stepTime; return t < 700 ? lerp(runFrom, me.cut, ease.inOut(t / 700)) : lerp(me.cut, NOW, ease.inOut(clamp((t - 1500) / (RUN - 1500)))); }
+
+  /** the page around the picture goes from night to day with it */
+  function ground() { const day = v.dawn >= 0.55; for (const [c, on] of [['dark', !day], ['p7', !day], ['light', day], ['p1', day]]) ctx.root.classList.toggle(c, on); }
+  /** out of sight nothing moves: whoever hurries past finds the morning behind the picture all the same, and the night before it */
+  function unseen() { v.set({ dawn: +(ctx.step === 5), pan: +(ctx.step === 5) }); ground(); }
 
   let told = -1;
   ctx.tick(dt => {
@@ -229,7 +234,7 @@ export default async function (ctx) {
   function frame() {
     const { g, W, H } = ctx, told = telling(), front = told ? told.front : clockwork(); let busy = !!told || ctx.now - named < 1900 || (run && front < NOW ? true : run && ctx.stepTime < RUN + 600);
     look(told); const tall = BANDS.reduce((n, b) => n + b[1] * H, 0), edge = H - v.dawn * (H + tall); // the upper edge of the first band
-    ctx.root.classList.toggle('dark', v.dawn < 0.55); ctx.root.classList.toggle('p7', v.dawn < 0.55); ctx.root.classList.toggle('light', v.dawn >= 0.55); ctx.root.classList.toggle('p1', v.dawn >= 0.55);
+    ground();
     dawnText.style.opacity = ctx.step === 5 ? smooth((v.dawn - 0.78) / 0.2) : 1;
     g.clearRect(0, 0, W, H);
     if (v.dawn < 1) {
@@ -263,5 +268,5 @@ export default async function (ctx) {
   });
   ctx.numbers(() => ({ caption: 'Births since 190,000 BC. Up to 1950 the Population Reference Bureau’s estimate, then with the UN’s births added; the people alive are the PRB’s and, from 1950 on, the UN’s. 2026 is a projection.', head: ['up to', 'born, billion', 'share of all', 'alive, billion', 'dead per living person'], rows: [...PRB.slice(1, 9).map(([y, e, p]) => [y, e, p / 1e9]), ...[1950, 1968, 1985, 2000, 2010, 2026].map(y => [y, E(y + 0.5), w.at('pop', y) / 1e9])].map(([y, e, p]) => [y < 0 ? fmt.int(-y) + ' BC' : y === 1 ? 'year 1' : y, fmt.num(e, 1), fmt.pct(e / ALL), fmt.num(p, p < 0.1 ? 3 : 2), fmt.num((e - p) / p, p < 0.1 ? 0 : 1)]) }));
   await setMe(); z = wanted();
-  return { step, frame, resize, you() { const r = setMe(); if (me.mine && ctx.step === 0 && tale !== 'wait' && !ctx.still) tale = ctx.now + 200; return r; } }; // a new year: that line is lived, too
+  return { step, frame, resize, leave: unseen, you() { const r = setMe(); if (me.mine && ctx.step === 0 && tale !== 'wait' && !ctx.still) tale = ctx.now + 200; return r; } }; // a new year: that line is lived, too
 }

@@ -1,6 +1,6 @@
 // Uses the whole built page the way a reader does, with real keys, wheel, mouse and finger: node tools/reader.mjs [--size desktop,phone]
 //   the arrow keys, the dialog "Add yourself", the contents, a chapter from end to end, a slider, a country picker, the card of a word, a link and the way back, the notes,
-//   a reload in the middle of a chapter, and another day
+//   a wide formula with the keyboard alone, a reload in the middle of a chapter, and another day
 // check.mjs looks at the chapters one by one; this one looks at what lies between them. Exit code 1 if anything is wrong.
 import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { join } from 'node:path';
 import { serve } from './serve.mjs';
@@ -40,6 +40,8 @@ async function read(size) {
   await press('#pyramid .step a.term'); await T(300); const link = page.locator('.word-pop > a'); if (await link.count()) { const to = await link.getAttribute('href'); await press('.word-pop > a'); await T(1800); const there = await page.evaluate(q => Math.round(document.querySelector(q).getBoundingClientRect().top), to); await page.goBack(); await T(1800); const back = (await y()) - y0; say(there > -h / 2 && there < h && Math.abs(back) < h / 2, `link to ${to}: it stands at ${there} px; the way back misses by ${back} px`); }
 
   await show('#gompertz details summary'); await T(1500); await show('#gompertz details summary'); await press('#gompertz details summary'); say(await page.evaluate(() => document.querySelector('#gompertz details').open), 'the notes open');
+  await page.evaluate(() => { const d = document.querySelector('#unfolding details.maths'); d.scrollIntoView(); d.querySelector('summary').focus({ preventScroll: true }); }); await T(900); await page.keyboard.press('Enter'); await T(500); await page.keyboard.press('Tab'); for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight'); await T(500);
+  const wide1 = await page.evaluate(() => { const m = document.querySelector('#unfolding details.maths math'); return { wide: m.scrollWidth - m.clientWidth, focus: document.activeElement === m, by: Math.round(m.scrollLeft), top: Math.round(m.getBoundingClientRect().top) }; }); say(wide1.wide < 2 || (wide1.focus && wide1.by > 20 && wide1.top > 0 && wide1.top < h), `a formula ${wide1.wide} px wider than its place: ${wide1.wide < 2 ? 'nothing to scroll' : `reached with Tab, moved ${wide1.by} px with the arrow keys`}`);
   const line = p => p.evaluate(() => { const s = [...document.querySelectorAll('.step')].filter(e => e.getBoundingClientRect().top < innerHeight * 0.5).pop(); return [s.closest('section').id, Math.round(s.getBoundingClientRect().top)]; }), near = (a, b) => a[0] === b[0] && Math.abs(a[1] - b[1]) < 5;
   await page.evaluate(() => document.querySelector('.toc a[href="#frailty"]').click()); await T(1200); for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, h * 0.4); await T(140); } await T(800); const at = await line(page), hash = await page.evaluate(() => location.hash);
   await page.reload(); await T(2200); const again = await line(page); say(near(at, again) && hash === '#frailty', `reload: ${at.join(' ')} before, ${again.join(' ')} after, address ${hash}`); await page.close();
