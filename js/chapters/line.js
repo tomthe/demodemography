@@ -144,7 +144,7 @@ export default async function line_(ctx) {
   function pickSample() {
     // enough lives to read as a population, few enough to follow one by eye
     const want = ctx.compact ? 260 : 430; SAMPLE = [];
-    for (let i = 0; i < N && SAMPLE.length < want; i++) if (B[i] + D[i] > 1849 && B[i] < 2024) SAMPLE.push(i);
+    for (let i = 0, n = 0; i < N && n < want; i++) if (B[i] + D[i] > 1849 && B[i] < NOW) { SAMPLE.push(i); if (B[i] < 2024) n++; } // the births of the years since come on top, so that the picture reaches up to today
   }
   const caughtBy = {
     period: () => { const T = v.T, r = []; for (const i of SAMPLE) { const a = T - B[i]; if (a >= 0 && a < D[i]) r.push([i, T, a]); } return r; },

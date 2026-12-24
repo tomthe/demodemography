@@ -150,7 +150,7 @@ function keys() {
     if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'].includes(e.key) || e.target.closest?.('input,select,textarea,dialog,[role=slider],.scroll[tabindex],math[tabindex],.toc')) return;
     if (e.key.startsWith('Page') && !document.fullscreenElement) return;
     const stops = []; let was = null; for (const el of document.querySelectorAll('.map, .part-card, .ch-head, .press, .step, .ch-foot')) {
-      const step = el.classList.contains('step'), t = el.getBoundingClientRect().top + scrollY - vh * (step ? (beside() ? 0.04 : 0.5) : el.classList.contains('ch-foot') ? 0.3 : 0);
+      const step = el.classList.contains('step'), t = el.getBoundingClientRect().top + scrollY - vh * (step ? (!beside() ? 0.5 : el.matches(':first-child') ? 0 : 0.04) : el.classList.contains('ch-foot') ? 0.3 : 0);
       if (was && !was.step) for (let q = was.t; t - q > vh + 12; ) stops.push((q += 0.86 * vh)); stops.push(t); was = { step, t };
     }
     const fwd = e.key === 'ArrowRight' || e.key === 'PageDown', y = performance.now() < until ? goal : scrollY, to = fwd ? stops.find(t => t > y + 12) : stops.filter(t => t < y - 12).pop();
@@ -196,7 +196,7 @@ export async function start({ shell = true } = {}) {
     /** scroll so that step i of a scene is active (i = -1: the chapter head) */
     async goto(id, i = 0) {
       const s = scenes.find(s => s.id === id) || scenes[0], el = i < 0 ? s.root : s.steps[i] || s.root;
-      const r = el.getBoundingClientRect(), wide = beside(); scrollTo(0, r.top + scrollY - (i < 0 ? 0 : s.steps.length ? (wide ? 0.04 : 0.5) * innerHeight : 0));
+      const r = el.getBoundingClientRect(), wide = beside(); scrollTo(0, r.top + scrollY - (i < 0 ? 0 : s.steps.length ? (!wide ? 0.5 : i ? 0.04 : 0) * innerHeight : 0));
       await settle(); draw(clock.now); return { step: s.step, state: s.state, steps: s.steps.length };
     },
     /** advance the clock by ms in 60 fps steps, or in longer ones if a check only needs the end */

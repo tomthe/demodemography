@@ -88,7 +88,7 @@ dfn { scroll-margin-top: 42vh; }
 .steps { grid-area: 1 / 1; position: relative; z-index: 2; pointer-events: none; padding-inline: var(--gutter); column-gap: var(--gap); /* measure() in js/kit/scene.js reads both here */ }
 .step { min-height: 92vh; min-height: 92svh; display: flex; align-items: center; padding-block: 6vh; }
 .step > * { pointer-events: auto; width: var(--col); }
-.step:last-child { min-height: 122vh; min-height: 122svh; padding-bottom: 36vh; } /* keeps the picture pinned while the reader plays */
+.step:first-child { min-height: 100vh; min-height: 100svh; } /* the picture stands still when the first words are in the middle */ .step:last-child { min-height: 122vh; min-height: 122svh; padding-bottom: 36vh; } /* keeps the picture pinned while the reader plays */
 .step :is(input, select, button, summary, a) { scroll-margin-block: 90px; } /* whoever arrives by keyboard sees what has the focus */
 .step h3 { font-size: 30px; margin-bottom: .5em; line-height: 1.08; }
 .step p { font-size: 18.5px; line-height: 1.5; }
@@ -142,7 +142,7 @@ caption { text-align: left; padding-bottom: 8px; color: var(--ink-2); }
 .ctl { display: grid; gap: 5px; }
 .ctl > label, .ctl > .lab { display: flex; justify-content: space-between; gap: 12px; font-weight: 500; color: var(--ink-2); line-height: 1.3; }
 .caution { font-size: 14.5px; line-height: 1.45; color: var(--ink-2); } .caution summary { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; list-style: none; min-height: 28px; align-content: center; } .caution summary::-webkit-details-marker { display: none; } .step .caution p, .caution p { margin: 4px 0 0; font-size: 15.5px; line-height: 1.45; }
-.ctl output { color: var(--ink); font-weight: 700; font-feature-settings: "tnum"; white-space: nowrap; }
+.ctl output { flex: none; /* a long label breaks, the value stays whole */ color: var(--ink); font-weight: 700; font-feature-settings: "tnum"; white-space: nowrap; }
 input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; --f: 50%; touch-action: pan-y; }
 input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--ink) var(--f), var(--rule) var(--f)); }
 input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--ink) var(--f), var(--rule) var(--f)); }
@@ -249,7 +249,7 @@ dialog p { font-size: 17px; color: #554b66; }
   .scrolly, .scrolly.flip { display: block; }
   .stage { height: 56vh; height: 56svh; z-index: 3; box-shadow: 0 1.5px 0 var(--rule); }
   .steps, .scrolly.flip .steps { display: block; z-index: 1; }
-  .step { min-height: 62vh; min-height: 62svh; align-items: flex-start; padding: 9vh 0 18vh; }
+  .step { min-height: 62vh; min-height: 62svh; align-items: flex-start; padding: 9vh 0 18vh; } .step:first-child { min-height: 62vh; min-height: 62svh; }
   .step > * { width: 100%; max-width: 37em; }
   .step:last-child { min-height: 62svh; padding-bottom: 26vh; }
   .step :is(input, select, button, summary, a) { scroll-margin-block: calc(56vh + 60px) 80px; } /* not behind the picture */
@@ -282,7 +282,7 @@ dialog p { font-size: 17px; color: #554b66; }
   .chapter .scrolly, .chapter .scrolly.flip { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); }
   .chapter .stage { grid-area: 1 / 2; height: 100vh; height: min(100svh, 65vw); top: max(0px, (100svh - 65vw) / 2); box-shadow: none; }
   .chapter .steps, .chapter .scrolly.flip .steps { grid-area: 1 / 1; display: block; padding: 0 20px 0 max(var(--gutter), env(safe-area-inset-left, 0px)); }
-  .step { min-height: 92svh; padding: 8vh 0; align-items: center; } .step:last-child { min-height: 122svh; padding-bottom: 40vh; }
+  .step { min-height: 92svh; padding: 8vh 0; align-items: center; } .step:first-child { min-height: 100svh; } .step:last-child { min-height: 122svh; padding-bottom: 40vh; }
   .step p { font-size: 16.5px; line-height: 1.42; } .step h3 { font-size: 23px; }
   .step :is(input, select, button, summary, a) { scroll-margin-block: 40px; }
   dialog { width: min(620px, calc(100vw - 32px)); padding: 20px 26px 22px; } dialog .controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 18px; } dialog .btns { grid-column: 1 / -1; }

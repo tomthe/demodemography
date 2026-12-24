@@ -43,7 +43,7 @@ export default async function (ctx) {
   const fine = Array.from({ length: 20 }, (_, k) => k * 5 + 2), dead = fine.map(() => []); // the dead by age at death, in classes of five years
   for (let i = 0; i < N; i++) if (!ALIVE[i]) dead[Math.min(19, Math.floor(D[i] / 5))].push(i);
   const from = e => clamp(Math.floor(e * 100), 0, N); // the first life after so many billions
-  const pace = { b: w.at('births', 2026) / 31536000, d: w.at('deaths', 2026) / 31536000, see: w.pop1(2100)[73] / w.at('births', 2026) }; // per second; share alive on 1 January 2100
+  const thisYear = clamp(Math.floor(NOW), 2026, 2099), pace = { b: w.at('births', 2026) / 31536000, d: w.at('deaths', 2026) / 31536000, see: w.pop1(2100)[2099 - thisYear] / w.at('births', thisYear) }; // per second; share of the children born this year who are alive on 1 January 2100
   const child = demog.lifeTable(demog.cohortRates(y => w.mx(Math.min(2100, y), 'b'), NOW)); // the children born today
 
   // ---------------------------------------------------------------- the reader, or somebody in their place

@@ -199,8 +199,8 @@ export default async function (ctx) {
     const there = smooth((v.xa - 102.4) / 2); // the names come when the camera has arrived: on its way they would cross the number or leave the picture
     text(g, ph ? 'the true risk' : 'the true risk: +6% a year', X(114.6), truth(114.6) - (ph ? 12 : 18), { size: S, weight: 700, color: theme.ink, halo: theme.ground, align: 'right', rotate: 0, alpha: there });
     block(g, ph ? ['French women', 'born 1881–90'] : ['the women of the last picture,', 'with 95% margins'], X(ph ? 105 : 105.2), rate(ph ? 0.36 : 0.42), { size: ph ? 13 : 15, color: theme.ink2, halo: theme.ground, alpha: there });
-    const y = base - (ph ? 46 : 74), said = { size: ph ? 14 : 20, weight: 600, color: theme.ink, halo: theme.ground, align: 'right' };
-    text(g, String(level), rgt, y, { size: ph ? 44 : ctx.compact ? 72 : 100, weight: 800, face: 'display', color: theme.accent, halo: theme.ground, align: 'right' }); block(g, [`of ${Math.max(1, Math.floor(n))} studies cannot`, 'rule out a plateau'], rgt, y + (ph ? 18 : 30), said);
+    const y = base - (ph ? 46 : 74), told = smooth((n - 4) / 6), said = { size: ph ? 14 : 20, weight: 600, color: theme.ink, halo: theme.ground, align: 'right', alpha: told }; // the count begins with ten studies
+    text(g, String(level), rgt, y, { size: ph ? 44 : ctx.compact ? 72 : 100, weight: 800, face: 'display', color: theme.accent, halo: theme.ground, align: 'right', alpha: told }); block(g, [`of ${Math.floor(n)} studies cannot`, 'rule out a plateau'], rgt, y + (ph ? 18 : 30), said);
     g.restore();
   }
 
