@@ -179,7 +179,7 @@ export default async function (ctx) {
     if (life >= 2.95 && ill < 0.05) return `${fmt.num(life, 1)} more years, none of them ill` + (heal.value > 1 ? '.' : `. It took ${L} years of delay.`);
     if (life >= 2.95 && well < 1) return `${fmt.num(life, 1)} more years, ${fmt.num(ill, 1)} of them ill` + (ph ? '' : '. Now delay illness.');
     if (Math.abs(life) < 0.05 && Math.abs(ill) < 0.05) return ph ? 'Today: the rates of 2023' : 'Today: a hundred lives at the rates of 2023';
-    return `${signed(life)} years of life: ${signed(well)} well, ${signed(ill)} ill`;
+    return `${signed(life)} years${ctx.box.w < 290 ? '' : ' of life'}: ${signed(well)} well, ${signed(ill)} ill`;
   }
 
   function say(g, t, x) { // in two lines where one would run into the text of the step

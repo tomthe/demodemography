@@ -129,7 +129,7 @@ export default async function (ctx) {
     });
     text(g, 'age', x0 - 14, y(80) - apart - (ctx.phone ? 15 : 22), { size: P.f, weight: 600, color: ink3, align: 'right' });
     const q = smooth((t - 3000) / 500), bx = x0 + (ctx.phone ? 56 : 53) * gap; // what he guessed and what he calculated
-    for (const [lo, hi, s] of [[13, 69, ['ages 16 to 66:', 'filled in by', 'arithmetic']], [73, 82, ['a guess']], [2.5, 9.5, ['a guess']]]) { const xx = lo === 2.5 ? x0 + 64 * gap + (ctx.phone ? 40 : 66) : bx; g.save(); g.globalAlpha *= q; g.beginPath(); g.moveTo(xx - 6, y(lo)); g.lineTo(xx, y(lo)); g.lineTo(xx, y(hi)); g.lineTo(xx - 6, y(hi)); g.strokeStyle = ink; g.lineWidth = 1.5; g.stroke(); s.forEach((w, i) => text(g, w, xx + 11, (y(lo) + y(hi)) / 2 + 5 + (i - (s.length - 1) / 2) * (P.f + 5), { size: P.f, weight: 600, color: ink })); g.restore(); }
+    for (const [lo, hi, s] of [[13, 69, ['ages 16 to 66:', 'filled in by', 'arithmetic']], [73, 82, ['a guess']], [2.5, 9.5, ['a guess']]]) { const xx = lo === 2.5 ? x0 + 64 * gap + (ctx.phone ? 40 : 66) : bx; g.save(); g.globalAlpha *= q; g.beginPath(); g.moveTo(xx - 6, y(lo)); g.lineTo(xx, y(lo)); g.lineTo(xx, y(hi)); g.lineTo(xx - 6, y(hi)); g.strokeStyle = ink; g.lineWidth = 1.5; g.stroke(); s.forEach((w, i) => text(g, w, xx + 11, (y(lo) + y(hi)) / 2 + (lo === 2.5 && ctx.box.w < 290 ? -4 : 5) + (i - (s.length - 1) / 2) * (P.f + 5), { size: P.f, weight: 600, color: ink })); g.restore(); }
     g.restore();
   }
 
@@ -160,7 +160,7 @@ export default async function (ctx) {
     // what the year does to people of each age, and the crowd that is about to meet it
     const up = ease.out(clamp((t - 3100) / 800)) * (ctx.step === 1 ? 1 : 0); if (up > 0.01) {
       const m = G.lt.qx, h = (P.H * 0.86) / 0.4, w = P.ppy * 0.8; for (let a = 0; a < 100; a++) { const s = m[a] * h * up; if (s > 0.4) { g.fillStyle = theme.age(a); g.fillRect(X(a) + P.ppy * 0.1, floor - s, w, s); } }
-      const show = smooth((t - 3500) / 500), y0 = floor - Math.max(P.H * 0.56, 110), L = ctx.phone ? [[40, 26], [70, 40], [90, 0]] : [[20, 30], [40, 30], [60, 40], [80, 50], [90, 0]];
+      const show = smooth((t - 3500) / 500), y0 = floor - Math.max(P.H * 0.56, 110), L = ctx.phone ? [[40, 26], [70, ctx.box.w < 290 ? 14 : 40], [90, 0]] : [[20, 30], [40, 30], [60, 40], [80, 50], [90, 0]];
       for (const [a, up2] of L) { const n = 1000 * m[a], yy = floor - m[a] * h - (up2 || 12), xx = X(a + 0.5); if (up2) line(g, xx, floor - m[a] * h - 4, xx, yy + 4, ink3, 1.2); text(g, n < 1 && a < 30 ? 'fewer than 1' : fmt.int(n), xx + (up2 ? 0 : -8), yy - 16, { size: ctx.phone ? 18 : 24, weight: 800, face: 'display', color: ink, align: up2 ? 'center' : 'right', alpha: show, halo: ground }); text(g, `at ${a}`, xx + (up2 ? 0 : -8), yy, { size: P.f, color: ink2, align: up2 ? 'center' : 'right', alpha: show, halo: ground }); }
       text(g, 'Of 1,000 people of each age,', X(ctx.phone ? 9 : 7), y0 + (ctx.phone ? 17 : 30), { size: P.f, color: ink2, alpha: show }); text(g, `so many die within the year${ctx.phone ? '' : ' (UN estimate)'}`, X(ctx.phone ? 9 : 7), y0 + (ctx.phone ? 34 : 50), { size: P.f, color: ink2, alpha: show });
       text(g, 'Germany, 2023', X(ctx.phone ? 9 : 7), y0, { size: P.big, weight: 800, face: 'display', color: ink, alpha: show });

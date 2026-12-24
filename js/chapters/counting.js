@@ -160,9 +160,9 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- drawing: the head line
-  const big = () => (ctx.phone ? 30 : ctx.compact ? 40 : 62), small = () => (ctx.phone ? 13 : ctx.compact ? 15 : 17);
+  const slim = () => ctx.box.w < 290, big = () => (ctx.phone ? (slim() ? 25 : 30) : ctx.compact ? 40 : 62), small = () => (ctx.phone ? 13 : ctx.compact ? 15 : 17);
   function heading(g, j, value, caption, { alpha = 1, color = theme.ink, one, two, wide } = {}) {
-    if (alpha <= 0.01) return; const b = ctx.box, x = b.x + j * (wide || (ctx.phone ? 86 : ctx.compact ? 158 : 208)), y = b.y + (ctx.phone ? 10 : ctx.compact ? 14 : 18), S = big(), t = small(); g.save(); g.globalAlpha = alpha;
+    if (alpha <= 0.01) return; const b = ctx.box, x = b.x + j * (wide || (ctx.phone ? (slim() ? 70 : 86) : ctx.compact ? 158 : 208)), y = b.y + (ctx.phone ? 10 : ctx.compact ? 14 : 18), S = big(), t = small(); g.save(); g.globalAlpha = alpha;
     const w = text(g, value, x, y + S * 0.5, { size: S, weight: 800, face: 'display', color });
     if (one || two) { const h = S * 0.62, X = x + w + S * 0.34, Y = y + S * 0.46; g.fillStyle = theme.ink3; g.translate(X, Y); g.scale(h / 100, h / 100); g.fill(shape[30]); g.setTransform(ctx.dpr, 0, 0, ctx.dpr, 0, 0); const q = Math.max(2, h * 0.09); g.fillStyle = theme.ink; if (one) g.fillRect(X - h * 0.27, Y + h * 0.07 - q / 2, h * 0.54, q); if (two) g.fillRect(X + h * 0.27 - q / 2, Y + h * 0.07 + q / 2 - h * 0.8, q, h * 0.8); }
     text(g, caption, x + 1, y + S * 0.5 + t * 1.35, { size: t, color: theme.ink2 }); g.restore();
@@ -175,7 +175,7 @@ export default async function (ctx) {
       else heading(g, 0, '?', 'people', { alpha: square * (1 - smooth(v.s1 * 20)) });
       heading(g, 0, String(n1), ctx.phone ? 'first count' : 'in the first count', { alpha: square * first, one: true });
       heading(g, 1, String(n2), ctx.phone ? 'second' : 'in the second', { alpha: square * then, two: true }); // when the question mark has left their place
-      heading(g, 2, String(m), 'on both lists', { alpha: square * then, one: true, two: true });
+      heading(g, 2, String(m), slim() ? 'on both' : 'on both lists', { alpha: square * then, one: true, two: true });
       heading(g, lerp(!guess ? 1 : ctx.phone && guess > 999 ? 2.3 : 2, 3, second), '?', second < 0.02 ? 'missed' : ctx.phone ? 'on neither' : 'on neither list', { alpha: square * first, color: theme.ink3 });
     }
     if (v.close > 0) { heading(g, 0, '400', ctx.phone ? 'people' : 'people in the square', { alpha: v.close * (1 - smooth((v.form - 1) * 3)) }); if (guess) heading(g, 1, fmt.int(guess), 'your guess', { alpha: v.close * (1 - smooth((v.form - 1) * 3)), color: theme.you, wide: ctx.phone ? 130 : 230 }); }
@@ -250,7 +250,7 @@ export default async function (ctx) {
     }
     // the two neighbours
     const q = rows[0], say = smooth(v.b0 * 4 - 3) * (1 - v.dim), s30 = q.share[30] * unit, s31 = q.share[31] * unit, y = rowBase[0], x30 = ax(30.5), x31 = ax(31.5), sz = ctx.phone ? 13 : 16; g.globalAlpha = say;
-    text(g, '34.4 million said 30', x30 - w, y - s30 + sz * 0.3, { size: sz, weight: 600, color: theme.ink, align: 'right', halo: theme.ground }); line(g, x31, y - s31 - 2, x31, y - s30 - 4, theme.ink, 1.5); line(g, x31, y - s30 - 4, x31 + 10, y - s30 - 4, theme.ink, 1.5); text(g, '2.9 million said 31', x31 + 14, y - s30 + sz * 0.3 - 4, { size: sz, weight: 600, color: theme.ink, halo: theme.ground });
+    text(g, slim() ? '34.4m said 30' : '34.4 million said 30', x30 - w, y - s30 + sz * 0.3, { size: sz, weight: 600, color: theme.ink, align: 'right', halo: theme.ground }); line(g, x31, y - s31 - 2, x31, y - s30 - 4, theme.ink, 1.5); line(g, x31, y - s30 - 4, x31 + 10, y - s30 - 4, theme.ink, 1.5); text(g, slim() ? '2.9m said 31' : '2.9 million said 31', x31 + 14, y - s30 + sz * 0.3 - 4, { size: sz, weight: 600, color: theme.ink, halo: theme.ground });
     g.restore();
   }
 

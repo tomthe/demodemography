@@ -129,7 +129,7 @@ export default async function (ctx) {
   function stairNote(g, end, n) {
     const a = Math.round(end), q = at(D, end), X = px(Q.ph ? 1 : 3), Y = ctx.box.y + (Q.ph ? 22 : 70), k = 1 - v.more * 3; g.save(); g.globalAlpha *= clamp(k);
     text(g, fmt.pct(q, q > 0.0995 ? 0 : q < 0.01 ? 2 : 1), X, Y, { size: Q.ph ? 40 : 84, weight: 800, face: 'display', color: theme.ink }); const L = Q.ph ? [`die within a year at ${a}`, fmt.oneIn(q)] : [`of people aged ${a} die within a year`, fmt.oneIn(q) + ' (Germany 2023)']; const s = Q.ph ? 13.5 : 18; L.forEach((t, i) => text(g, t, X, Y + (Q.ph ? 20 : 34) + i * s * 1.35, { size: s, weight: i ? 500 : 700, color: i ? theme.ink2 : theme.ink, halo: theme.ground }));
-    const f = smooth((n - TAPS + 0.2) * 5), yy = Y + (Q.ph ? 74 : 116); (Q.ph ? ['35 years later:', '34 times the risk.', 'Five doublings are 32.'] : [...(Q.slim ? ['35 years later,', 'the risk is 34 times as high.'] : ['35 years later, the risk is 34 times as high.']), 'Five doublings make 32.']).forEach((t, i) => text(g, t, X, yy + i * s * 1.35, { size: s, weight: 700, color: theme.accent, alpha: f, halo: theme.ground })); g.restore();
+    const f = smooth((n - TAPS + 0.2) * 5), yy = Y + (Q.ph ? 74 : 116); (Q.ph ? ['35 years later:', '34 times the risk.', ...(ctx.box.w < 290 ? ['Five doublings', 'are 32.'] : ['Five doublings are 32.'])] : [...(Q.slim ? ['35 years later,', 'the risk is 34 times as high.'] : ['35 years later, the risk is 34 times as high.']), 'Five doublings make 32.']).forEach((t, i) => text(g, t, X, yy + i * s * 1.35, { size: s, weight: 700, color: theme.accent, alpha: f, halo: theme.ground })); g.restore();
   }
 
   // ---------------------------------------------------------------- what the squeeze brings to light
@@ -163,7 +163,7 @@ export default async function (ctx) {
       line(g, px(mx), y(toQ(s.c)) + 5, px(mx), Y - (ph ? 7 : 16), theme.ink, 1.3); line(g, px(mx), Y - (ph ? 7 : 16), X - 7, Y - (ph ? 7 : 16), theme.ink, 1.3); text(g, fmt.num(SPLIT[Math.round(v.wave + v.slide)][2], 1), X, Y, { size: ph ? 26 : 52, weight: 800, face: 'display', color: theme.ink }); (ph ? ['in 1,000 a year,', 'the same at all adult ages'] : ['deaths in 1,000 a year,', 'the same at every adult age']).forEach((t, i) => text(g, t, X, Y + (ph ? 17 : 27) + i * sz * 1.3, { size: sz, weight: 600, color: theme.ink, halo: ph && theme.ground }));
       text(g, ph ? 'grows with age' : 'the part that grows with age', px(99), y(toQ(ramp(s, 99 - (ph ? 92 * Q.z : 205) / Q.u))) + (ph ? 22 : 24), { size: sz, weight: 700, color: theme.ink, align: 'right', halo: ph && theme.ground }); g.restore();
     }
-    const i = Math.round(v.wave + v.slide), [a, b] = SPLIT[clamp(i, 0, NOW)]; g.save(); g.globalAlpha *= smooth(v.swe * 4 - 3); title(g, `${a} to ${b}`, 'Sweden, both sexes', 1); g.restore();
+    const i = Math.round(v.wave + v.slide), [a, b] = SPLIT[clamp(i, 0, NOW)]; g.save(); g.globalAlpha *= smooth(v.swe * 4 - 3); title(g, `${a} to ${b}`, ctx.box.w < 290 ? 'Sweden' : 'Sweden, both sexes', 1); g.restore();
     if (v.wave > 0.05) { const o = (ctx.step === 5 ? 1 : 1 - v.slide / (NOW - OLD)) * clamp(v.wave * 3); trace(g, pooled[0], theme.a('ink', 0.45), 1.5, { alpha: o }); text(g, '1901 to 1910', px(ph ? 3 : 5), y(at(pooled[0], 5)) - (ph ? 8 : 8), { size: ph ? 13 : 15, weight: 600, color: theme.ink2, halo: theme.ground, alpha: o }); }
     if (moved > 0) drawPush(g, moved); g.restore();
   }

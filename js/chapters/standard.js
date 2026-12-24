@@ -123,7 +123,7 @@ export default async function (ctx) {
   function eighties(g) {
     const k = v.old * v.sky; if (k <= 0.01) return; g.save(); g.globalAlpha *= k;
     for (const i of [0, 1]) {
-      const s = sgn(i), n = 1000 * (X[i][90] - X[i][80]), xa = px(i, 80), xb = px(i, 90), y = edge(i) + s * tall(i, 84) * 0.42, tx = Q.x0 + Q.W * (ctx.phone ? 0.52 : Q.W < 450 ? 0.48 : 0.6), ty = edge(i) + s * Q.half * (i ? 0.52 : 0.38), size = ctx.phone ? 22 : ctx.compact ? 28 : 34;
+      const s = sgn(i), n = 1000 * (X[i][90] - X[i][80]), xa = px(i, 80), xb = px(i, 90), y = edge(i) + s * tall(i, 84) * 0.42, tx = Q.x0 + Q.W * (ctx.phone ? 0.52 : Q.W < 450 ? 0.48 : 0.6), ty = edge(i) + s * Q.half * (i ? (ctx.box.w < 290 ? 0.36 : 0.52) : 0.38), size = ctx.phone ? 22 : ctx.compact ? 28 : 34;
       g.beginPath(); g.moveTo((xa + xb) / 2, y); g.lineTo(Math.min(xa - 12, tx + (ctx.phone ? 66 : 96)), ty - size * 0.3); g.lineTo(tx + 6 + (n > 9.5 ? size * 1.28 : size * 0.72), ty - size * 0.3); g.strokeStyle = theme.ground; g.lineWidth = 4; g.stroke(); g.strokeStyle = theme.ink; g.lineWidth = 1.4; g.stroke(); dot(g, (xa + xb) / 2, y, 3, theme.ink, theme.ground, 1);
       text(g, fmt.int(n), tx, ty, { size, weight: 700, face: 'display', color: theme.ink, halo: theme.ground }); text(g, ctx.phone ? 'of 1,000 in' : 'of 1,000 people', tx, ty + (ctx.phone ? 14 : 20), { size: Q.small, weight: 600, color: theme.ink2, halo: theme.ground }); text(g, ctx.phone ? 'their eighties' : 'are in their eighties', tx, ty + (ctx.phone ? 28 : 38), { size: Q.small, weight: 600, color: theme.ink2, halo: theme.ground });
     }
@@ -203,7 +203,7 @@ export default async function (ctx) {
     for (const p of q) { const s = join(p.c) * p.a; if (s <= 0.01) continue; g.globalAlpha = k * s; dot(g, p.x, p.y, p.r * (0.4 + 0.6 * s), theme.age(val(p.c.id, 'med', t)), theme.ground, 0.6); } g.restore();
     const [d, e] = ['DEU', 'EGY'].map(id => q.find(p => p.c.id === id)); line(g, d.x, d.y, e.x, e.y, theme.ground, 6); line(g, d.x, d.y, e.x, e.y, theme.ink, 2.5); for (const p of [d, e]) dot(g, p.x, p.y, p.r, theme.age(val(p.c.id, 'med', t)), theme.ink, 1.5);
     const runs = clock.playing || auto, out = v.zoom < 0.02 && !runs ? q.filter(p => p.a < 0.5) : []; // while the years stand still, the one or two that lie outside are named
-    const names = [[d, 'Germany', d.r + 8, -d.r - 6, d.x > sx(74) ? 'right' : 'left', 1], [e, 'Egypt', -e.r - 7, e.r + (ph ? 9 : 12), 'right', 1]], as = main => [main ? (ph ? 15 : 18) : ph ? 12.5 : 14, main ? 700 : 600], wide = (s, ...z) => ((g.font = font(...z)), g.measureText(s).width), low = ph && ctx.H < 400;
+    const names = [[d, 'Germany', d.r + 8, -d.r - 6, d.x > sx(74) ? 'right' : 'left', 1], e.x - e.r - 50 < sx.range[0] ? [e, 'Egypt', -4, e.r + 17, 'left', 1] : [e, 'Egypt', -e.r - 7, e.r + (ph ? 9 : 12), 'right', 1]], as = main => [main ? (ph ? 15 : 18) : ph ? 12.5 : 14, main ? 700 : 600], wide = (s, ...z) => ((g.font = font(...z)), g.measureText(s).width), low = ph && ctx.H < 400;
     for (const [id, y0] of [['QAT', 2005], ['NGA', 1953], ['BGR', ph ? 2013 : 1993]]) { const p = q.find(p => p.c.id === id), top = id === 'NGA'; if (!(p?.a > 0.5 && t > y0) || own === id || (ph && id === 'QAT') || (low && id === 'BGR')) continue;
       names.push([p, p.c.name, ...(top && low && out.length && p.x > ctx.box.r - 235 && p.y - p.r < ctx.box.y + 142 ? [-p.r - 5, p.r + 11, 'right'] : top ? [0, -p.r - 7, 'center'] : [-p.r - 7, 5, 'right']), 0, v.join * smooth((t - y0) / 2)]); } // on a low stage the words about the countries outside reach the place above Nigeria
     if (own && own !== 'DEU' && own !== 'EGY') { const p = q.find(p => p.c.id === own); if (p?.a > 0.5) { dot(g, p.x, p.y, p.r + 1, theme.age(val(own, 'med', t)), theme.you, 1.8);
@@ -218,7 +218,7 @@ export default async function (ctx) {
     text(g, fmt.pct(WRONG[Math.min(YEAR, Math.floor(t + 1e-6)) - 1950] / 100), X1, y + (ph ? 18 : 40), { size: ph ? 26 : 46, weight: 700, face: 'display', color: theme.ink, align: 'right' }); (ph ? ['of clear pairs in', 'the wrong order'] : ['of the clear pairs are', 'in the wrong order']).forEach((s, j) => text(g, s, X1, y + (ph ? 35 : 66) + j * (ph ? 15 : 20), { size: ph ? 13 : 16, weight: 600, color: theme.ink2, align: 'right', halo: theme.ground }));
     const z = ph ? 12.5 : 14, head = 'outside the picture:', both = p => `${fmt.int(p.e0)} years, ${fmt.int(p.cdr)} per 1,000`;
     if (out.length) (!ph ? [head, ...out.map(p => `${p.c.name}: ${both(p)}`)] : out[1] ? [head, out.map(p => p.c.name).join(', ')] : [`${head} ${out[0].c.name},`, both(out[0])]).forEach((s, j) => text(g, s, ph ? X1 : X1 - 190, (ph ? y + 70 : sy.range[1] + 24) + j * z * 1.25, { size: z, weight: s === head ? 500 : 600, color: theme.ink2, align: 'right', halo: theme.ground }));
-    text(g, 'colour: median age, size: population', ctx.compact ? ctx.box.x : sx.range[0], sy(0) + (ph ? 32 : 40), { size: ph ? 12.5 : 14, color: theme.ink2 });
+    text(g, ctx.box.w < 290 ? 'colour: age, size: population' : 'colour: median age, size: population', ctx.compact ? ctx.box.x : sx.range[0], sy(0) + (ph ? 32 : 40), { size: ph ? 12.5 : 14, color: theme.ink2 });
     g.restore();
   }
 
@@ -316,7 +316,7 @@ export default async function (ctx) {
     drawCrowd(g); drawAxis(g); drawBars(g); drawCloth(g); drawTrail(g); drawTotals(g); names(g); drawCloud(g); drawHover(g); answer(g); source(g);
     return auto;
   }
-  function source(g) { const ph = ctx.phone; if (v.crowd < 0.5) text(g, `UN estimate${ctx.step === 5 ? 's' : `, ${YEAR}`}`, ctx.compact && ctx.step === 5 ? ctx.box.x : ctx.box.r, ctx.H - (ph ? 4 : ctx.compact ? 7 : 16), { size: ph ? 13 : 14, color: theme.ink3, align: ctx.compact && ctx.step === 5 ? 'left' : 'right' }); }
+  function source(g) { const ph = ctx.phone; if (v.crowd < 0.5) text(g, `${ctx.step === LAST && ctx.box.w < 290 ? 'UN' : 'UN estimate'}${ctx.step === 5 ? 's' : `, ${YEAR}`}`, ctx.compact && ctx.step === 5 ? ctx.box.x : ctx.box.r, ctx.H - (ph ? 4 : ctx.compact ? 7 : 16), { size: ph ? 13 : 14, color: theme.ink3, align: ctx.compact && ctx.step === 5 ? 'left' : 'right' }); }
   function resize() { layout(); ctx.place(hint, { left: Q.x0, bottom: ctx.phone ? 2 : ctx.compact ? 4 : 10 }); if (ctx.step < 0) put(['DEU', 'EGY'], 'WLD', 0); layout(); v.set(room(S.map(s => s.id), st.shown)); }
   return { step, frame, resize };
 }

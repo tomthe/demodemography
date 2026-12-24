@@ -105,10 +105,11 @@ export default async function (ctx) {
       threads(g, t, sag < 1 ? 0 : 0.5); if (v.turn < 1) return; if (t > Y0 + 1) rope(g, a => l(0, a), { width: L.ph ? 2 : 3 });
       rope(g, a => lerp(1, f(a), sag)); const s = f(65), n = Math.round(100 * s);
       if (sag < 1) return;
-      const g65 = (i, near, down) => { const y = AY(l(i, 65)); dot(g, AX(65), y, L.ph ? 4 : 6, theme.ink, theme.ground, 2); const q = `${Math.round(100 * l(i, 65))} of 100 reach 65`; label(g, q, AX(65) + (near ? -12 : 12), y + down, { align: near ? 'right' : 'left', haloWidth: 7 }); };
+      const of100 = near => (ctx.box.w < 290 && !near ? '' : ' of 100'); // to the right of the dot the narrowest phones have no room for it
+      const g65 = (i, near, down) => { const y = AY(l(i, 65)); dot(g, AX(65), y, L.ph ? 4 : 6, theme.ink, theme.ground, 2); const q = `${Math.round(100 * l(i, 65))}${of100(near)} reach 65`; label(g, q, AX(65) + (near ? -12 : 12), y + down, { align: near ? 'right' : 'left', haloWidth: 7 }); };
       line(g, AX(65), AY(0), AX(65), AY(s), theme.ink3, 1);
       if (end > 0) { fade(g, end, () => { g65(N - 1, true, L.ph ? 22 : 30); g65(0, false, -8); label(g, '2024', AX(L.ph ? 89 : 87.5), AY(l(N - 1, 86)) - 6, {}); label(g, '1751', AX(12), AY(l(0, 12)) + (L.ph ? 20 : 30), {}); if (!L.ph) label(g, '1773, a year of famine', AX(9), AY(l(22, 9)) + 26, quiet({ halo: theme.ground })); }); }
-      if (end < 1) fade(g, 1 - end, () => { dot(g, AX(65), AY(s), L.ph ? 4 : 6, theme.ink, theme.ground, 2); label(g, `${n} of 100 reach 65`, AX(65) + 12, AY(s) - 10, { haloWidth: 7 }); });
+      if (end < 1) fade(g, 1 - end, () => { dot(g, AX(65), AY(s), L.ph ? 4 : 6, theme.ink, theme.ground, 2); label(g, `${n}${of100()} reach 65`, AX(65) + 12, AY(s) - 10, { haloWidth: 7 }); });
     });
     headline(g, [[String(Math.floor(t + 0.001)), 'Sweden', L.ph ? 74 : 190], [fmt.num(lerp(e0(Math.floor(t) - Y0), e0(Math.min(N - 1, Math.floor(t) - Y0 + 1)), t % 1), 1), L.ph || ctx.box.w < 600 ? 'years of life expectancy' : 'years of life expectancy: the area under the rope']], k * sag);
   }
@@ -244,7 +245,7 @@ export default async function (ctx) {
       label(g, 'a quarter die younger', X(L.ph ? 1912 : 1945), Y(L.ph ? 6 : 20), quiet({ halo: theme.ground })); label(g, 'a quarter die older', X(L.ph ? 1893 : 1885), Y(L.ph ? 95 : 93), quiet({ halo: theme.ground }));
       if (st.hover != null) { const x = X(Y0 + st.hover + 0.5); line(g, x, Y(PIECE[st.hover][0]), x, Y(PIECE[st.hover][CUT]), theme.ink, L.ph ? 2 : 4); }
       // the gap inside one country, on the same scale of ages
-      const x = X(2024) + (L.ph ? 26 : tight ? 28 : 46), y = RICH.map(Y); line(g, x, y[0], x, y[1], theme.ink, 1.5); for (const q of y) line(g, x - 5, q, x + 5, q, theme.ink, 2.5);
+      const x = X(2024) + (ctx.box.w < 290 ? 15 : ctx.box.w < 310 ? 22 : L.ph ? 26 : tight ? 28 : 46), y = RICH.map(Y); line(g, x, y[0], x, y[1], theme.ink, 1.5); for (const q of y) line(g, x - 5, q, x + 5, q, theme.ink, 2.5);
       const s = L.ph ? 13 : 14; if (L.ph) { const mid = (y[0] + y[1]) / 2 + 4, d = Math.max(16, (y[0] - y[1]) / 2); label(g, 'richest', x + 9, mid - d, { size: s }); label(g, 'poorest', x + 9, mid + d, { size: s }); label(g, 'US men', x + 9, mid, quiet({ size: s })); } else { label(g, 'richest 1%: 87.3', x + 11, y[1] + 2, { size: s }); label(g, 'poorest 1%: 72.7', x + 11, y[0] + 8, { size: s }); ['expected age at', 'death, men of 40,', 'United States,', '2001 to 2014'].forEach((q, i) => label(g, q, x + 11, y[0] + 30 + i * 18, quiet({ size: s }))); }
     });
   }
@@ -265,7 +266,7 @@ export default async function (ctx) {
       for (const m of LIMITS) limit(g, m, t); g.restore();
       for (let a = 40; a <= 100; a += 10) { const k = shown(a); fade(g, k, () => text(g, String(a), L.x0 - 8, Y(a) + 5, quiet({ align: 'right' }))); }
       const tick = (list, k) => fade(g, k, () => { for (const y of list) text(g, String(y), clamp(X(y), L.x0 + 4, L.x1 - 12), L.y1 + 22, quiet({ align: 'center' })); });
-      line(g, L.x0, L.y1, end, L.y1, theme.rule, 1.5); tick(L.ph ? [1840, 1900, 1950, 2000] : [1840, 1860, 1880, 1900, 1920, 1940, 1960, 1980, 2000, 2023], 1 - smooth(small * 3)); tick(L.ph ? [1950, 2023, 2050, 2100] : [1950, 1975, 2000, 2023, 2050, 2075, 2100], smooth(small * 3 - 2));
+      line(g, L.x0, L.y1, end, L.y1, theme.rule, 1.5); tick(L.ph ? [1840, 1900, 1950, 2000] : [1840, 1860, 1880, 1900, 1920, 1940, 1960, 1980, 2000, 2023], 1 - smooth(small * 3)); tick(ctx.box.w < 290 ? [1950, 2023, 2100] : L.ph ? [1950, 2023, 2050, 2100] : [1950, 1975, 2000, 2023, 2050, 2075, 2100], smooth(small * 3 - 2));
       const i = n - 1, done = smooth((t - R1 + 3) / 3) * (1 - small);
       if (done < 1 && !small) { dot(g, X(R0 + i), Y(W[i]), r * 2, theme.ink, theme.ground); label(g, LAND[rec.who[i]], X(R0 + i) + 12, Y(W[i]) + 22); }
       fade(g, done, () => {
@@ -297,7 +298,7 @@ export default async function (ctx) {
       g.fillStyle = theme.ink; g.fillRect(xa, y - h / 2, xe - xa, h); if (far) { g.save(); g.translate(xe + snap * 3, y); g.rotate(snap * 0.62); g.globalAlpha *= lerp(1, 0.45, snap); g.fillRect(0, -h / 2, far, h); g.restore(); }
       said.push([xa, y - h, xe, y + h]); for (let i = 0; i < far; i += 8) { const c = Math.cos(snap * 0.62), s = Math.sin(snap * 0.62), j = Math.min(far, i + 8); said.push([xe + i * c, y + i * s - h, xe + j * c, y + j * s + h, 'plank']); }
       line(g, xa, y - h * 1.6, xa, y + h * 1.6, theme.ink, h * 0.6);
-      const z = L.ph ? 12.5 : L.c ? 13 : 15, who = L.ph ? m.who.split(' ').pop().replace('others', 'Olshansky') : m.who, x = xa - 9 - (m.left ? X(m.left) - X(0) : 0);
+      const z = L.ph ? 12.5 : L.c ? 13 : 15, who = L.ph ? m.who.split(' ').pop().replace('others', 'Olshansky').replace('-Pichat', ctx.box.w < 290 ? '-P.' : '-Pichat') : m.who, x = xa - 9 - (m.left ? X(m.left) - X(0) : 0);
       fade(g, 1 - v.now * 2, () => { label(g, L.c && !L.ph ? `${m.on === 'both' ? 'both sexes' : 'women'}, ${who}, ${m.y}: ${m.v}` : `${who}, ${m.y}: ${m.v}`, x, y + (L.c ? 4 : -4), { align: 'right', size: z, haloWidth: 4 }); if (!L.c) label(g, `${m.on === 'both' ? 'women and men' : 'women'}${m.broke ? (snap > 0.5 ? `, passed in ${m.broke}` : '') : ', holds: 84.2 in 2023'}`, x, y + z * 1.2 - 4, quiet({ align: 'right', size: z - 1, halo: theme.ground })); });
     });
   }

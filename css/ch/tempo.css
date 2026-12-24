@@ -7,4 +7,5 @@
 @media (max-width: 999px), not all and (min-aspect-ratio: 9/10) { #tempo .paper .say { font-size: min(38px, var(--fit)); margin-top: 4px; } }
 @media (max-width: 599px), (min-width: 560px) and (max-width: 999px) and (min-aspect-ratio: 9/10) { #tempo .paper { border-top-width: 4px; padding-top: 4px; } #tempo .paper .date { font-size: 13px; } #tempo .paper .say { font-size: min(25px, 7vw); margin-top: 2px; } }
 #tempo .paper .date { display: flex; justify-content: space-between; } #tempo .paper .date b { font-weight: 700; color: var(--accent); } #tempo .paper .date b span { display: inline-block; }
+@media (max-width: 340px) { #tempo .paper .say { font-size: 20px; } #tempo .paper .date { font-size: 12.5px; } }
 @media (min-width: 1000px) and (min-aspect-ratio: 9/10) { #tempo .paper .date b { font-size: 19px; line-height: 20px; } }

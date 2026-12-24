@@ -201,7 +201,7 @@ export default async function (ctx) {
     if (small) {
       const b = Math.max(C.from, 15), e = C.id === 'CZE' ? 35 : C.nC - 1, f = smooth(ans * 2 - 1), low = C.y[e] < 1.75, X = S.x(D.x[e]), Y = S.y(D.y[e]);
       tip(Y0 + dip, `${C.tfr[dip].toFixed(2)} in ${Y0 + dip}`, dip > 58 ? -6 : 0, L.k ? 18 : 26, { align: dip > 58 ? 'right' : 'center' });
-      if (f > 0) { say(low ? q.r : X + (ph ? 6 : 4), low ? Math.min(Y - (ph ? 16 : 34), S.y(Math.max(...C.tfr.slice(48, C.nP))) - 14) : Y - (ph ? 10 : 16), `born in ${B0 + e}: ${C.y[e].toFixed(2)}`, { align: low ? 'right' : 'left', alpha: f }); if (low) say(S.x(D.x[b]) + 6, S.y(D.y[b]) - (ph ? 10 : 16), `born in ${B0 + b}: ${C.y[b].toFixed(2)}`, { alpha: f }); }
+      if (f > 0) { const slim = ctx.box.w < 290; say(low || slim ? q.r : X + (ph ? 6 : 4), low ? Math.min(Y - (ph ? 16 : 34), S.y(Math.max(...C.tfr.slice(48, C.nP))) - 14) : Y - (ph ? 10 : 16), `${slim && low ? '' : 'born in '}${B0 + e}: ${C.y[e].toFixed(2)}`, { align: low || slim ? 'right' : 'left', alpha: f }); if (low) say(S.x(D.x[b]) + 6, S.y(D.y[b]) - (ph ? 10 : 16), `born in ${B0 + b}: ${C.y[b].toFixed(2)}`, { alpha: f }); }
     }
     if (title > 0.01) { const T1 = ph ? 21 : L.k ? 26 : Math.min(34, (q.r - q.x + 10) / 9.3), name = NOTE[C.id] || C.name; g.font = font(T1, 900, 'display'); text(g, name, q.x, q.y - (ph ? 14 : 20), { size: T1 * Math.min(1, (q.r - q.x + 26) / g.measureText(name).width), weight: 900, face: 'display', color: theme.ink, alpha: title }); text(g, NOTE[C.id] ? C.name : 'children per woman', q.x + 1, q.y - (ph ? 14 : 20) - T1 * 1.12, { size: ph ? 13 : 16, weight: 600, color: theme.ink2, alpha: title }); }
     g.restore();

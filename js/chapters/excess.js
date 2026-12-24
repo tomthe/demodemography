@@ -199,7 +199,7 @@ export default async function (ctx) {
       if (S.upto < 104) dot(g, X(u(S.upto)), Y(S.mine[S.upto]), 6, theme.you, theme.ground);
     } else {
       const s = ctx.phone ? 14 : 18, x = X(2020), k = ctx.still ? 0.5 : (Math.sin(ctx.now / 420) + 1) / 2; dot(g, X(from.u), Y(from.d), 5 + 2.5 * k, theme.you, theme.ground);
-      block(g, ctx.phone ? ['Draw from here', 'to the right'] : ['Draw from here to the right:', 'how many people will die', 'in each of these weeks?'], x + (ctx.phone ? 12 : 26), Y(27500), { size: s, weight: 650, color: theme.you, halo: theme.ground2 });
+      block(g, ctx.phone ? ['Draw from here', 'to the right'] : ['Draw from here to the right:', 'how many people will die', 'in each of these weeks?'], x + (ctx.phone ? 12 : 26), Y(27500) + (ctx.box.w < 290 ? 20 : 0), { size: s, weight: 650, color: theme.you, halo: theme.ground2 });
     }
     g.restore();
   }
@@ -249,7 +249,7 @@ export default async function (ctx) {
       if (first && slide > 0) { line(g, x(d), y(i), x(first), y(i), theme.a('ink', 0.5), 2); dot(g, x(first), y(i), p ? 3.5 : 5, theme.ink2, theme.ground); if (slide > 0.9) T(g, ctx.phone ? 'first' : 'at first', x(first) + (p ? 7 : 11), y(i) + s * 0.36, { size: p ? 13 : 14, color: theme.ink2 }); }
       const xx = x(d); dot(g, xx, y(i), (p ? 5 : 8) * k, theme.ink, theme.ground);
       const label = `${fmt.int(Math.round(d / 1000) * 1000)}`, dir = left ? -1 : 1; g.font = `800 ${p ? 14 : 20}px Besley`; const w = g.measureText(label).width;
-      T(g, label, xx + dir * (p ? 9 : 16), y(i) + s * 0.4, { size: p ? 14 : 20, weight: 800, face: 'display', align: left ? 'right' : 'left', halo: theme.ground }); T(g, p ? who.replace('World Health Organization', 'WHO').replace('Health Metrics institute, Seattle', 'IHME, Seattle') : who, xx + dir * ((p ? 14 : 25) + w), y(i) + s * 0.38, { size: s, color: theme.ink2, align: left ? 'right' : 'left', halo: theme.ground });
+      T(g, label, xx + dir * (p ? 9 : 16), y(i) + s * 0.4, { size: p ? 14 : 20, weight: 800, face: 'display', align: left ? 'right' : 'left', halo: theme.ground }); T(g, p ? (b.w < 290 ? who.replace(' and Kobak', ', Kobak').replace('The ', '') : who).replace('World Health Organization', 'WHO').replace('Health Metrics institute, Seattle', 'IHME, Seattle') : who, xx + dir * ((p ? 14 : 25) + w), y(i) + s * 0.38, { size: s, color: theme.ink2, align: left ? 'right' : 'left', halo: theme.ground });
     });
     FALLS.forEach((r, i) => { const q = x(TWO[r]), l = r === 'progress', o = l ? { align: 'right' } : {}, z = q + (l ? -7 : 7), size = b.w < 640 ? 13 : 14; g.globalAlpha = v.rows; fall(g, landed(i), crest(CREST[r], TWO[r]), [q, foot], p ? 4 : 5, theme.accent); g.globalAlpha = said(i); if (p || !said(i)) return; line(g, q, foot + 26, q, foot + 62, theme.accent, 2); T(g, round(TWO[r]), z, foot + 40, { size, weight: 700, ...o }); T(g, { average: 'average', trend: 'trend', ageing: 'ageing', progress: 'ageing and progress' }[r], z, foot + 58, { size, color: theme.ink2, ...o }); });
     g.restore();

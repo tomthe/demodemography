@@ -307,7 +307,7 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- the reader's turn
   /** the answers: two years in which a large country falls below 2.1, and with it the share of humanity left of the line leaps. Each is written down when the reader comes past. */
   const share = y => { let s = 0, t = 0; for (const c of C) { const p = val(c.pop, y); t += p; if (val(c.tfr, y) < 2.1) s += p; } return s / t; };
-  const LEAPS = [[1991, 'China'], [2020, 'India']].map(([y, name]) => ({ y, s: `${y}: ${name}, from ${fmt.pct(share(y - 1), 0)} to ${fmt.pct(share(y), 0)}`, found: false })), look = y => { for (const l of LEAPS) if (Math.abs(y - l.y) < 0.6) l.found = true; };
+  const LEAPS = [[1991, 'China'], [2020, 'India']].map(([y, name]) => ({ y, s: `${y}: ${name}, from ${fmt.pct(share(y - 1), 0)} to ${fmt.pct(share(y), 0)}`, short: `${y}: ${name}, ${fmt.pct(share(y - 1), 0)} to ${fmt.pct(share(y), 0)}`, found: false })), look = y => { for (const l of LEAPS) if (Math.abs(y - l.y) < 0.6) l.found = true; };
   /** two countries whose dots turn round: the least and the most children per woman since 2000. Written down once the reader has followed one of them so far. */
   const TURNS = [['DZA', 2002, 2015], ['KAZ', 2000, 2021]].map(([id, y0, y1]) => { const n = y => fmt.num(val(by[id].tfr, y), 1), c = by[id].name; return { id, y1, long: `${c}: ${n(y0)} children per woman in ${y0}, ${n(y1)} in ${y1}`, short: `${c}: ${n(y0)} in ${y0}, ${n(y1)} in ${y1}`, found: false }; }), turned = () => TURNS.find(q => q.id === st.id && q.found);
   const foot = () => Fy(ctx.phone ? (ctx.box.h < 350 ? 30.5 : 26) : 25); // where the share of humanity left of the line stands
@@ -322,7 +322,7 @@ export default async function (ctx) {
   function answers(g, c, own) {
     const ph = ctx.phone, size = ph ? small : big, x = ph ? Fx(9) : Fx(2.1) + 14, y = ph ? ([[c.x, c.y], own].some(q => q && q[0] > x - 200 && q[1] > Fy(13) - 72) ? Fy(100) + 52 : Fy(13)) - 36 : Fy(25), wide = s => { g.font = font(size, 700); return g.measureText(s).width; };
     const write = (s, y) => { const w = wide(s), X = ph ? x - w : x; text(g, s, X, y, { size, weight: 700, color: theme.accent, halo: theme.ground }); said.push([X - 4, y - size, X + w + 4, y + 5]); };
-    LEAPS.filter(l => l.found).forEach((l, i) => write(l.s, y + i * (ph ? 18 : big * 1.5))); const t = turned(); if (t) write(t[wide(t.long) < Fx(9) - Fx(2.1) - 14 ? 'long' : 'short'], y + (ph ? 36 : -big * 1.6));
+    LEAPS.filter(l => l.found).forEach((l, i) => write(ctx.box.w < 290 ? l.short : l.s, y + i * (ph ? 18 : big * 1.5))); const t = turned(); if (t) write(t[wide(t.long) < Fx(9) - Fx(2.1) - 14 ? 'long' : 'short'], y + (ph ? 36 : -big * 1.6));
   }
   /** the followed country lies on top of everything: its rail, the year the reader was born, and the dot to pull */
   let mark = null, trail = []; // where the words of the reader stand: no country's name may lie on them; and the way of the followed dot, point by point

@@ -349,10 +349,11 @@ export default async function (ctx) {
   }
   function head(g, a) {
     const tight = b.w < 330, y = b.y + (ctx.phone ? 18 : big ? 40 : 30), F = tight ? b.w / 14.5 : ctx.phone ? 25 : big ? 52 * Math.min(1, b.w / 780) : 38, s = tight ? 12.5 : ctx.phone ? 13 : 16, yr = Math.floor(sim.year + sim.t + 1e-6), gr = sim.growth, dbl = gr ? (Math.log(2) / Math.log(1 + Math.abs(gr) / 1000)) : 0, half = gr < 0 ? Math.log(2) / -Math.log(1 + gr / 1000) : dbl;
-    const xs = tight ? [0, 0.2, 0.458, 0.84] : ctx.phone ? [0, 0.195, 0.47, 0.84] : big ? [0, 0.21, 0.6, 0.86] : [0, 0.2, 0.54, 0.85];
+    const xs = b.w < 290 ? [0, 0.235, 0.475, 0.755] : tight ? [0, 0.2, 0.458, 0.84] : ctx.phone ? [0, 0.195, 0.47, 0.84] : big ? [0, 0.21, 0.6, 0.86] : [0, 0.2, 0.54, 0.85];
     const wide = widths(g, sim.name, s) > b.w * xs[1] - s / 2; if (wide && !(sim.t > 0)) show(g, sim.name, X0, y + (big ? 44 : 32), a, { size: s, color: theme.ink2, weight: 600 }); // a long name takes a line of its own
-    const pace = `${gr > 0 ? 'doubles' : 'halves'} in ${fmt.int(half)} years`;
-    const col = [[String(yr), sim.t > 0 ? 'simulated' : wide ? '' : sim.name], [b.w < 600 ? fmt.big(sim.P, 4).replace(' million', 'm').replace(' billion', 'bn') : fmt.big(sim.P, 4), 'people'], [(gr ? fmt.signed(gr / 10, 2) : '0') + '%', !gr ? 'a year: level' : half >= 1000 && (ctx.phone || widths(g, pace, s) > b.w * (xs[3] - xs[2]) - 10) ? 'nearly level' : pace], [fmt.num(median([...sim.N]) + 0, 0), 'median age']];
+    const pace = `${gr > 0 ? 'doubles' : 'halves'} in ${fmt.int(half)} years`, below = b.w < 290 && gr && half < 1000; // on the narrowest phones the pace takes the line below, beside a short name
+    if (below && (sim.t > 0 || !wide || widths(g, sim.name, s) < b.w * xs[2] - 8)) show(g, pace, X0 + b.w * xs[2], y + 32, a, { size: s, color: theme.ink2, weight: 600 });
+    const col = [[String(yr), sim.t > 0 ? 'simulated' : wide ? '' : sim.name], [b.w < 600 ? fmt.big(sim.P, 4).replace(' million', 'm').replace(' billion', 'bn') : fmt.big(sim.P, 4), 'people'], [(gr ? fmt.signed(gr / 10, 2) : '0') + '%', !gr ? 'a year: level' : below ? 'a year' : half >= 1000 && (ctx.phone || widths(g, pace, s) > b.w * (xs[3] - xs[2]) - 10) ? 'nearly level' : pace], [fmt.num(median([...sim.N]) + 0, 0), 'median age']];
     col.forEach(([n, c], i) => { const F2 = i && !ctx.phone ? F * 0.7 : i ? F * 0.8 : F * (ctx.phone ? 0.8 : 1); show(g, n, X0 + b.w * xs[i] - 2, y, a, { size: F2, weight: 800, face: 'display' }); show(g, c, X0 + b.w * xs[i], y + (big ? 25 : 17), a, { size: s, color: theme.ink2, weight: 600 }); });
     show(g, `${fmt.int(sim.U)} ${sim.U === 1 ? 'person' : 'people'}`, X0 + 12, base - 12, a, { size: ctx.phone ? 13 : 15, color: theme.ink2, halo: theme.ground }); dot(g, X0 + 4, base - 16.5, a * radius(sim.z * sim.U), theme.a('ink', 0.75));
   }

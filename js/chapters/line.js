@@ -125,7 +125,7 @@ export default async function line_(ctx) {
       paintCTA(p, `Of the people born that year in ${c.the} and alive today, half of the women are expected to pass ${Math.floor(o.f)}, half of the men ${Math.floor(o.m)}.`);
     } catch (e) { console.warn(e); }
   }
-  function drawYou(g, X, Y, k, grow = 1, lean = 0) {
+  function drawYou(g, X, Y, k, grow = 1, lean = 0, under = false) { // under: the name of a very old reader stands below the dot, because the title reaches down to it
     if (!mine || k <= 0.01 || mine.age < 0) return; g.save(); g.globalAlpha *= k;
     const a = mine.age * grow, x = X(mine.b + a * (1 - lean)), y = Y(a);
     line(g, X(mine.b), Y(0), x, y, theme.ground, 9); line(g, X(mine.b), Y(0), x, y, theme.you, 4);
@@ -133,7 +133,7 @@ export default async function line_(ctx) {
     if (mine.left && grow >= 1) { const da = Math.max(0.2, 7 / (Y(0) - Y(1)) / Math.SQRT2), k0 = g.globalAlpha; for (let b = a + da; b < 112; b += da) { const s = mine.left(b); if (s < 0.02) break; g.globalAlpha = k0 * s; dot(g, X(mine.b + b * (1 - lean)), Y(b), 1.7, theme.you); } g.globalAlpha = k0; }
     dot(g, x, y, 8, theme.you, theme.ground, 3); dot(g, X(mine.b), Y(0), 5, theme.you, theme.ground, 2);
     // left of the line; in Lexis's version the words of the cut stand at the left edge, and close to them the name goes to the other side
-    const x0 = ctx.box.x + inset(), right = lean > 0.5 && x < x0 + 194, nx = right ? Math.max(x + 14, x0 + 126) : x - 14, ny = right ? y + 1 : lift(y - 10); cur.name = { x: right ? nx - 6 : x - 88, y: ny };
+    const x0 = ctx.box.x + inset(), right = lean > 0.5 && x < x0 + 194, nx = right ? Math.max(x + 14, x0 + 126) : x - (under ? 40 : 14), ny = right ? y + 1 : under ? y + 24 : lift(y - 10); cur.name = { x: right ? nx - 6 : nx - 74, y: ny };
     if (grow >= 1) text(g, `You, ${Math.floor(mine.age)}`, nx, ny, { size: 18, weight: 700, color: theme.you, halo: theme.ground, align: right ? 'left' : 'right', haloWidth: 7 });
     g.restore();
   }
@@ -257,12 +257,12 @@ export default async function line_(ctx) {
     const room = W - x > 84; firstLine(g, t, from);
     // a large year is pushed along by the present, then makes way for "today"
     const big = ctx.phone ? 46 : clamp(W * 0.066, 60, 104); if (p < 1) text(g, String(Math.floor(front)), x + big * 0.2, hs.Y(42), { size: big, weight: 800, face: 'display', color: theme.ink, halo: theme.ground, haloWidth: 9, alpha: clamp((W - x - big * 2.7) / 70) * clamp((t - 800) / 250) });
-    text(g, 'today', room ? x + 8 : x - 8, Math.min(hs.Y(100) - 8, mine ? hs.Y(mine.age) - 32 : 1e9), { size: 17, weight: 800, face: 'display', color: theme.ink, align: room ? 'left' : 'right', halo: theme.ground, haloWidth: 7, alpha: after });
+    text(g, 'today', room ? x + 8 : x - 8, Math.min(hs.Y(100) - 8, mine ? hs.Y(mine.age) - (mine.age > 94 ? 14 : 32) : 1e9), { size: 17, weight: 800, face: 'display', color: theme.ink, align: room ? 'left' : 'right', halo: theme.ground, haloWidth: 7, alpha: after });
     captions(g, clamp((t - 5900) / 600));
     g.restore();
 
     if (after >= 1 && ctx.step <= 0) tell(g, now, t);
-    drawYou(g, hs.X, hs.Y, v.crowd * v.you * after, ctx.still ? 1 : ease.inOut(clamp((now - (cur.youAt ?? sweep0 + 4850)) / 1800)));
+    drawYou(g, hs.X, hs.Y, v.crowd * v.you * after, ctx.still ? 1 : ease.inOut(clamp((now - (cur.youAt ?? sweep0 + 4850)) / 1800)), 0, mine?.age > 94);
     // the ages come last: on a phone the line of an old reader passes behind them
     for (const a of [20, 40, 60, 80]) if (!(mine && (ctx.phone || !room) && Math.abs(hs.Y(a) - hs.Y(mine.age) + 10) < 20) && !(cur.said?.r > W - 92 && Math.abs(hs.Y(a) + 5 - cur.said.y) < 18)) text(g, a === 80 ? 'age 80' : String(a), W - 34, hs.Y(a) + 5, { size: 14, weight: 600, color: theme.ink, align: 'right', halo: rgba(theme.ground, 0.85), alpha: v.crowd * after });
     return true;

@@ -278,7 +278,7 @@ export default async function (ctx) {
     // the scale of the brightness
     const w = Math.min(p ? 236 : 430, r.x1 - r.x0), x0 = r.x1 - w, y0 = b.b - (p ? 24 : 28); for (let i = 0; i < w; i += 2) { g.fillStyle = `rgb(${hue(i / w)})`; g.fillRect(x0 + i, y0, 2, p ? 8 : 10); }
     for (const [u, s] of A.ticks.slice(p ? 1 : 0)) text(g, s, x0 + u * w, y0 + (p ? 21 : 26), quiet({ size: p ? 13 : 14, align: 'center' }));
-    text(g, 'death rate', x0 - 12, y0 + (p ? 8 : 10), quiet({ align: 'right' }));
+    if (b.w < 290) text(g, 'death rate', b.x, y0 + 21, quiet({ size: 13 })); else text(g, 'death rate', x0 - 12, y0 + (p ? 8 : 10), quiet({ align: 'right' }));
     // the first column says its numbers
     if (s.say > 0) for (const a of [0, 10, 30, 50, 70, 90]) text(g, `age ${a}: ${fmt.num(100 * A.raw(1751, a).rate, a === 10 ? 1 : 0)} per 100`, r.x0 + s.k + 14, Math.max(y(a), a ? 0 : y(10) + z() + 3), { size: z() + 1, weight: 600, color: INK, alpha: s.say * clamp((s.lead - a) / 6) });
   }
@@ -313,7 +313,7 @@ export default async function (ctx) {
     threads(g, k); footLabels(g, k);
     const r = board(), byAge = k.kind !== 'age', long = east - west > 120, y = u => r.y1 - u * (r.y1 - r.y0), x = byAge ? a => lerp(r.x0, r.x1, a / AGES) : t => lerp(r.x0, r.x1, (t - west) / (east - west)), print = { size: z() + 1, weight: 600, color: DARK }, foot = o => quiet({ align: 'center', halo: DARK, haloWidth: 4, ...o }); // the threads run behind the names under the slice
     for (const [u] of goal.ticks) line(g, r.x0 - 5, y(u), r.x0, y(u), theme.ink3, 1.5); for (const [[x, q], s] of levels(u => [r.x0 - 9, y(u)])) text(g, s, x, q + 5, quiet({ size: Math.max(13, z() - 1), align: 'right' }));
-    if (byAge) { ageStrip(g, r.x0, r.x1, r.y1, theme, { height: 5 }); for (let a = 0; a <= 100; a += 20) text(g, a ? a : 'age 0', a ? x(a + 0.5) : r.x0, r.y1 + z() + 8, foot({ align: a ? 'center' : 'left' })); }
+    if (byAge) { ageStrip(g, r.x0, r.x1, r.y1, theme, { height: 5 }); for (let a = 0; a <= 100; a += 20) if (a !== 20 || b.w > 290) text(g, a ? a : 'age 0', a ? x(a + 0.5) : r.x0, r.y1 + z() + 8, foot({ align: a ? 'center' : 'left' })); }
     else for (let q = 1750; q <= 2020; q += long ? 50 : 10) if (q - X0 >= west) text(g, q, x(q - X0), r.y1 + z() + 3, foot());
     if (ghost) { const p = a => [x(a + 0.5), y(ghost[a])]; curve(g, AGES, p, DARK, 4.5, { dash: [7, 6], alpha: 0.5, cap: 'butt' }); curve(g, AGES, p, INK, 2, { dash: [7, 6], cap: 'butt' }); }
     if (usually) { const [a, s, dy] = usually; text(g, s, x(a), y(ghost[a]) + dy, print); }
@@ -339,7 +339,7 @@ export default async function (ctx) {
   function mine(g) {
     const me = ctx.you.get(); if (!me) return; const T = me.born - X0 + 0.5, a0 = Math.max(0, Math.ceil(west - T)), n = Math.min(100, Math.floor(east - T)) - a0; if (n < 2) return;
     const p = i => pt(T + a0 + i, a0 + i); curve(g, n + 1, p, DARK, 6, { alpha: 0.6 }); curve(g, n + 1, p, theme.you, 3); const q = p(n), o = { size: z() + 1, weight: 700, color: theme.you, halo: DARK }; dot(g, ...q, 5, theme.you, DARK);
-    if (noGL) { const [x, y] = p(0); text(g, `born ${me.born}`, x - 9, y - 11, { ...o, align: 'right' }); } else text(g, `born ${me.born}`, q[0] + 10, q[1] - 6, o); // on the flat map the line ends at the edge
+    if (noGL) { const [x, y] = p(0); text(g, `born ${me.born}`, x - 9, y - 11, { ...o, align: 'right' }); } else { const s = `born ${me.born}`; g.font = font(z() + 1, 700); const out = q[0] + 10 + g.measureText(s).width > b.r + 6; text(g, s, q[0] + (out ? 5 : 10), q[1] - (out ? 13 : 6), out ? { ...o, align: 'right' } : o); } // on the flat map the line ends at the edge, and so do the oldest on the land
   }
   const colour = () => (ctx.phone || noGL ? [] : ['colour: age']);
   /** the titles come first, so that nobody sees a landscape rise without knowing what its height means */
