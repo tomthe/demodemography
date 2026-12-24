@@ -63,7 +63,7 @@ function buildRail() {
 
 /** Dialog asking for birth year and country. Resolves when closed. */
 export function askYou() {
-  const d = h('dialog', { 'aria-labelledby': 'you-title' }), y = Math.floor(TODAY), p = you.get();
+  const d = h('dialog', { class: 'light', 'aria-labelledby': 'you-title' }), y = Math.floor(TODAY), p = you.get();
   const born = h('input', { type: 'number', class: 'field', id: 'you-born', min: 1900, max: y, inputmode: 'numeric', value: p?.born || '', placeholder: '1985', required: true });
   const land = h('select', { id: 'you-country' }, h('option', { value: p?.country || 'DEU' }, '…')); fillCountries(land, p?.country || 'DEU', false);
   const save = () => { const v = +born.value; if (!(v >= 1900 && v <= y)) { born.focus(); born.setCustomValidity(`A year between 1900 and ${y}`); born.reportValidity(); return; } you.set({ born: v, country: land.value }); d.close(); };
