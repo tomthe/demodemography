@@ -27,7 +27,7 @@ class Values {
     for (const k in target) {
       const c = this._c[k]; if (!c) throw new Error('unknown animated value: ' + k);
       if (clock.still || dur <= 0) { c.v = c.b = target[k]; c.on = false; this._dirty = true; continue; }
-      if (c.b === target[k] && (c.on || c.v === c.b)) continue;
+      if (c.b === target[k] && (c.on || c.v === c.b)) { const t0 = clock.now + delay; if (c.on && clock.now < c.t0 && t0 < c.t0) { c.t0 = t0; c.d = dur; c.e = pick(ease); } continue; } // on its way already; one that still waits may start sooner
       c.a = c.v; c.b = target[k]; c.t0 = clock.now + delay; c.d = dur; c.e = pick(ease); c.on = true;
     }
     return this;
@@ -93,7 +93,7 @@ export class Scene {
     this.stage = root.querySelector('.stage');
     this.steps = [...root.querySelectorAll('.step')];
     this.step = -1; this.state = 'idle'; this.visible = false; this.perf = { n: 0, t: 0, max: 0 };
-    this._anims = []; this._ticks = []; this._handlers = [];
+    this._anims = []; this._ticks = []; this._handlers = []; this._plates = [];
     this.pointer = { x: -1, y: -1, over: false, down: false };
   }
 
@@ -104,6 +104,19 @@ export class Scene {
   get still() { return clock.still; }
   values(init) { const v = new Values(init); this._anims.push(v); return v; }
   series(n, init) { const s = new Series(n, init); this._anims.push(s); return s; }
+  /** A plate: a picture that is dear to draw and seldom changes. `const wall = ctx.plate()`, then in every frame `wall(g, key, q => { … }, { box, x0, x1, at, more })`:
+   *  it is drawn once, again only when `key` or the stage has changed, and otherwise copied, which costs almost nothing. box: [x, y, w, h], if it needs only a part of
+   *  the stage; x0, x1: copy only this strip (a picture that is revealed); at: a transform [a, b, c, d, e, f] (a picture that moves); more(q): adds what has come since */
+  plate() {
+    const P = { key: null }; this._plates.push(P);
+    return (g, key, paint, { box = [0, 0, this.W, this.H], x0 = box[0], x1 = box[0] + box[2], at, more } = {}) => {
+      const d = this.dpr, X = Math.floor(box[0] * d), Y = Math.floor(box[1] * d), w = Math.ceil((box[0] + box[2]) * d) - X, h = Math.ceil((box[1] + box[3]) * d) - Y; key = [key, X, Y, w, h].join();
+      if (P.key !== key) { P.c ||= document.createElement('canvas'); P.g ||= P.c.getContext('2d'); P.c.width = w; P.c.height = h; P.g.setTransform(d, 0, 0, d, -X, -Y); P.key = key; paint(P.g); }
+      more?.(P.g); const a = Math.max(X, Math.round(x0 * d)), b = Math.min(X + w, Math.round(x1 * d)); if (b <= a) return;
+      if (at) { g.save(); g.transform(...at); g.imageSmoothingQuality = 'high'; } g.drawImage(P.c, a - X, 0, b - a, h, a / d, Y / d, (b - a) / d, h / d); if (at) g.restore();
+    };
+  }
+  _wipe() { for (const p of this._plates) { p.key = null; if (p.c) p.c.width = p.c.height = 0; } }
   /** run fn(dt, now) every frame while on screen; return true to keep drawing */
   /** `await ctx.pause()` between two pieces of a long calculation while the chapter is being set up: gives way to the page after every 12 ms of work */
   pause() { return pause(); }
@@ -165,12 +178,12 @@ export class Scene {
   }
   /** The chapter could not be loaded: its text stays, the stage says so. A second try starts from the untouched HTML. */
   _sorry(plain) {
-    const again = () => { removeEventListener('online', again); this.root.innerHTML = plain; this.stage = this.root.querySelector('.stage'); this.steps = [...this.root.querySelectorAll('.step')]; this._anims = []; this._ticks = []; this._handlers = []; this._tip = this._laying = this._fillNumbers = this.W = null; this.step = -1; this.visible = false; this.state = 'idle'; Scene.changed?.(); };
+    const again = () => { removeEventListener('online', again); this.root.innerHTML = plain; this.stage = this.root.querySelector('.stage'); this.steps = [...this.root.querySelectorAll('.step')]; this._anims = []; this._ticks = []; this._handlers = []; this._plates = []; this._tip = this._laying = this._fillNumbers = this.W = null; this.step = -1; this.visible = false; this.state = 'idle'; Scene.changed?.(); };
     this.stage.append(h('div', { class: 'sorry', role: 'status' }, h('p', {}, 'This picture did not arrive. The text can be read without it.'), h('button', { type: 'button', class: 'btn quiet', onclick: again }, 'Try again'))); addEventListener('online', again);
   }
 
   /** The chapter lays its picture out anew. Its resize() may be a generator: then it is worked off in slices, frame by frame, and nothing is drawn until it is done. */
-  _resized() { const it = this._call('resize'); this._laying = typeof it?.next === 'function' ? it : null; this.dirty = true; if (this._laying && (TEST || (this.visible && this._seen))) this.work(Infinity); }
+  _resized() { this._wipe(); const it = this._call('resize'); this._laying = typeof it?.next === 'function' ? it : null; this.dirty = true; if (this._laying && (TEST || (this.visible && this._seen))) this.work(Infinity); }
   /** goes on with a layout for ms milliseconds */
   work(ms) {
     const it = this._laying, end = performance.now() + ms; let done = false; if (!it) return;
@@ -194,7 +207,7 @@ export class Scene {
   }
   resize() { if (!this.canvas) return; if (this.measure() && this.state === 'ready') this._resized(); }
   /** far away from the reader: the canvas is given back; a chapter that keeps pictures of its own drops them in api.sleep() */
-  sleep() { if (this.asleep || !this.canvas) return; this.asleep = true; this.canvas.width = this.canvas.height = 0; this._call('sleep'); this._slept = this._laying ? '' : [this.W, this.H, this.dpr, this.box.x, this.box.w].join(); this._laying = null; this._seen = false; }
+  sleep() { if (this.asleep || !this.canvas) return; this.asleep = true; this.canvas.width = this.canvas.height = 0; this._wipe(); this._call('sleep'); this._slept = this._laying ? '' : [this.W, this.H, this.dpr, this.box.x, this.box.w].join(); this._laying = null; this._seen = false; }
   /** back again. The layout is still good if the window has not changed; only chapters that threw something away have to make it anew */
   wake() { if (!this.asleep) return; this.asleep = false; this.measure(); if (this._slept !== [this.W, this.H, this.dpr, this.box.x, this.box.w].join() || this.api?.sleep) this._resized(); this.dirty = true; }
 

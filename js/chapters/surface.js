@@ -333,7 +333,8 @@ export default async function (ctx) {
   const ends = () => { const T = ctx.you.get().born - X0 + 0.5, n = Math.min(100, Math.floor(east - T)); return n - Math.max(0, Math.ceil(west - T)) < 2 ? null : pt(T + n, n); };
   function mine(g) {
     const me = ctx.you.get(); if (!me) return; const T = me.born - X0 + 0.5, a0 = Math.max(0, Math.ceil(west - T)), n = Math.min(100, Math.floor(east - T)) - a0; if (n < 2) return;
-    const p = i => pt(T + a0 + i, a0 + i); curve(g, n + 1, p, DARK, 6, { alpha: 0.6 }); curve(g, n + 1, p, theme.you, 3); const q = p(n); dot(g, ...q, 5, theme.you, DARK); text(g, `born ${me.born}`, q[0] + 10, q[1] - 6, { size: z() + 1, weight: 700, color: theme.you, halo: DARK });
+    const p = i => pt(T + a0 + i, a0 + i); curve(g, n + 1, p, DARK, 6, { alpha: 0.6 }); curve(g, n + 1, p, theme.you, 3); const q = p(n), o = { size: z() + 1, weight: 700, color: theme.you, halo: DARK }; dot(g, ...q, 5, theme.you, DARK);
+    if (noGL) { const [x, y] = p(0); text(g, `born ${me.born}`, x - 9, y - 11, { ...o, align: 'right' }); } else text(g, `born ${me.born}`, q[0] + 10, q[1] - 6, o); // on the flat map the line ends at the edge
   }
   const colour = () => (ctx.phone || noGL ? [] : ['colour: age']);
   /** the titles come first, so that nobody sees a landscape rise without knowing what its height means */

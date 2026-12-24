@@ -25,7 +25,7 @@ export default async function (ctx) {
 
   // side 0 is above the horizon, side 1 below
   const S = [0, 1].map(() => ({ m: ctx.series(N), h: ctx.series(N), c: ctx.series(N) })), std = ctx.series(N);
-  const v = ctx.values({ crowd: 1, beads: 0, axis: 0, turn: 0, grow: 0, tall: 0, own: 0, mix: 0, pour: 0, sky: 1, fall: 0, trail: 0, cloud: 0, join: 0, zoom: 0, u: 14, k: 0.8, old: 0 });
+  const v = ctx.values({ crowd: 1, beads: 0, axis: 0, turn: 0, grow: 0, tall: 0, own: 0, mix: 0, pour: 0, sky: 1, fall: 0, trail: 0, words: 1, cloud: 0, join: 0, zoom: 0, u: 14, k: 0.8, old: 0 });
   const st = { ids: ['DEU', 'EGY'], std: 'WLD', guess: null, far: 0, year: YEAR };
 
   function put(ids, s, dur = 900) {
@@ -145,7 +145,7 @@ export default async function (ctx) {
     if (v.mix > 0.01 && v.fall < 0.01) for (const i of [0, 1]) { const t = rate(S[i].id, S[i].id), y = edge(i) + sgn(i) * t * unit(); if (Math.abs(t - T[i]) * unit() < 5) continue; g.save(); g.globalAlpha *= smooth(v.mix * 4); g.strokeStyle = theme.ink3; g.lineWidth = 1.4; g.strokeRect(ctx.box.x + 0.5, Math.min(y, edge(i)), colW() - 1, Math.abs(y - edge(i))); g.restore(); }
   }
   function names(g) {
-    const k = 1 - smooth(v.cloud * 2.5); if (k <= 0.01) return; const hidden = v.crowd > 0.5; g.save(); g.globalAlpha *= k * Math.abs(v.crowd * 2 - 1);
+    const k = (1 - smooth(v.cloud * 2.5)) * v.words; if (k <= 0.01) return; const hidden = v.crowd > 0.5; g.save(); g.globalAlpha *= k * Math.abs(v.crowd * 2 - 1);
     for (const i of [0, 1]) {
       const s = sgn(i), c = column(i), was = v.mix > 0.01 && v.fall < 0.01 ? rate(S[i].id, S[i].id) * unit() : 0, end = i && v.fall < 0.5 ? Math.max(c.y1, c.y + was) : Math.min(c.y1, c.y - was, c.y), up = !i || v.fall >= 0.5, right = !i && v.fall > 0.5, x = right ? ctx.box.r : ctx.box.x, align = right ? 'right' : 'left', n = Q.num;
       if (v.fall > 0 && v.fall < 1) g.globalAlpha = k * Math.abs(v.fall * 2 - 1);
@@ -170,7 +170,7 @@ export default async function (ctx) {
     const one = run(k.byAge.composition, rate('EGY', 'EGY')), two = run(k.byAge.rate, one[N]); return { one, two, age: k.composition * 1000, risk: k.rate * 1000 };
   }
   function drawTrail(g) {
-    const show = smooth(v.fall * 3 - 2) * (1 - smooth(v.cloud * 4)); if (show <= 0.01) return; K ||= kitagawa(); const f = F(), ph = ctx.phone, co = ctx.compact || ctx.box.w < 700, y = t => f.floor - t * f.u, wall = (f.b - f.a - (ph ? 20 : 46)) / 2, x1 = f.a, x2 = f.b - wall; g.save(); g.globalAlpha *= show;
+    const show = smooth(v.fall * 3 - 2) * (1 - smooth(v.cloud * 4)) * v.words; if (show <= 0.01) return; K ||= kitagawa(); const f = F(), ph = ctx.phone, co = ctx.compact || ctx.box.w < 700, y = t => f.floor - t * f.u, wall = (f.b - f.a - (ph ? 20 : 46)) / 2, x1 = f.a, x2 = f.b - wall; g.save(); g.globalAlpha *= show;
     line(g, f.x[1], f.floor + 0.5, f.x[0] + f.cw, f.floor + 0.5, theme.rule, 1.5);
     for (const [t, from, to] of [[K.one[0], f.x[1] + f.cw, f.x[0]], [K.two[N], f.x[1] + f.cw, f.x[0]]]) line(g, from, y(t), to, y(t), theme.ink3, 1.1);
     const way = (r, x, p) => { if (p <= 0) return; const n = p * N, at = a => { const j = Math.min(N - 1, Math.floor(a)); return [x + (a / N) * wall, y(lerp(r[j], r[j + 1], a - j))]; };
@@ -285,7 +285,8 @@ export default async function (ctx) {
     v.to({ mix: i === 3 ? 1 : last ? st.far : 0 }, { dur: i === 3 ? 2200 : 900, delay: i === 3 && down ? 300 : 0 });
     v.to({ sky: +(i !== 4 && i !== 5) }, { dur: 700, delay: i === 4 || i === 5 ? 0 : 300 }); v.to({ fall: +(i === 4 || i === 5) }, { dur: 1000, delay: i === 4 && down ? 350 : 0 });
     v.to({ trail: i === 4 ? 2 : 0 }, i === 4 ? { dur: 2600, delay: down ? 1200 : 500, ease: 'linear' } : { dur: 300, delay: 500 });
-    v.to({ cloud: +(i === 5) }, { dur: 1100 }); v.to({ join: +(i === 5) }, { dur: 900, delay: i === 5 ? 800 : 0 });
+    v.to({ words: +(i !== 5) }, { dur: i === 5 ? 200 : 400, delay: i !== 5 && prev === 5 ? 500 : 0 }); // the numbers are gone before the columns turn into dots
+    v.to({ cloud: +(i === 5) }, { dur: 1100, delay: i === 5 ? 200 : 0 }); v.to({ join: +(i === 5) }, { dur: 900, delay: i === 5 ? 800 : 0 });
     if (i === 5) { if (down && !ctx.still) { clock.set(1950, true); auto = true; } else clock.set(YEAR, true); v.set({ zoom: +(st.year >= YEAR) }); }
     ctx.describe(['A thousand people in each of two countries. Twelve died in country A, five in country B.', 'Death rates at every age from birth to 100: at each age the larger part of the bar belongs to Egypt.', 'Death rates as skylines over age. Egypt’s towers are higher, Germany’s are wider: 64 of 1,000 people in Germany are in their eighties, 4 in Egypt.', 'With the ages of the world for both, Germany has 4.7 deaths per 1,000 and Egypt 11.1.',
       'From Egypt’s 5.5 to Germany’s 12.3: the older population adds 16.3, the lower death rates take away 9.5.', '161 countries by life expectancy and crude death rate. In 1950 they lie on a falling line, in 2023 they form a cloud.'][i] || '');

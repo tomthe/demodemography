@@ -103,9 +103,8 @@ export default async function (ctx) {
     if (alpha <= 0.01 || x1 <= x0) return; const ph = ctx.phone, front = reached(), tight = 1 - 0.35 * v.t;
     g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, ctx.H); g.clip();
     for (const b of [true, false]) {
-      g.globalAlpha = alpha * (b ? 1 - v.pale : 1); g.beginPath();
-      for (let i = 0; i < N; i++) if (inB[i] === b) { const e = Math.min(T.v[i], front, v.xb + 1); if (e > AT) { g.moveTo(X(AT), lane(AT, Z.v[i])); g.lineTo(X(e), lane(e, Z.v[i])); } }
-      g.strokeStyle = ageGradient(g, theme, X(0), X(100), 1, true); g.lineWidth = (ph ? 1.5 : 1.7) * tight; g.stroke();
+      g.globalAlpha = alpha * (b ? 1 - v.pale : 1); g.strokeStyle = ageGradient(g, theme, X(0), X(100), 1, true); g.lineWidth = (ph ? 1.5 : 1.7) * tight;
+      for (let i = 0; i < N; i++) if (inB[i] === b) { const e = Math.min(T.v[i], front, v.xb + 1); if (e > AT) { g.beginPath(); g.moveTo(X(AT), lane(AT, Z.v[i])); g.lineTo(X(e), lane(e, Z.v[i])); g.stroke(); } }
       for (let i = 0; i < N; i++) if (inB[i] === b && T.v[i] <= front) dot(g, X(T.v[i]), lane(T.v[i], Z.v[i]), (ph ? 1.8 : 2.7) * tight, theme.age(T.v[i]));
       if (front < v.xb) for (let i = 0; i < N; i++) if (inB[i] === b && T.v[i] > front) dot(g, X(front), lane(front, Z.v[i]), (ph ? 1.6 : 2.2) * tight, theme.ink);
     }

@@ -101,10 +101,12 @@ export default async function (ctx) {
   const slotX = c => x((c + 0.5) * BIN), slotY = i => L.base - (i + 0.5) * L.d;
 
   // ---------------------------------------------------------------- the invented country
+  const wall = ctx.plate(); // the lines of all women stand still: painted once, shown as far as time has come
   function lines(g, k, to) {
-    g.save(); g.beginPath(); g.rect(L.X0, L.top, Math.max(0, x(Math.min(to, T)) - L.X0), L.low - L.top); g.clip(); g.beginPath();
-    for (const m of M.women) { g.moveTo(x(m.w + L.a0), L.low); g.lineTo(x(m.w + L.a1), L.top); }
-    g.globalAlpha *= k; g.strokeStyle = ageGradient(g, theme, yA(0), yA(100)); g.lineWidth = L.ph ? 0.9 : 1.2; g.stroke(); g.restore();
+    g.save(); g.globalAlpha *= k; wall(g, [L.X0, L.low, L.p], q => {
+      q.beginPath(); q.rect(L.X0, L.top, L.r - L.X0, L.low - L.top); q.clip(); q.strokeStyle = ageGradient(q, theme, yA(0), yA(100)); q.lineWidth = L.ph ? 0.9 : 1.2;
+      for (const m of M.women) { q.beginPath(); q.moveTo(x(m.w + L.a0), L.low); q.lineTo(x(m.w + L.a1), L.top); q.stroke(); }
+    }, { box: [L.X0 - 1, L.top - 1, L.r - L.X0 + 2, L.low - L.top + 2], x1: x(Math.min(to, T)) }); g.restore();
   }
   /** the line of one woman, drawn strongly, with her two births; trace: where they were before anybody waited */
   function woman(g, i, k, trace) {

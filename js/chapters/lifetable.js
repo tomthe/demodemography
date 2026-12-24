@@ -126,6 +126,7 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- step 1: the year is cut out and lies down
+  const wall = ctx.plate();
   function lexis(g, k) {
     if (k < 0.01) return; const t = ctx.step === 1 ? T() : ctx.step < 1 ? 0 : 1e9, { V, x: x0, X, floor } = P, end = DE + 1, y = a => floor - a * V, x = q => x0 + (q - 1950) * V;
     const run = clamp(t / 1500), now = ctx.step < 1 ? 2018 : lerp(2018, end, run), dim = smooth((t - 1750) / 350), turn = ease.inOut(clamp((t - 2150) / 1000)), gone = 1 - smooth((t - 2150) / 800);
@@ -134,8 +135,9 @@ export default async function (ctx) {
       g.save(); g.globalAlpha = base * lerp(1, 0.16, dim) * gone;
       for (const a of TICKS) { line(g, x0, y(a), x(end), y(a), theme.rule, 1); text(g, a ? String(a) : 'age 0', x0 - 7, y(a) + 5, { size: Math.max(13, P.f - 1), weight: 600, color: ink2, align: 'right' }); }
       for (const q of ctx.phone ? [1950, 1980, 2010] : [1950, 1970, 1990, 2010]) text(g, String(q), x(q), floor + 22, { size: Math.max(13, P.f - 1), color: ink2, align: 'center' });
-      g.strokeStyle = ageGradient(g, theme, y(0), y(100), 0.8); g.lineWidth = ctx.phone ? 1 : 1.6; g.beginPath();
-      for (const [b, from, die] of lives) { const a0 = Math.max(from, 1950 - b), a1 = Math.min(die, now - b); if (a1 > a0) { g.moveTo(x(b + a0), y(a0)); g.lineTo(x(b + a1), y(a1)); } } g.stroke();
+      wall(g, [V, x0, floor], q => { // the lives stand still: painted once, shown as far as the present has come
+        q.strokeStyle = ageGradient(q, theme, y(0), y(100), 0.8); q.lineWidth = ctx.phone ? 1 : 1.6; for (const [b, from, die] of lives) { const a0 = Math.max(from, 1950 - b), a1 = Math.min(die, end - b); if (a1 > a0) { q.beginPath(); q.moveTo(x(b + a0), y(a0)); q.lineTo(x(b + a1), y(a1)); q.stroke(); } }
+      }, { x1: x(now) });
       for (const [b, , die] of lives) if (b + die < now) { g.fillStyle = theme.age(die); g.beginPath(); g.arc(x(b + die), y(die), ctx.phone ? 1.2 : 2, 0, 6.3); g.fill(); }
       line(g, x(now), y(0), x(now), y(104), ink, 2, null); g.restore();
     }

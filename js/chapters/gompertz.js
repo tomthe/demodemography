@@ -193,8 +193,8 @@ export default async function (ctx) {
     if (v.pair > 0.01) (ph || ctx.box.w < 720 || (st.a > 50 && y0 < ctx.box.y + 230) ? sexes() : [sexes().join(' ')]).forEach((u, i) => text(g, u, px(ph ? 9 : 12), ctx.box.y + (ph ? 84 : 150) + i * (ph ? 18 : 26), { size: ph ? 14 : 20, weight: 700, color: theme.accent, alpha: v.pair, halo: theme.ground }));
     g.restore();
   }
-  /** how the two sexes compare at the first age, in one sentence of two halves */
-  const sexes = () => { const o = at(oth.b, st.a) / at(own.b, st.a), r = st.sex === 'f' ? o : 1 / o, k = r < 1 ? 1 / r : r, w = st.a < 18 ? ['boy', 'girl'] : ['man', 'woman'], [hi, lo] = r < 1 ? [w[1], w[0]] : w; return k < 1.05 ? [`At ${st.a} a ${w[0]} and a ${w[1]}`, 'run about the same risk.'] : [`At ${st.a} a ${hi} has ${fmt.num(k, 1)} times`, `the risk of a ${lo}.`]; };
+  /** how the two sexes compare at the first age, in one sentence of two halves. Where fewer than ten women or men die at that age in the year, one death more would change it */
+  const sexes = () => { if (st.sex === 'b') return st.pair || []; const few = ['f', 'm'].some(s => st.c.mx(st.year, s)[st.a] * st.c.pop(st.year, s)[st.a] < 10), o = at(oth.b, st.a) / at(own.b, st.a), r = st.sex === 'f' ? o : 1 / o, k = r < 1 ? 1 / r : r, w = st.a < 18 ? ['boy', 'girl'] : ['man', 'woman'], [hi, lo] = r < 1 ? [w[1], w[0]] : w; return (st.pair = few ? [`At ${st.a} too few people die here`, 'to compare the sexes.'] : k < 1.05 ? [`At ${st.a} a ${w[0]} and a ${w[1]}`, 'run about the same risk.'] : [`At ${st.a} a ${hi} has ${fmt.num(k, 1)} times`, `the risk of a ${lo}.`]); };
   const hit = () => { const r = at(own.b, st.b) / at(own.b, st.a); return st.b > st.a && r > 1.91 && r < 2.1; };
 
   // ---------------------------------------------------------------- controls
@@ -212,7 +212,7 @@ export default async function (ctx) {
   function show(dur) { own.to(logs(st.c.mx(st.year, st.sex)), { dur }); if (st.sex !== 'b') oth.to(logs(st.c.mx(st.year, st.sex === 'f' ? 'm' : 'f')), { dur }); say(); }
   function say() {
     const f = demog.fitGompertz(own.b.map(Math.exp)), who = { b: '', f: ' for women', m: ' for men' }[st.sex];
-    verdict.textContent = `From 35 to 90 the risk in ${st.c.the} doubles every ${fmt.num(f.doubling, 1)} years on average${who}.`;
+    verdict.textContent = `In ${st.c.the} in ${Math.floor(st.year)} the risk${who} doubles every ${fmt.num(f.doubling, 1)} years on average from 35 to 90.`;
     const n = taps(); ctx.describe([`A field of 20,000 people, first of age 10, then older. Of those aged 10, 30, 50, 70 and 90, ${STOPS.map(a => fmt.int(lost(a))).join(', ')} die within a year in Germany in 2023.`,
       'The chance of dying within a year at every age, on an ordinary axis: flat until about 60, then a wall that reaches 43% at 100.', `A staircase of seven-year steps up the wall. After ${n} ${n === 1 ? 'step' : 'steps'} from age 50 the chance of dying is ${pct(at(D, FROM + n * TREAD))}.`,
       'The same curve on a logarithmic axis: high at birth, lowest at 10, a rise between 14 and 20, then a straight ramp to 100.', 'A straight line lies along the ramp from 35 to 90. The risk doubles every seven years.',

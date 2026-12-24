@@ -93,25 +93,33 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- the tapestry
-  const rect = k => { const [x, y, w, h] = R.v.subarray(k * 4, k * 4 + 4); return { x, y, w, h, X: a => x + (a / END) * w, Y: q => y - q * h }; };
+  const rect = (k, of = R.v) => { const [x, y, w, h] = of.slice(k * 4, k * 4 + 4); return { x, y, w, h, X: a => x + (a / END) * w, Y: q => y - q * h }; };
   const sink = (fall, a) => smooth((fall * (END + SPAN) - a) / SPAN);
 
-  /** the ink of a life between the ages 0 and `to`: a thick path and a thin one */
-  function ink(l, r, T, F, fall, to, thick, thin) {
+  /** the ink of a life between the ages `from` and `to`: a thick path and a thin one */
+  function ink(l, r, T, F, fall, from, to, thick, thin) {
     const pitch = F.h / T.n, y = c => F.y - (lerp(r, l.y[c], sink(fall, c / 2)) + 0.5) * pitch, p = l.p;
     for (let k = 0; k < p.length - 1; k++) {
-      const a = p[k], b = Math.min(p[k + 1], to, END); if (b <= a) break; const path = k % 2 ? thin : thick, c0 = Math.floor(a * 2 + 0.5), c1 = Math.max(c0, Math.ceil(b * 2 - 0.5) - 1); let c = Math.min(c0, COLS - 1), was = y(c), old = was;
+      const a = Math.max(p[k], from), b = Math.min(p[k + 1], to, END); if (p[k] >= to) break; if (b <= a) continue; const path = k % 2 ? thin : thick, c0 = Math.floor(a * 2 + 0.5), c1 = Math.max(c0, Math.ceil(b * 2 - 0.5) - 1); let c = Math.min(c0, COLS - 1), was = y(c), old = was;
       path.moveTo(F.X(a), was); while ((c += 2) <= Math.min(c1, COLS - 1)) { const now = y(c); if (Math.abs(now - was) > 0.05) { if (old === was) path.lineTo(F.X(Math.max(a, c / 2 - 0.75)), was); path.lineTo(F.X(c / 2 + 0.25), now); was = now; } old = now; } path.lineTo(F.X(b), was);
     }
   }
-  function tapestry(g, T, F, { fall = 0, to = END, alpha = 1, told = 0, tips = false } = {}) {
-    if (alpha <= 0.01) return; const w = (F.h / T.n) * 0.74, now = [F.x, F.y, F.w, F.h, fall, to].join(); // the threads are laid again only when something moves
-    if (T.laid !== now) { T.laid = now; T.thick = new Path2D(); T.thin = new Path2D(); T.L.forEach((l, r) => ink(l, r, T, F, fall, to, T.thick, T.thin)); }
-    const { thick, thin } = T; g.save(); g.globalAlpha *= alpha; g.lineJoin = 'round';
-    g.strokeStyle = ageGradient(g, theme, F.X(0), F.X(100), 1, true); g.lineWidth = w; g.stroke(thick); g.lineWidth = Math.max(0.6, w / 3); g.stroke(thin);
+  /** all threads between two ages */
+  function weft(g, T, F, fall, from, to) {
+    const w = (F.h / T.n) * 0.74, thick = new Path2D(), thin = new Path2D(); T.L.forEach((l, r) => ink(l, r, T, F, fall, from, to, thick, thin));
+    g.lineJoin = 'round'; g.strokeStyle = ageGradient(g, theme, F.X(0), F.X(100), 1, true); g.lineWidth = w; g.stroke(thick); g.lineWidth = Math.max(0.6, w / 3); g.stroke(thin);
+  }
+  /** Each panel has a picture of its threads as they lie loose and one of them sunk, painted once for the place where it comes to rest; on the way there the picture of the nearer size is stretched. While the ink sinks, only the ages at work are drawn */
+  const pictures = [0, 1, 2].map(() => [ctx.plate(), ctx.plate()]), seat = [], apart = (F, E) => Math.abs(F.x - E.x) + Math.abs(F.y - E.y) + Math.abs(F.w - E.w) + Math.abs(F.h - E.h) > 1e-3; let woven = 0;
+  function tapestry(g, T, F, n, { fall = 0, to = END, alpha = 1, told = 0, tips = false } = {}) {
+    if (alpha <= 0.01) return; const rest = rect(n, R.b); if (!seat[n] || !apart(F, rest) || Math.abs(Math.log(F.h / rest.h)) < Math.abs(Math.log(F.h / seat[n].h))) seat[n] = rest;
+    const w = (F.h / T.n) * 0.74, E = seat[n], front = fall * (END + SPAN), sunk = clamp(front - SPAN, 0, END), loose = Math.min(front, END), last = Math.min(to, END), kx = F.w / E.w, ky = F.h / E.h; T.id ||= ++woven; g.save(); g.globalAlpha *= alpha;
+    const at = apart(F, E) ? [kx, 0, 0, ky, F.x - E.x * kx, F.y - E.y * ky] : undefined, box = [E.x - 1, E.y - E.h - 1, E.w + 2, E.h + 2];
+    for (const [state, a, b] of [[0, loose, last], [1, 0, Math.min(sunk, last)]]) if (b > a) pictures[n][state](g, T.id, q => weft(q, T, E, state, 0, END), { box, x0: E.X(a), x1: E.X(b), at });
+    if (loose > sunk && last > sunk && fall < 1) { const d = ctx.dpr, x0 = Math.round(F.X(sunk) * d) / d, x1 = Math.round(F.X(Math.min(loose, last)) * d) / d; g.save(); g.beginPath(); g.rect(x0, F.y - F.h - 1, x1 - x0, F.h + 2); g.clip(); weft(g, T, F, fall, sunk - 1, Math.min(loose + 1, last)); g.restore(); }
     if (tips) T.L.forEach((l, r) => { const end = l.p.at(-1); if (end <= Math.min(to, END)) dot(g, F.X(end), F.y - (r + 0.5) * (F.h / T.n), Math.min(4.5, w * 0.7), theme.age(end), theme.ground, 1); });
     const one = told > 0.01 ? T.L.findIndex(l => l.i === HERO) : -1, lit = st.hover?.T === T ? st.hover.r : -1;
-    for (const [r, k] of [[one, told], [lit, 1]]) if (r >= 0) { const A = new Path2D(), B = new Path2D(); ink(T.L[r], r, T, F, fall, to, A, B); g.globalAlpha = alpha * k; g.strokeStyle = theme.ground; g.lineWidth = w + 5; g.stroke(A); g.stroke(B); g.strokeStyle = theme.ink; g.lineWidth = w * 1.2; g.stroke(A); g.lineWidth = Math.max(1, w * 0.4); g.stroke(B); }
+    for (const [r, k] of [[one, told], [lit, 1]]) if (r >= 0) { const A = new Path2D(), B = new Path2D(); g.lineJoin = 'round'; ink(T.L[r], r, T, F, fall, 0, to, A, B); g.globalAlpha = alpha * k; g.strokeStyle = theme.ground; g.lineWidth = w + 5; g.stroke(A); g.stroke(B); g.strokeStyle = theme.ink; g.lineWidth = w * 1.2; g.stroke(A); g.lineWidth = Math.max(1, w * 0.4); g.stroke(B); }
     g.restore();
   }
   /** the exact curves of the model over the hundred lives: alive, and alive and well */
@@ -189,7 +197,7 @@ export default async function (ctx) {
     const grown = v.a * v.out, fall = i >= 3 ? v.loose : v.fall;
     if (v.out > 0.001) {
       g.save(); g.translate(px, py); g.rotate(turn); g.scale(k, k); g.translate(-F0.x, -F0.y);
-      tapestry(g, T0, F0, { fall: v.w > 0.5 || i < 3 ? fall : 1, to: v.out < 1 ? grown : v.a >= 105.9 ? 200 : v.a, told: v.tell, tips: v.out >= 1 }); ageStrip(g, F0.X(0), F0.X(100), F0.y + (ph ? 4 : 7), theme, { height: ph ? 4 : 6, alpha: v.out * (1 - v.three) }); g.restore();
+      tapestry(g, T0, F0, 0, { fall: v.w > 0.5 || i < 3 ? fall : 1, to: v.out < 1 ? grown : v.a >= 105.9 ? 200 : v.a, told: v.tell, tips: v.out >= 1 }); ageStrip(g, F0.X(0), F0.X(100), F0.y + (ph ? 4 : 7), theme, { height: ph ? 4 : 6, alpha: v.out * (1 - v.three) }); g.restore();
     }
     if (v.out < 1) { // the people themselves, in their rooms or on their way to the ends of their lines
       const c = Math.cos(turn), s = Math.sin(turn); for (const p of PEOPLE) {
@@ -204,10 +212,10 @@ export default async function (ctx) {
     if (v.sum > 0.01) { edges(g, M0, F0, theme.ink, ph ? 1.6 : 2.5, v.sum); names(g, F0, v.sum); corner(g, F0, [[fmt.num(M0.healthyYears, 1), 'years well', 0], [fmt.num(M0.unhealthyYears, 1), 'years ill', 1], [fmt.num(M0.e0, 1), 'years of life']], v.sum); }
     if (v.tell > 0.01) { const s = ph ? 13 : 16, x = ctx.box.r; g.save(); g.globalAlpha = v.tell; ['well', 'ill', 'death'].forEach((t, n) => { const y = F0.y - F0.h + (n + 0.6) * s * 1.7, w = text(g, t, x, y, { size: s, weight: 600, color: theme.ink2, align: 'right' }); n < 2 ? sample(g, x - (ph ? 62 : 82), y - s * 0.32, n, ph ? 22 : 32) : dot(g, x - (ph ? 51 : 66), y - s * 0.32, ph ? 2.5 : 4, theme.age(75)); }); g.restore(); tellHero(g, F0); }
     // two worlds
-    if (v.w > 0.5) { const T1 = cloth(1, 'short', () => W.short, 'short', ctx.compact ? 2 : 1), F1 = rect(1); tapestry(g, T1, F1, { fall: v.loose, alpha: v.p1, tips: true });
+    if (v.w > 0.5) { const T1 = cloth(1, 'short', () => W.short, 'short', ctx.compact ? 2 : 1), F1 = rect(1); tapestry(g, T1, F1, 1, { fall: v.loose, alpha: v.p1, tips: true });
       [[T0, F0], [T1, F1]].forEach(([T, F], n) => { const on = n ? v.p1 : 1; axis(g, F, v.two * on, ph ? [0, 40] : ctx.compact ? [0, 20, 40] : [0, 20, 40, 60]); if (n) ageStrip(g, F.X(0), F.X(100), F.y + (ph ? 4 : 7), theme, { height: ph ? 4 : 6, alpha: on }); edges(g, T.M, F, theme.ink, ph ? 1.4 : 2, smooth((v.loose - 0.6) * 4) * v.two); worldWords(g, T, F, n); }); }
     // three futures
-    if (i === 4) for (const n of [0, 1, 2]) { const T = n ? future(n, mixed(n), few) : T0, F = rect(n); if (v.w > 0.5) continue; if (n) tapestry(g, T, F, { fall: 1, alpha: v['p' + n], tips: true }); const on = n ? v['p' + n] : 1; edges(g, T.M, F, theme.ink, ph ? 1.4 : 2.2, on * v.three); edges(g, M0, F, theme.ink, ph ? 0.8 : 1.1, 0.75 * on * v.three); ageStrip(g, F.X(0), F.X(100), F.y + (ph ? 2 : 4), theme, { height: ph ? 3 : 5, alpha: on, ticks: n === 2 ? [0, 20, 40, 60, 80, 100] : null, size: ph ? 13 : 14 }); futureWords(g, T, F, n); }
+    if (i === 4) for (const n of [0, 1, 2]) { const T = n ? future(n, mixed(n), few) : T0, F = rect(n); if (v.w > 0.5) continue; if (n) tapestry(g, T, F, n, { fall: 1, alpha: v['p' + n], tips: true }); const on = n ? v['p' + n] : 1; edges(g, T.M, F, theme.ink, ph ? 1.4 : 2.2, on * v.three); edges(g, M0, F, theme.ink, ph ? 0.8 : 1.1, 0.75 * on * v.three); ageStrip(g, F.X(0), F.X(100), F.y + (ph ? 2 : 4), theme, { height: ph ? 3 : 5, alpha: on, ticks: n === 2 ? [0, 20, 40, 60, 80, 100] : null, size: ph ? 13 : 14 }); futureWords(g, T, F, n); }
     if (i === LAST) { const M = T0.M; edges(g, M, F0, theme.ink, ph ? 1.6 : 2.5, v.play); edges(g, M0, F0, theme.ink, ph ? 0.9 : 1.2, 0.8 * v.play); corner(g, F0, [[fmt.num(M.healthyYears, 1), 'years well', 0], [fmt.num(M.unhealthyYears, 1), 'years ill', 1], [fmt.num(M.e0, 1), 'years of life'], ['', ctx.compact ? 'thin: today' : 'thin lines: today']], v.play); say(g, verdict(M), F0.x); }
     return st.film || clock.playing;
   }

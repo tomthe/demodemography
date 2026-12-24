@@ -28,6 +28,10 @@ let aim = null; // the target of a jump keeps its place until the reader moves
 /** a target inside a closed note: older browsers do not open it by themselves */
 const unfold = el => { for (let d = el; (d = d.closest('details:not([open])')); ) d.open = true; return el; };
 function aimAt(el) { aim = el && { el, top: parseFloat(getComputedStyle(el).scrollMarginTop) || 0, at: null, until: performance.now() + 5000 }; }
+// The way back from a link leads to the line where the reader was. Chrome alone would go to the last target in the address, which may be ten chapters away.
+const left = new Map();
+function leave() { const id = performance.timeOrigin + performance.now(); left.set(id, place && { ...place }); try { history.replaceState({ ...history.state, left: id }, ''); } catch { /* then as the browser likes it */ } }
+function comeBack(n) { if (!left.has(n)) return; const p = left.get(n), el = p ? p.el : document.body; aim = { el, top: p ? reading() - p.part * el.getBoundingClientRect().height : 0, at: null, until: performance.now() + 2500 }; }
 function hold() {
   if (!aim) return; if (performance.now() > aim.until) { aim = null; return; }
   const top = aim.el.getBoundingClientRect().top, at = top + scrollY;
@@ -146,7 +150,8 @@ export async function start({ shell = true } = {}) {
   Scene.changed = () => { layoutDirty = true; };
   document.fonts?.ready.then(() => { layoutDirty = true; for (const s of scenes) s.dirty = true; });
   if (location.hash.length > 1) requestAnimationFrame(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { unfold(el).scrollIntoView(); aimAt(el); } });
-  addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'), el = a && document.getElementById(a.getAttribute('href').slice(1)); aim = null; if (el) { unfold(el); requestAnimationFrame(() => aimAt(el)); } });
+  addEventListener('click', e => { if (e.defaultPrevented) return; const a = e.target.closest?.('a[href^="#"]'), el = a && document.getElementById(a.getAttribute('href').slice(1)); aim = null; if (el) { leave(); unfold(el); requestAnimationFrame(() => aimAt(el)); } });
+  addEventListener('popstate', e => comeBack(e.state?.left));
   addEventListener('hashchange', () => { const el = document.getElementById(location.hash.slice(1)); if (el && !aim && Math.abs(el.getBoundingClientRect().top) < innerHeight / 3) aimAt(el); }); // an address typed by hand; the way back to where one was reading is left alone
   for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, () => aimAt(null), { passive: true, capture: true });
 

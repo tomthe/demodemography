@@ -85,7 +85,7 @@ async function machineOf(c) {
     return { ltM: L[i][0], ltF: L[i][1], asfr: kids ? Array.from(r.asfr, v => v * f) : r.asfr, srb: r.srb, migF: more(r.migF), migM: more(r.migM), early: 0 }; }); };
 }
 /** people aged 65 and over for every 100 aged 20 to 64 */
-const ratioOf = ({ f, m }) => { let old = 0, work = 0; for (let x = 20; x <= 100; x++) x >= 65 ? (old += f[x] + m[x]) : (work += f[x] + m[x]); return (100 * old) / work; };
+const ratioOf = ({ f, m }) => { let old = 0, work = 0; for (let x = 20; x <= 100; x++) x >= 65 ? (old += f[x] + m[x]) : (work += f[x] + m[x]); return work ? (100 * old) / work : Infinity; };
 const ramp = y => clamp((y - START + 1) / 10);
 /** the setting of one lever that ends with `goal` people, by the secant method; null if it lies outside [lo, hi] */
 async function priceOf(run, key, goal, first, lo, hi) {
@@ -286,8 +286,11 @@ export default async function (ctx) {
     if (n !== asked) return;
     // the levers show the values of 2100 and, for arrivals, the average of all years
     const wide = nice(Math.max(1.8 * Math.abs(price.come || 0), size * 0.003)), mid = Math.round(M / step) * step;
-    my = { id, c, the: c.the, place: I.ids.indexOf(id), run, size, price, base: run({}), set: { kids: 0, life: 0, come: 0 }, moved: [], year: END, now: { kids: T, life: L, come: M }, path: { kids: Y.map(y => c.at('tfr', y)), life: Y.map(y => c.at('e0', y)), come: Y.map(five) } }; my.goal = ratioOf(my.base[0]); my.near = {};
-    my.levers = { kids: [0.3, Math.max(4, dp(T + 1.5, 2)), 0.01, dp(T, 3)], life: [Math.round(L - 10), Math.round(L + 25), 0.1, Math.round(L * 10) / 10], come: [mid - wide, mid + wide, step, mid] };
+    // departures end where an age has nobody left who could go: as long as enough are there, the total of END falls in a straight line
+    const base = run({}), T0 = base.at(-1).total, per = (run({ come: size / 1000 }).at(-1).total - T0) / (size / 1000), short = x => run({ come: x }).at(-1).total - T0 - per * x > size / 500; let low = -wide, enough = 0;
+    if (id !== 'WLD' && short(low)) { for (let i = 0; i < 9; i++) { await pause(); const x = (low + enough) / 2; short(x) ? (low = x) : (enough = x); } low = Math.ceil(Math.min(enough, 1.04 * (price.come || 0)) / step) * step; if (n !== asked) return; }
+    my = { id, c, the: c.the, place: I.ids.indexOf(id), run, size, price, base, set: { kids: 0, life: 0, come: 0 }, moved: [], year: END, now: { kids: T, life: L, come: M }, path: { kids: Y.map(y => c.at('tfr', y)), life: Y.map(y => c.at('e0', y)), come: Y.map(five) } }; my.goal = ratioOf(my.base[0]); my.near = {};
+    my.levers = { kids: [0.3, Math.max(4, dp(T + 1.5, 2)), 0.01, dp(T, 3)], life: [Math.round(L - 10), Math.round(L + 25), 0.1, Math.round(L * 10) / 10], come: [mid + low, mid + wide, step, mid] };
     // how close each lever alone gets to the ratio of START: nothing if it gets there
     for (const k of KEYS) { if (k === 'come' && id === 'WLD') continue; const [a, b, , x] = my.levers[k], off = []; for (let i = 0; i <= 4; i++) { off.push(ratioOf(run({ [k]: lerp(a, b, i / 4) - x }).at(-1)) - my.goal); await pause(); } if (n !== asked) return;
       const best = off.reduce((p, q) => (Math.abs(q) < Math.abs(p) ? q : p)); if (off.every(q => q * off[0] > 0) && Math.round(my.goal + best) !== Math.round(my.goal)) my.near[k] = Math.round(my.goal + best); }
@@ -308,25 +311,25 @@ export default async function (ctx) {
   const cost = () => { const L = KEYS.map(k => [k, worth(k)]).filter(q => q[1] != null).map(([k, x]) => say1[k](show[k](x))); return L.length > 1 ? L.slice(0, -1).join(', ') + ' or ' + L.at(-1) : L[0]; };
   /** the two numbers over the chart: how many people, and how many of 65 and over there are for every 100 of 20 to 64 */
   function figures() {
-    const y = my.year, p = my.P[y - START], [lo, hi] = [0, 3].map(b => bound(I, my.place, 'pop', b, y - 0.5)), done = my.done && y === END;
-    say(fmt.big(p.total), `people in ${my.the} in ${y}${done ? '.' : ','}<br>${done ? '<strong>Same size, another country:</strong>' : !my.moved.length ? 'UN medium projection' : !(hi > 0) ? 'with your assumptions' : p.total > hi || p.total < lo ? 'outside the UN’s 95% range' : 'inside the UN’s 95% range'}`);
-    write(num2, sub2, String(Math.round(ratioOf(p))), `${ctx.phone ? '' : 'people '}aged 65 and over for every 100 aged 20 to 64. In ${START}${ctx.phone ? ':' : ' it was'} ${Math.round(my.goal)}${ctx.phone ? '' : '.'}`);
+    const y = my.year, p = my.P[y - START], now = Math.round(ratioOf(p)), was = Math.round(my.goal), [lo, hi] = [0, 3].map(b => bound(I, my.place, 'pop', b, y - 0.5)), done = my.done && y === END && now !== was;
+    say(fmt.big(p.total), `people in ${my.the} in ${y}${done ? '.' : ','}<br>${done ? `<strong>Same size, ${my.c.kind === 'country' ? 'another country' : 'other ages'}:</strong>` : !my.moved.length ? 'UN medium projection' : !(hi > 0) ? 'with your assumptions' : p.total > hi || p.total < lo ? 'outside the UN’s 95% range' : 'inside the UN’s 95% range'}`);
+    write(num2, sub2, now < 1000 ? String(now) : p.total < 1 ? '–' : '1,000+', `${ctx.phone ? '' : 'people '}aged 65 and over for every 100 aged 20 to 64. In ${START}${ctx.phone ? ':' : ' it was'} ${was}${ctx.phone ? '' : '.'}`);
   }
   /** the chart begins below the two numbers, however many lines they need */
   function headroom() {
-    if (!my) return; figures(); big.classList.add('wide'); ratio.hidden = false; own.y = Math.max(own.head, ctx.box.y + big.offsetHeight + (ctx.phone ? 18 : 34)); ratio.hidden = ctx.step !== LAST; big.classList.toggle('wide', ctx.step > 1);
+    if (!my) return; const now = [num.textContent, sub.dataset.now || '']; figures(); big.classList.add('wide'); ratio.hidden = false; own.y = Math.max(own.head, ctx.box.y + big.offsetHeight + (ctx.phone ? 18 : 34)); ratio.hidden = ctx.step !== LAST; big.classList.toggle('wide', ctx.step > 1); if (ctx.step !== LAST) say(...now); // only measured: the headline of another step comes back
   }
   /** the sentence under the levers, and whether the task is done. Whoever has brought back the size is asked for the ages */
   function told() {
     const gap = my.P[END - START].total - my.size, hit = my.done || Math.abs(gap) < 0.004 * my.size;
     const far = k => { const x = worth(k), [lo, hi] = [0, 3].map(b => bound(I, my.place, k === 'kids' ? 'tfr' : 'e0', b, END)); return k !== 'come' && x != null && (x > hi || x < lo); }, out = KEYS.filter(far), names = { kids: 'the number of children', life: 'the life expectancy' };
-    const now = Math.round(ratioOf(my.P[END - START])), was = Math.round(my.goal), size = fmt.big(my.P[END - START].total), [least, most, , x0] = my.levers[my.last] || [], x = x0 + my.set[my.last], than = 'aged 65 and over for every 100 aged 20 to 64'; if (my.done) my.second = true;
-    const shy = KEYS.filter(k => my.near[k] != null), alone = data.capital(shy.map((k, i) => `${CALL[k]} alone${i ? '' : ' gets'} no closer than ${my.near[k]}`).join(', '));
-    answer.innerHTML = my.done ? `<p>Reached, with one lever. But in ${END} there are ${now} people ${than}, against ${was} in ${START}. Now try to bring back the ${was}.${shy.length === KEYS.length ? ' No lever does it alone.' : ''}</p><p>For the size, one lever alone takes ${cost()}.${my.price.life == null ? ' No life expectancy on the slider is enough.' : ''}${out.length ? ` Outside the UN’s 95% range: ${out.map(k => names[k]).join(' and ')}.` : ''}</p>`
-      : my.second && my.moved.length && now === was ? `<p>The ${was} is back. ${data.capital(my.the)} has ${size} people in ${END}; in ${START} it had ${fmt.big(my.size)}.</p>${shy.length ? `<p>${alone}.</p>` : ''}`
-      : my.second ? `<p>${my.moved.length && (x <= least || x >= most) ? `This slider ends here, at ${size} people and` : 'There are'} ${now} ${than}. Try to bring back the ${was}.</p>`
-      : `<p>${hit && my.moved.length ? 'Reached, with more than one lever. Now try it with one.' : `${fmt.big(dp(Math.abs(gap), 3))} people ${gap < 0 ? 'too few' : 'too many'} in ${END}.`}</p>`;
-    if (ctx.step === LAST) ctx.describe(`${TOLD[LAST]} Now: ${size} people in ${END}, and ${now} ${than}; in ${START} there were ${was}.`);
+    const now = Math.round(ratioOf(my.P[END - START])), was = Math.round(my.goal), size = fmt.big(my.P[END - START].total), [least, most, , x0] = my.levers[my.last] || [], x = x0 + my.set[my.last], than = 'aged 65 and over for every 100 aged 20 to 64', ages = now < 1000 ? `${now} ${than}` : 'hardly any aged 20 to 64'; if (my.done) my.second = true;
+    const shy = KEYS.filter(k => my.near[k] != null), alone = shy.map((k, i) => `${CALL[k]} alone${i ? '' : ' gets'} no closer than ${my.near[k]}`).join(', ');
+    answer.innerHTML = my.done && now !== was ? `<p>Reached, with one lever. But in ${END} there are ${now} people ${than}, against ${was} in ${START}. Now try to bring back the ${was}.${shy.length === KEYS.length ? ' No slider does it alone.' : ''}</p><p>For the size, one lever alone takes ${cost()}.${my.price.life == null ? ' No life expectancy on the slider is enough.' : ''}${out.length ? ` Outside the UN’s 95% range: ${out.map(k => names[k]).join(' and ')}.` : ''}</p>`
+      : my.second && my.moved.length && now === was ? `<p>The ${was} is back, with ${size} people in ${END}. In ${START} there were ${fmt.big(my.size)}.</p>${shy.length ? `<p>On these sliders ${alone}.</p>` : ''}`
+      : my.second ? `<p>${my.moved.length && (x < least + 1e-6 || x > most - 1e-6) ? `This slider ends here, at ${size} people and` : 'There are'} ${ages}. Try to bring back the ${was}.</p>`
+      : `<p>${hit && my.moved.length > 1 ? 'Reached, with more than one lever. Now try it with one.' : `${fmt.big(dp(Math.abs(gap), 3))} people ${gap < 0 ? 'too few' : 'too many'} in ${END}.`}</p>`;
+    if (ctx.step === LAST) ctx.describe(`${TOLD[LAST]} Now: ${size} people in ${END}, and ${ages}; in ${START} there were ${was}${now < 1000 ? '' : ` ${than}`}.`);
   }
   const step = x => { const p = 10 ** Math.floor(Math.log10(x)); return p * [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(f => f * p >= x * 0.9999); };
   /** a pyramid in dots for a year; filled for those born before START, rings for those born later */

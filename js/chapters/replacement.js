@@ -85,14 +85,15 @@ export default async function (ctx) {
     return Array.from({ length: 256 }, (_, i) => ({ born: 1903 + (i * 124) / 256 + r() * 0.4, kids: Array.from({ length: [1, 2, 0, 2, 1, 3, 1, 2][i % 8] }, age) }));
   })();
   const TILL = 2026.8;
+  const wall = ctx.plate();
   function lexis(g, q) { // the calendar, the cut, and the column that lies down as the age axis
     const t = ease.inOut(part(q, 1250, 1150)), k = (1 - 0.86 * smooth(part(q, 750, 450))) * (1 - t); if (t >= 1) return; const yx = y => b.r - (TILL - y) * cw, ay = a => base - (a - a0) * cw, top = -5;
     if (k > 0.01) {
-      g.save(); g.globalAlpha = k; g.save(); g.beginPath(); g.rect(b.x, top, b.w, base - top); g.clip(); g.beginPath();
-      for (const l of lives) { const e = Math.min(TILL, l.born + A1); g.moveTo(yx(l.born + a0), ay(a0)); g.lineTo(yx(e), ay(e - l.born)); }
-      g.strokeStyle = ageGradient(g, theme, ay(0), ay(100), 0.6); g.lineWidth = 1.5; g.stroke();
-      for (const l of lives) for (const a of l.kids) if (l.born + a < TILL) dot(g, yx(l.born + a), ay(a), ctx.phone ? 2.4 : 3.6, theme.age(a), theme.ground, 1);
-      g.restore(); line(g, b.x, base, b.r, base, theme.ink3, 1.5); for (const y of ctx.phone ? [1980, 2000] : [1970, 1980, 1990, 2000, 2010]) if (yx(y) > b.x + 12) text(g, String(y), yx(y), base + 20, { size: 14, color: theme.ink2, align: 'center' });
+      g.save(); g.globalAlpha = k; wall(g, [cw, base, b.x, b.r], q => { // the lives and their births stand still while the picture fades
+        q.beginPath(); q.rect(b.x, top, b.w, base - top); q.clip(); q.strokeStyle = ageGradient(q, theme, ay(0), ay(100), 0.6); q.lineWidth = 1.5;
+        for (const l of lives) { const e = Math.min(TILL, l.born + A1); q.beginPath(); q.moveTo(yx(l.born + a0), ay(a0)); q.lineTo(yx(e), ay(e - l.born)); q.stroke(); }
+        for (const l of lives) for (const a of l.kids) if (l.born + a < TILL) dot(q, yx(l.born + a), ay(a), ctx.phone ? 2.4 : 3.6, theme.age(a), theme.ground, 1);
+      }, { box: [b.x, top, b.w, base - top] }); line(g, b.x, base, b.r, base, theme.ink3, 1.5); for (const y of ctx.phone ? [1980, 2000] : [1970, 1980, 1990, 2000, 2010]) if (yx(y) > b.x + 12) text(g, String(y), yx(y), base + 20, { size: 14, color: theme.ink2, align: 'center' });
       const s = ctx.phone ? 13.5 : 16; text(g, 'Women in Germany. A dot is a birth, at the mother’s age.', b.x, b.y - 2, { size: s, weight: 600, color: theme.ink, halo: theme.ground, haloWidth: 7 }); g.restore();
     }
     const cut = smooth(part(q, 350, 400)), w = lerp(cw, 6, t); if (cut <= 0) return;

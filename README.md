@@ -38,7 +38,7 @@ To put it online with GitHub Pages: *Settings → Pages → Deploy from a branch
 
 Plain HTML, CSS and JavaScript modules. No framework, no bundler, no tracking, no request to any other server.
 
-It needs a browser from 2023 or later (Chrome or Edge 117, Safari 16.4, Firefox 121). So far it has been tested only in Chromium, at window sizes from 360 to 1920 pixels, upright and sideways; a look on real phones and in Safari is still to be done.
+It needs a browser from 2023 or later (Chrome or Edge 117, Safari 16.4, Firefox 121). It has been tested in Chromium at window sizes from 360 to 1920 pixels, upright and sideways, and at the size of a laptop and of a phone in Firefox 162 and in WebKitGTK 2.52, which has the same engine as Safari. A look in Safari itself and on real phones is still to be done.
 
 | | |
 |---|---|
@@ -57,6 +57,7 @@ After a change in `src/` or `css/ch/`:
 node tools/build.mjs                                   # writes index.html and css/chapters.css
 node --test                                            # data and methods
 node tools/check.mjs --size desktop,phone              # every step and every control in a real browser (needs Playwright)
+node tools/reader.mjs --size desktop,phone             # the whole page in a reader's hands: keys, wheel, dialog, contents, links and the way back
 node tools/labels.mjs pyramid --size short,phone       # labels that collide or are cut off
 node tools/shot.mjs pyramid --size desktop,phone       # pictures of one chapter
 ```

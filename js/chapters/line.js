@@ -14,7 +14,7 @@ const CAST = {
   mirjana: { name: 'Mirjana', b: 1944.3, start: 24.2, end: 77.6 },
 };
 
-/** of 100 Swedes born in that year, how many turned 65: cohort life tables of the Human Mortality Database, both sexes (37.6 and 77.5) */
+/** of 100 Swedes born in that year, how many turned 65: cohort life tables of the Human Mortality Database, both sexes (37.64 and 77.47) */
 const REACH65 = { 1820: 38, 1930: 77 }, RUN = 1.12; // time runs a little beyond today (1), so that the last people can settle
 
 export default async function line_(ctx) {
@@ -161,14 +161,25 @@ export default async function line_(ctx) {
     g.restore();
   }
 
+  /** all the lives, each up to its end or to today. They stand still while the knife is at work, so they are painted once, for the place where the camera comes to rest; on its way there, and while the picture leans over, the picture is moved */
+  const crowd = ctx.plate(); let seat = null;
+  function lives(g, alpha) {
+    const { cx, cy } = ctx.box, s = cam.s, up = v.lean >= 1 ? 1 : 0, lean = v.lean - up; if (!seat || v.target('few') > 0) seat = { s: Math.exp(v.target('ls')), t: v.target('t'), a: v.target('a') };
+    const z = s / seat.s, at = [z, 0, lean * z, z, cx + s * (seat.t - v.t - lean * seat.a) - z * cx - lean * z * cy, cy - s * (seat.a - v.a) - z * cy], rest = Math.abs(z - 1) < 1e-6 && !lean && Math.abs(at[4]) + Math.abs(at[5]) < 1e-3;
+    g.globalAlpha = alpha; crowd(g, [up, seat.s, seat.t, seat.a], q => {
+      const X = t => cx + (t - seat.t) * seat.s, Y = a => cy - (a - seat.a) * seat.s; q.strokeStyle = ageGradient(q, theme, Y(0), Y(100)); q.lineWidth = 1.7;
+      for (const i of SAMPLE) { const s = Math.max(0, 1850 - B[i]), e = Math.min(D[i], NOW - B[i]); if (e <= s) continue; q.beginPath(); q.moveTo(X(B[i] + s * (1 - up)), Y(s)); q.lineTo(X(B[i] + e * (1 - up)), Y(e)); q.stroke(); }
+    }, rest ? {} : { at });
+  }
+
   function slices(g) {
     const kP = v.period, kA = v.age, kC = v.cohort, dim = v.dim, few = v.few; if (few <= 0.01) return;
     const { box: b, W } = ctx, x0 = b.x + (ctx.compact ? 24 : 0), inC = i => B[i] >= v.C && B[i] < v.C + 10, till = lerp(v.C, NOW, v.climb); // till: the year that the colour in the band has reached
     g.save(); g.beginPath(); g.rect(x0 - 2, 0, W, ctx.H); g.clip(); g.lineCap = 'butt'; g.strokeStyle = grad(g);
-    for (const pass of [0, 1, 2]) { // the cohort is drawn on top, everything else recedes
-      if (pass === 2 && kC <= 0.01) continue;
-      g.beginPath(); for (const i of SAMPLE) { if (inC(i) !== !!pass) continue; const s = Math.max(0, 1850 - B[i]), e = Math.min(D[i], (pass === 2 ? till : NOW) - B[i]); if (e <= s) continue; g.moveTo(at(B[i] + s, s), cam.Y(s)); g.lineTo(at(B[i] + e, e), cam.Y(e)); }
-      g.globalAlpha = few * (pass === 2 ? kC : lerp(lerp(0.62, 0.3, dim), pass ? 0.22 : 0.14, kC)); g.lineWidth = pass === 2 ? 3 : 1.7; g.stroke();
+    const pale = few * lerp(lerp(0.62, 0.3, dim), 0.14, kC); lives(g, pale);
+    if (kC > 0.01) for (const pass of [1, 2]) for (const i of SAMPLE) { // the cohort is drawn on top, everything else recedes
+      if (!inC(i)) continue; const s = Math.max(0, 1850 - B[i]), e = Math.min(D[i], (pass === 2 ? till : NOW) - B[i]); if (e <= s) continue;
+      g.globalAlpha = pass === 2 ? few * kC : 1 - (1 - few * lerp(lerp(0.62, 0.3, dim), 0.22, kC)) / (1 - pale); g.lineWidth = pass === 2 ? 3 : 1.7; g.beginPath(); g.moveTo(at(B[i] + s, s), cam.Y(s)); g.lineTo(at(B[i] + e, e), cam.Y(e)); g.stroke();
     }
     for (const i of SAMPLE) { const e = B[i] + D[i]; if (e < NOW && e > 1850) { g.globalAlpha = few * (kC > 0 ? (inC(i) ? (e < till ? 0.8 : lerp(0.8, 0.25, kC)) : lerp(0.8, 0.25, kC)) : 0.8); dot(g, at(e, D[i]), cam.Y(D[i]), 2.4, theme.age(D[i])); } }
     if (kC > 0.01 && v.climb > 0 && v.climb < 1) { g.globalAlpha = few * kC; for (const i of SAMPLE) { const a = till - B[i]; if (inC(i) && a >= 0 && a < D[i]) dot(g, at(till, a), cam.Y(a), 3.4, theme.age(a), theme.ground, 0.7); } }

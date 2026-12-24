@@ -59,7 +59,7 @@ export function makeUI(scene) {
         const c = countryList?.find(p => p.id === v), odd = c?.caution?.about === about, model = about === 'deaths' && c?.model;
         if (!odd && !model) { note.remove(); return; }
         note.open = false; title.textContent = odd ? 'A word of caution about these figures' : 'From a model, not a count';
-        note.replaceChildren(title, ...[odd && c.caution.text, model && 'The UN has no usable count of deaths by age here. It estimates them with a model, mostly from the risk of dying before the fifth birthday and between 15 and 60.'].filter(Boolean).map(t => h('p', {}, t))); el.append(note);
+        note.replaceChildren(title, ...[odd && c.caution.text, model && 'The UN has no usable count of deaths by age here. It estimates them with a model, mostly from the risk of dying before the fifth birthday and between 15 and 60.'].filter(Boolean).map(t => h('p', {}, t)), model ? h('p', {}, h('a', { href: '#counting-model' }, 'How such a model works')) : ''); el.append(note);
       };
       s.addEventListener('change', () => { const was = v; v = s.value; warn(); careful(on?.(v), el, () => { if (s.value === v) { s.value = v = was; warn(); on?.(was)?.catch?.(() => {}); } }); poke(); });
       const ready = fillCountries(s, value, aggregates).then(() => { s.value = v; warn(); }).catch(() => {});
