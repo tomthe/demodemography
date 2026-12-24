@@ -8,7 +8,7 @@ const write = (box, v) => { try { v ? box().setItem(KEY, JSON.stringify(v)) : bo
 /** a place in the page as it is kept: the block with a name, the step or the part of it that stood at the reading line, and how far it had passed */
 function name({ el, part }) {
   const root = el.closest('[id]'); if (!root) return null; const steps = [...root.querySelectorAll('.step')], k = steps.indexOf(el);
-  return { id: root.id, part, ...(k >= 0 ? { step: k } : el !== root ? { child: [...root.children].indexOf(el) } : {}) };
+  return { id: root.id, part, ...(k >= 0 ? { step: k } : el !== root ? { child: [...root.children].findIndex(c => c.contains(el)) } : {}) };
 }
 function find(kept) { const root = kept && document.getElementById(kept.id), el = root && (kept.step >= 0 ? root.querySelectorAll('.step')[kept.step] : kept.child >= 0 ? root.children[kept.child] : root); return el ? { el, part: kept.part } : null; }
 

@@ -274,7 +274,7 @@ export default async function (ctx) {
     ctx.describe(`Globe turned to ${me.name}: ${fmt.big(me.in24)} residents were born abroad, ${fmt.pct(me.share, 1)} of the population; ${fmt.big(me.out24)} people born there live in other countries.`); ctx.invalidate();
   }
   function choose(j, swing) { const p = mine.all[j]; if (!p) return; st.sel = j; mark(lists.mine, j); v.set({ line: 0 }); if (swing) { const m = slerp(AT[mine.i], AT[p.other], 0.5); turn(Math.atan2(m[1], m[0]) / RAD, clamp(Math.asin(clamp(unit(m)[2], -1, 1)) / RAD, -40, 45), 1, { dur: 1000 }); aim(); } v.to({ line: 1 }, { dur: 600, delay: swing ? 600 : 0 }); }
-  const box = ctx.controls(), who = ui.country(box, { label: 'Country', value: st.id, aggregates: false, on: id => { if (id in ix) open(id); } });
+  const box = ctx.controls(), who = ui.country(box, { label: 'Country', value: st.id, aggregates: false, file: false, on: id => { if (id in ix) open(id); } });
   const way = ui.choice(box, { label: 'Show', options: [['came', 'who came'], ['left', 'who left']], value: st.way, on: x => { st.way = x; open(st.id, 300); } });
   const two = box.appendChild(h('div', { class: 'pair' })), free = () => v.to({ lon: v.target('lon') + ((yaw.value - v.target('lon') + 540) % 360) - 180, lat: tilt.value }, { dur: 200, ease: 'out' });
   const yaw = ui.range(two, { label: 'Turn', min: -180, max: 180, step: 1, value: 10, format: x => Math.round(Math.abs(x)) + '°' + (x < 0 ? ' W' : ' E'), on: free }), tilt = ui.range(two, { label: 'Tilt', min: -60, max: 75, step: 1, value: 35, format: x => Math.round(Math.abs(x)) + '°' + (x < 0 ? ' S' : ' N'), on: free });

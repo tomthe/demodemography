@@ -5,9 +5,8 @@
 //   node tools/shot.mjs pyramid --step last --eval "document.getElementById('pyramid-year').value=2060; document.getElementById('pyramid-year').dispatchEvent(new Event('input'))"
 //   options: --out file.png  --page index (use the built page)  --still (reduced motion)  --you 1985,DEU  --hover x,y (stage px)  --drag x0,y0,x1,y1  --scale 2  --head (include the chapter head)  --below (enter each step from the one after it, scrolling up)  --full (text below the steps)
 import { createRequire } from 'node:module'; import { mkdirSync, writeFileSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { tmpdir } from 'node:os'; import { execSync } from 'node:child_process';
-import { serve } from './serve.mjs';
+import { serve, SIZES } from './serve.mjs';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(join(execSync('npm root -g').toString().trim(), 'playwright')); }
-const SIZES = { desktop: [1440, 900], laptop: [1280, 720], short: [1185, 640], wide: [1920, 1080], pane: [720, 900], phone: [390, 844], small: [360, 640], side: [844, 390] };
 const a = process.argv.slice(2), opt = {}, pos = []; for (let i = 0; i < a.length; i++) a[i].startsWith('--') ? (opt[a[i].slice(2)] = a[i + 1] && !a[i + 1].startsWith('--') ? a[++i] : true) : pos.push(a[i]);
 const ch = pos[0] || 'line', film = String(opt.film || '1800').split(',').map(Number), sizes = String(opt.size || 'desktop').split(',');
 const out = opt.out || join(tmpdir(), `shot-${ch}.png`); mkdirSync(dirname(out), { recursive: true });

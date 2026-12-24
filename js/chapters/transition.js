@@ -304,7 +304,7 @@ export default async function (ctx) {
     if (waits() && !ctx.still) { const k = (ctx.now / 2200) % 1; ring(r + 3 + 20 * ease.out(k), 2.5, theme.a('accent', 1 - k)); }
     dot(g, c.x, c.y, r, hollow ? theme.a('ground', 0.72) : theme.age(c.m)); ring(r + 4, 2, theme.ground); ring(r + 1.5, 3, theme.ink); if (hollow) ring(r - 1.5, 3, theme.age(c.m)); g.restore();
   }
-  const box = ctx.controls(), who = ui.country(box, { label: 'Follow a country', value: st.id, aggregates: false, about: 'deaths', on: id => { st.id = id; tell(); } });
+  const box = ctx.controls(), who = ui.country(box, { label: 'Follow a country', value: st.id, aggregates: false, about: 'deaths', file: false, on: id => { st.id = id; tell(); } });
   const when = ui.scrub(box, { label: 'Year', min: 1950, max: 2100, value: st.year, speed: 9, on: y => { st.year = y; look(y); if (ctx.step === LAST) v.set({ year: y }); tell(); } });
   ui.toggle(box, { label: 'Show every country’s path', value: false, on: b => { st.all = b; } });
 

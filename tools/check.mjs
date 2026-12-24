@@ -7,9 +7,9 @@
 //      and no kept picture (`ctx.plate()`) is out of date: the same moment painted afresh has to look the same
 // Exit code 1 if anything is wrong.
 import { createRequire } from 'node:module'; import { readFileSync, readdirSync, existsSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url'; import { execSync } from 'node:child_process';
-import { serve } from './serve.mjs';
+import { serve, SIZES } from './serve.mjs';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(join(execSync('npm root -g').toString().trim(), 'playwright')); }
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), SIZES = { desktop: [1440, 900], laptop: [1280, 720], short: [1185, 640], wide: [1920, 1080], pane: [720, 900], phone: [390, 844], small: [360, 640], side: [844, 390] };
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const a = process.argv.slice(2), opt = {}; for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[i + 1] && !a[i + 1].startsWith('--') ? a[++i] : true;
 const sizes = String(opt.size || 'desktop,phone').split(','), only = (opt.ch || opt.only) && String(opt.ch || opt.only).split(','), bad = [], note = [];
 

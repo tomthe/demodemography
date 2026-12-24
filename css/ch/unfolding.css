@@ -1,3 +1,3 @@
 #unfolding .slide .ctl:last-child .lab { display: none; } /* the heading of the step says it; the legend stays for screen readers */
 #unfolding .result { margin-top: 14px; min-height: 4.4em; font-weight: 500; }
-@media (max-width: 999px) { #unfolding .result { min-height: 3em; } }
+@media (max-width: 999px), not all and (min-aspect-ratio: 9/10) { #unfolding .result { min-height: 3em; } }

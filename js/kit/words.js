@@ -16,7 +16,7 @@ function open(a) {
 
 export function words() {
   addEventListener('click', e => {
-    const a = e.target.closest?.('a.term'); if (a && !e.metaKey && !e.ctrlKey) { if (open(a)) e.preventDefault(); return; }
+    const a = e.target.closest?.('a.term'); if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { if (open(a)) e.preventDefault(); return; }
     if (pop && (!pop.contains(e.target) || e.target.closest('a'))) close();
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && pop) { e.stopPropagation(); close(true); } }, true);

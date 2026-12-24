@@ -1,11 +1,10 @@
 // Uses the whole built page the way a reader does, with real keys, wheel, mouse and finger: node tools/reader.mjs [--size desktop,phone]
-//   the arrow keys, the dialog "Add yourself", the contents, a chapter from end to end, a slider, a country picker, the card of a word, a link and the way back, the notes,
-//   a wide formula with the keyboard alone, a reload in the middle of a chapter, and another day
+//   the arrow keys, the dialog "Add yourself", the contents, the address, a chapter from end to end, a slider, a control beside the picture of the step before, a country picker, also with
+//   a lost connection, the card of a word, a link and the way back, a link into a new tab, the notes, a wide formula with the keyboard alone, a reload in the middle of a chapter, and another day
 // check.mjs looks at the chapters one by one; this one looks at what lies between them. Exit code 1 if anything is wrong.
 import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { join } from 'node:path';
-import { serve } from './serve.mjs';
+import { serve, SIZES } from './serve.mjs';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(join(execSync('npm root -g').toString().trim(), 'playwright')); }
-const SIZES = { desktop: [1440, 900], laptop: [1280, 720], pane: [720, 900], phone: [390, 844], small: [360, 640], side: [844, 390] };
 const k = process.argv.indexOf('--size'), sizes = (k > 0 ? process.argv[k + 1] : 'desktop,phone').split(','), srv = await serve(), browser = await pw.chromium.launch(); let wrong = 0;
 
 async function read(size) {
@@ -31,13 +30,25 @@ async function read(size) {
   const range = page.locator('#tempo .step:last-of-type input[type=range]').first(), value = () => range.evaluate(i => i.closest('.ctl').querySelector('output').textContent); await range.evaluate(i => i.scrollIntoView({ block: 'center', behavior: 'instant' })); await T(1200);
   const v0 = await value(); await range.focus(); for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft'); const v1 = await value(), box = await range.boundingBox(); await page.mouse.click(box.x + box.width * 0.85, box.y + box.height / 2); const v2 = await value(); say(new Set([v0, v1, v2]).size === 3, `slider: ${v0}, by key ${v1}, by mouse ${v2}`);
 
+  const hashAt = async css => { await show(css, 'start'); await T(700); await show(css, 'start'); await T(300); return page.evaluate(() => location.hash); }, on = id => page.evaluate(id => [...document.querySelectorAll(`#${id} .step`)].findIndex(s => s.classList.contains('on')), id);
+  const poster = await hashAt('#age .part-card'), plain = await hashAt('#headlines .press'); say(poster === '#age' && plain === '#headlines', `address: ${poster} on the poster of a part, ${plain} in the chapter without a picture`);
+  if (w >= 1000) { // beside the picture of one step the controls of the next one are in sight
+    await show('#unknown', 'start'); await page.waitForSelector('#unknown .step:nth-of-type(5) input', { state: 'attached' }); await T(900); const slide = () => page.evaluate(() => { const s = [...document.querySelectorAll('#unknown .step')].find(e => e.querySelector('input[type=range]')), i = s.querySelector('input'); scrollBy({ top: i.getBoundingClientRect().top - innerHeight * 0.8, behavior: 'instant' }); return [...document.querySelectorAll('#unknown .step')].indexOf(s); });
+    await slide(); await T(900); const its = await slide(); await T(900); const was = await on('unknown'), b = await page.locator('#unknown .step input[type=range]').first().boundingBox(); await page.mouse.click(b.x + b.width * 0.8, b.y + b.height / 2); await T(500); const now = await on('unknown'); await page.mouse.wheel(0, -h * 0.3); await T(700);
+    say(was === its - 1 && now === its && (await on('unknown')) < its, `a slider of step ${its} beside the picture of step ${was}: after the click the stage shows step ${now}, after turning back step ${await on('unknown')}`);
+  }
+
   await show('#pyramid', 'start'); await page.waitForSelector('#pyramid select', { state: 'attached' }); await T(600); await show('#pyramid select'); await T(2200); // the controls come with the drawing
   const p0 = await picture('pyramid'); await page.locator('#pyramid select').first().selectOption('NGA'); await T(2200); say(p0 !== (await picture('pyramid')), 'picker: another country, another picture');
+  const lost = r => r.abort('internetdisconnected'), pick = page.locator('#pyramid select').first(), missed = () => page.locator('#pyramid .missed').count(), n0 = errors.length; await page.route('**/data/c/FRA.json', lost); await pick.selectOption('FRA'); await T(4200); const back = [await pick.inputValue(), await missed()]; await page.unroute('**/data/c/FRA.json', lost); errors.length = n0; await pick.selectOption('FRA'); await T(1500);
+  say(back.join() === 'NGA,1' && (await pick.inputValue()) === 'FRA' && !(await missed()), `lost connection: the picker goes back to ${back[0]} with ${back[1]} line about it, and at the second try to ${await pick.inputValue()} with ${await missed()}`);
 
   await show('#pyramid .step a.term'); await T(1200); const y0 = await y(); await press('#pyramid .step a.term'); await T(500); const card = await page.locator('.word-pop').boundingBox().catch(() => null);
   say(card && card.y >= 0 && card.y + card.height <= h && Math.abs((await y()) - y0) < 3, `the card of a word opens on the spot; the page moved by ${(await y()) - y0} px`); await page.keyboard.press('Escape'); await T(200); say((await page.locator('.word-pop').count()) === 0 && Math.abs((await y()) - y0) < 3, 'and closes with Escape');
 
   await press('#pyramid .step a.term'); await T(300); const link = page.locator('.word-pop > a'); if (await link.count()) { const to = await link.getAttribute('href'); await press('.word-pop > a'); await T(1800); const there = await page.evaluate(q => Math.round(document.querySelector(q).getBoundingClientRect().top), to); await page.goBack(); await T(1800); const back = (await y()) - y0; say(there > -h / 2 && there < h && Math.abs(back) < h / 2, `link to ${to}: it stands at ${there} px; the way back misses by ${back} px`); }
+
+  const jump = page.locator('#lifetable a[href="#tempo"]').first(); if (await jump.count()) { await show('#lifetable .step:last-of-type'); await page.waitForSelector('#lifetable .controls input', { state: 'attached' }); await T(500); await jump.evaluate(a => a.scrollIntoView({ block: 'center', behavior: 'instant' })); await T(900); const y1 = await y(); await jump.click({ modifiers: ['Control'] }); await T(700); say(Math.abs((await y()) - y1) < 3, `a link opened in a new tab leaves this one where it is (${(await y()) - y1} px)`); for (const p of page.context().pages()) if (p !== page) await p.close(); }
 
   await show('#gompertz details summary'); await T(1500); await show('#gompertz details summary'); await press('#gompertz details summary'); say(await page.evaluate(() => document.querySelector('#gompertz details').open), 'the notes open');
   await page.evaluate(() => { const d = document.querySelector('#unfolding details.maths'); d.scrollIntoView(); d.querySelector('summary').focus({ preventScroll: true }); }); await T(900); await page.keyboard.press('Enter'); await T(500); await page.keyboard.press('Tab'); for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight'); await T(500);
@@ -45,7 +56,7 @@ async function read(size) {
   const line = p => p.evaluate(() => { const s = [...document.querySelectorAll('.step')].filter(e => e.getBoundingClientRect().top < innerHeight * 0.5).pop(); return [s.closest('section').id, Math.round(s.getBoundingClientRect().top)]; }), near = (a, b) => a[0] === b[0] && Math.abs(a[1] - b[1]) < 5;
   await page.evaluate(() => document.querySelector('.toc a[href="#frailty"]').click()); await T(1200); for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, h * 0.4); await T(140); } await T(800); const at = await line(page), hash = await page.evaluate(() => location.hash);
   await page.reload(); await T(2200); const again = await line(page); say(near(at, again) && hash === '#frailty', `reload: ${at.join(' ')} before, ${again.join(' ')} after, address ${hash}`); await page.close();
-  const day = await page.context().newPage(); await day.goto(`http://127.0.0.1:${srv.port}/index.html`); await day.waitForTimeout(1500); await day.locator('.go-on').locator('visible=true').first().click({ timeout: 4000 }).catch(() => {}); await day.waitForTimeout(2000); const on = await line(day); say(near(at, on), `another day: the first screen leads back to ${on.join(' ')}`);
+  const day = await page.context().newPage(); await day.goto(`http://127.0.0.1:${srv.port}/index.html`); await day.waitForTimeout(1500); await day.locator('.go-on').locator('visible=true').first().click({ timeout: 4000 }).catch(() => {}); await day.waitForTimeout(2000); const later = await line(day); say(near(at, later), `another day: the first screen leads back to ${later.join(' ')}`);
   const wide = await day.evaluate(() => document.documentElement.scrollWidth - innerWidth); say(wide <= 0, `nothing is wider than the window (${wide} px)`); say(!errors.length, errors.length ? `errors: ${[...new Set(errors)].slice(0, 6).join(' | ')}` : 'no errors'); await day.context().close();
 }
 const done = await Promise.allSettled(sizes.map(read)); for (const d of done) if (d.status === 'rejected') { wrong++; console.log('✗ ', String(d.reason.message).split('\n').slice(0, 3).join(' ')); }

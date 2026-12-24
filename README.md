@@ -38,7 +38,7 @@ To put it online with GitHub Pages: *Settings → Pages → Deploy from a branch
 
 Plain HTML, CSS and JavaScript modules. No framework, no bundler, no tracking, no request to any other server.
 
-It needs a browser from 2023 or later (Chrome or Edge 117, Safari 16.4, Firefox 121). It has been tested in Chromium at window sizes from 360 to 1920 pixels, upright and sideways, and at the size of a laptop and of a phone in Firefox 162 and in WebKitGTK 2.52, which has the same engine as Safari. A look in Safari itself and on real phones is still to be done.
+It needs a browser from 2023 or later (Chrome or Edge 117, Safari 16.4, Firefox 121). It has been tested in Chromium in windows from 360 to 1920 pixels wide, among them the shapes of phones and tablets, upright and sideways, and at the size of a laptop and of a phone in Firefox 162 and in WebKitGTK 2.52, which has the same engine as Safari. A look in Safari itself and on real phones is still to be done.
 
 | | |
 |---|---|

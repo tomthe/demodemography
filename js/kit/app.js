@@ -16,7 +16,7 @@ function keepPlace(s) {
   const y = reading(), at = e => { const r = e.getBoundingClientRect(); return { el: e, part: (y - r.top) / Math.max(1, r.height), w: innerWidth, h: innerHeight }; };
   if (scrollY < 4) { place = null; return; }
   if (s) { const e = s.step >= 0 && s.steps[s.step], p = e && at(e); place = p && p.part >= 0 && p.part <= 1 ? p : at([...s.root.children].find(c => c.getBoundingClientRect().bottom > y) || s.root); }
-  else { const e = [...document.querySelectorAll('main > *, body > *')].find(c => { const r = c.getBoundingClientRect(); return r.height && r.top <= y && r.bottom > y && getComputedStyle(c).position !== 'fixed' && c.tagName !== 'MAIN'; }); place = e ? at(e) : null; }
+  else { const e = [...document.querySelectorAll('.map > *, [data-plain] > *, .back > *')].find(c => { const r = c.getBoundingClientRect(); return r.top <= y && r.bottom > y; }); place = e ? at(e) : null; } // the contents, a chapter without a picture, what comes after the last chapter
 }
 function backToPlace() {
   // on a phone the bar of the browser and the keyboard change the height all the time; there only the width counts
@@ -58,7 +58,7 @@ function readScroll(force) {
     if (q.top > vh * 0.65) { if (s._wantStep > 0) s.goto(0); continue; } // after a jump back to its beginning
     const lineY = reading(); let k = 0;
     s.steps.forEach((e, i) => { if (e.getBoundingClientRect().top < lineY) k = i; });
-    s.goto(k);
+    s.goto(s.onStage(k));
   }
   if (Math.abs(grown) > 1) scrollBy(0, grown);
   keepPlace(scenes.find(s => { const r = s.root.getBoundingClientRect(); return r.top <= reading() && r.bottom > reading(); }));
@@ -77,10 +77,11 @@ function furniture(current) {
   const max = document.documentElement.scrollHeight - vh; me.style.top = 14 + (Math.min(1, Math.max(0, scrollY / max || 0))) * (vh - 28) + 'px';
   for (const [a, el] of links) { const on = current && el === current.root; if (on !== a.hasAttribute('aria-current')) on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }
 }
-/** The address goes with the reader, so that the chapter in front of them can be passed on. One attempt per chapter: where the page is a guest, the browser may refuse. */
-let told = null;
+/** The address goes with the reader, so that the chapter in front of them can be passed on. On the poster of a part it names the part. One attempt per chapter: where the page is a guest, the browser may refuse. */
+let told = null, plain = []; // plain: the chapters without a picture
 function address(current) {
-  if (!current || aim) return; const to = current === scenes[0] && current.step <= 0 ? '' : '#' + current.id; if (to === told) return; told = to; if (to === location.hash) return;
+  const el = plain.find(e => { const r = e.getBoundingClientRect(); return r.top < vh * 0.5 && r.bottom > vh * 0.5; }) || current?.root.closest('[id]'); if (!el || aim) return;
+  const to = current === scenes[0] && current.step <= 0 ? '' : '#' + el.id; if (to === told) return; told = to; if (to === location.hash) return;
   try { history.replaceState(history.state, '', to || location.pathname + location.search); } catch { /* then it stays as it is */ }
 }
 /** A link for readers who come back another day, or nothing. */
@@ -135,21 +136,25 @@ function buildDock() {
   const paint = () => { const p = you.get(); pill.classList.toggle('empty', !p); pill.innerHTML = `<i></i><span>${p ? 'Born ' + p.born : 'Add yourself'}</span>`; pill.setAttribute('aria-label', p ? `You: born ${p.born}. Change` : 'Add yourself: birth year and country'); };
   paint(); you.on(paint);
   const P = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h3.5v13H3zM9.5 1.5H13v13H9.5z"/></svg>', R = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1L14 8 3.5 15z"/></svg>';
-  const pause = h('button', { type: 'button', class: 'pill icon', id: 'motion', onclick: () => { clock.still = !clock.still; lab(); scenes.forEach(s => (s.dirty = true)); } });
+  const pause = h('button', { type: 'button', class: 'pill icon', id: 'motion', onclick: () => { clock.still = !clock.still; document.documentElement.classList.toggle('still', clock.still); lab(); scenes.forEach(s => (s.dirty = true)); } });
   const lab = () => { pause.innerHTML = clock.still ? R : P; pause.setAttribute('aria-label', clock.still ? 'Turn motion on' : 'Turn motion off'); pause.title = pause.getAttribute('aria-label'); }; lab();
   const list = h('button', { type: 'button', class: 'pill icon', id: 'contents-open', 'aria-label': 'Contents', title: 'Contents', 'aria-controls': 'contents', html: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5h14v2H1zM1 7h14v2H1zM1 11.5h9v2H1z"/></svg>', onclick: () => openToc(!toc.classList.contains('open')) });
   const dock = h('div', { class: 'dock' }, pill, pause, list); document.body.append(dock);
   let was = scrollY; addEventListener('scroll', () => { const y = scrollY, end = document.documentElement.scrollHeight - innerHeight - y < 80; if (Math.abs(y - was) < 8 && !end) return; dock.classList.toggle('away', y > was && y > innerHeight * 0.6 && !end); was = y; }, { passive: true }); // only narrow windows act on .away
 }
 
-/** Right and left arrow keys walk through the steps, for talks and for people who dislike scrolling. */
+/** Right and left arrow keys walk through the steps, for talks and for people who dislike scrolling. A block of text that is higher than the window gets more than one stop. */
 function keys() {
+  let goal = 0, until = 0; // where the last key is still taking the page
   addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'].includes(e.key) || e.target.closest?.('input,select,textarea,dialog,[role=slider],.scroll[tabindex],math[tabindex],.toc')) return;
     if (e.key.startsWith('Page') && !document.fullscreenElement) return;
-    const wide = beside(), stops = [...document.querySelectorAll('.map, .part-card, .ch-head, .step, .ch-foot')].map(el => { const r = el.getBoundingClientRect(), t = r.top + scrollY; return el.classList.contains('step') ? t - (wide ? 0.04 : 0.5) * vh : el.classList.contains('ch-foot') ? t - vh * 0.3 : t; });
-    const fwd = e.key === 'ArrowRight' || e.key === 'PageDown', y = scrollY, to = fwd ? stops.find(t => t > y + 12) : stops.filter(t => t < y - 12).pop();
-    if (to != null) { e.preventDefault(); scrollTo({ top: to, behavior: clock.still ? 'auto' : 'smooth' }); }
+    const stops = []; let was = null; for (const el of document.querySelectorAll('.map, .part-card, .ch-head, .press, .step, .ch-foot')) {
+      const step = el.classList.contains('step'), t = el.getBoundingClientRect().top + scrollY - vh * (step ? (beside() ? 0.04 : 0.5) : el.classList.contains('ch-foot') ? 0.3 : 0);
+      if (was && !was.step) for (let q = was.t; t - q > vh + 12; ) stops.push((q += 0.86 * vh)); stops.push(t); was = { step, t };
+    }
+    const fwd = e.key === 'ArrowRight' || e.key === 'PageDown', y = performance.now() < until ? goal : scrollY, to = fwd ? stops.find(t => t > y + 12) : stops.filter(t => t < y - 12).pop();
+    if (to != null) { e.preventDefault(); goal = to; until = performance.now() + 900; scrollTo({ top: to, behavior: clock.still ? 'auto' : 'smooth' }); }
   });
 }
 
@@ -167,7 +172,7 @@ export async function start({ shell = true } = {}) {
   if (shell) { buildRail(); buildDock(); keys(); words(); paper(); }
   // blocks of text without a drawing: their module gets the element when the reader comes near; until then the plain HTML stands there
   const near = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { near.unobserve(e.target); import(`../chapters/${e.target.dataset.plain}.js`).then(m => m.default(e.target)).catch(console.error); } }, { rootMargin: '150% 0%' });
-  for (const el of document.querySelectorAll('[data-plain]')) near.observe(el);
+  plain = [...document.querySelectorAll('[data-plain]')]; for (const el of plain) near.observe(el);
   new ResizeObserver(() => { layoutDirty = true; for (const s of scenes) if (!s.asleep) s.resize(); }).observe(document.documentElement);
   addEventListener('toggle', () => requestAnimationFrame(reach), true); document.fonts?.addEventListener?.('loadingdone', reach); addEventListener('keydown', e => { if (e.key === 'Tab') reach(); }, true); // when a note is opened, when the font of its formula has arrived, and at the latest when somebody looks for it
   addEventListener('resize', () => { layoutDirty = true; aim = null; backToPlace(); for (const s of scenes) if (!s.asleep) s.resize(); });
@@ -176,7 +181,7 @@ export async function start({ shell = true } = {}) {
   const was = TEST ? null : reloaded(); if (!TEST) { addEventListener('pagehide', () => keep(place)); document.addEventListener('visibilitychange', () => document.hidden && keep(place)); }
   if (was) { try { history.scrollRestoration = 'manual'; setTimeout(() => { history.scrollRestoration = 'auto'; }, 4000); } catch { /* the browser may do it too */ } standAt(was); }
   else if (location.hash.length > 1) requestAnimationFrame(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { unfold(el).scrollIntoView(); aimAt(el); } });
-  addEventListener('click', e => { if (e.defaultPrevented) return; const a = e.target.closest?.('a[href^="#"]'), el = a && document.getElementById(a.getAttribute('href').slice(1)); aim = null; if (el) { leave(); unfold(el); requestAnimationFrame(() => aimAt(el)); } });
+  addEventListener('click', e => { if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; const a = e.target.closest?.('a[href^="#"]'), el = a && document.getElementById(a.getAttribute('href').slice(1)); aim = null; if (el) { leave(); unfold(el); requestAnimationFrame(() => aimAt(el)); } });
   addEventListener('popstate', e => comeBack(e.state?.left));
   addEventListener('hashchange', () => { const el = document.getElementById(location.hash.slice(1)); if (el && !aim && Math.abs(el.getBoundingClientRect().top) < innerHeight / 3) aimAt(el); }); // an address typed by hand; the way back to where one was reading is left alone
   for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, () => aimAt(null), { passive: true, capture: true });

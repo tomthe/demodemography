@@ -54,7 +54,11 @@ The seven parts open with full-screen posters: `js/chapters/openers.js`.
 ```
 
 Ground and accent come from the part: parts 1 to 4 are `light p1` ... `light p4`, parts 5 to 7 are `dark p5` ... `dark p7`.
-On wide screens the text column is on the left and `ctx.box` is the free area to its right. Below 1000 px the stage sticks to the top (56% of the height, 52% on phones) and the text scrolls under it: **every picture has to work in a 390 x 440 px stage too.** A phone held sideways (landscape, up to 999 px wide and 620 px high; `beside()` in `js/kit/scene.js`) shows the text on the left and the picture on the right, in a stage of about 460 x 390 px, laid out as on a phone.
+The shape of the window decides about the layout; `css/base.css`, `beside()` and `measure()` in `js/kit/scene.js` ask the same questions.
+
+* **About as wide as high, or wider (9:10), from 1000 px on:** the text column stands over the picture, on the left, and `ctx.box` is the free area to its right. Between 1200 and 1000 px the column gives way first, so that the box keeps about 600 px. In a high window (1280 x 1024, a tablet) the stage is lower than the window and stands in its middle: a box is never much higher than wide. Only `.scrolly.high` keeps the full height (the opening).
+* **The same shape, but narrower** (half a screen, a phone held sideways): text on the left, picture on the right, in a stage of 55% of the width, at most 65% as high as the window is wide. `ctx.phone` is true there: 960 x 950 gives a stage of 528 x 624 px, a phone on its side one of 464 x 390.
+* **Higher than wide** (phones, tablets held upright, a narrow pane): the stage sticks to the top (56% of the height, 52% on phones) and the text scrolls under it. **Every picture has to work in a 390 x 440 px stage too.**
 `<output data-out="e0"></output>` in the text is filled by `ctx.out('e0', '82.3')`, so text and picture always agree.
 
 ## The scene API
@@ -69,14 +73,14 @@ export default async function (ctx) {
   const bars = ctx.series(101);                    // an animated array
 
   const box = ctx.controls();                      // the .controls element in the last step
-  ui.country(box, { value: ctx.home, on: async id => { ... ctx.invalidate(); } });
+  const who = ui.country(box, { value: ctx.home, on: id => { ... } });      // its figures are loaded by now: await data.country(id) answers at once
 
   let x, y;                                        // scales, rebuilt in resize()
   return {
     resize() { const b = ctx.box; x = linear([0, 100], [b.x, b.r]); ... },
     step(i, prev) { v.to({ logK: i >= 1 ? 1 : 0 }, { dur: 1200 }); },  // declarative: must be right after ANY jump
     frame(dt, now) { const g = ctx.g; g.clearRect(0, 0, ctx.W, ctx.H); ...; return stillMoving; },
-    you(p) { },                                    // the reader changed birth year or country (may be null)
+    you(p) { who.set(ctx.home, true); },           // the reader changed birth year or country (p may be null)
   };
 }
 ```
@@ -86,12 +90,15 @@ export default async function (ctx) {
 * `ui.country(..., { about: 'deaths' })` in charts of deaths, `about: 'people'` in charts of people: a note under the picker says where the UN's figures for that country are known to be weak or come from a model.
 * `outlook(c, born, now)` -> `{ f, m, ages, left }`: the ages that half of the women and half of the men of a birth year will pass if they are alive today, by cohort. Use it wherever the reader's own future appears, so that every chapter gives the same answer.
 * `c.the` is the name inside a sentence ("the Netherlands"), `c.name` the name on a label.
-* `ctx.values({...})` -> `v.to({a: 1}, {dur, delay, ease})`, `v.set({...})`, read `v.a`, `v.target('a')`. `ctx.series(n, init)` -> `s.to(array, {dur, stagger: i => ms, ease})`, `s.set(array)`, read `s.v[i]`. Interrupting them is always safe; a value that still waits for its delay starts sooner when it is asked again with a shorter one.
+* `ctx.values({...})` -> `v.to({a: 1}, {dur, delay, ease})`, `v.set({...})`, read `v.a`, `v.target('a')`. `ctx.series(n, init)` -> `s.to(array, {dur, stagger: i => ms, ease})`, `s.set(array)`, read `s.v[i]`. Interrupting them is always safe. A value that still waits for its delay from an earlier step starts sooner when it is asked again with a shorter one; within one step the first word counts, so a closing `v.to(rest)` leaves the films of the step alone.
 * `frame` runs only when something changed: an animated value moves, the pointer moves, a control changed, `ctx.invalidate()`, or the last `frame` returned `true`. Return `true` while time-based motion is running and `false` afterwards. Draw everything from state each time; the canvas can be thrown away and recreated at any moment.
 * `const wall = ctx.plate()` -> `wall(g, key, q => { ... }, { box, x0, x1, at, more })`: a picture that is dear to draw and stands still. It is painted once, again only when `key` or the stage has changed, and copied in every frame. What grows is shown strip by strip (`x1`), what moves is moved as a picture (`at`), what arrives is painted on top (`more`). Hundreds of lines never go into one path: 430 lines with a gradient take Firefox 66 ms in one path, 35 ms one by one and 0.4 ms as a plate.
 * Nothing may hold the page up for more than 50 ms. While loading, `await ctx.pause()` between pieces of work (it gives way to the browser after 12 ms). `resize` may be a generator: it is worked off in slices and nothing is drawn until it is done. A calculation that is needed both ways is a generator too, run by `atOnce(it)` or `slowly(it)` from the kit.
 * Far from the reader a scene gives its canvas back. A chapter with large pictures of its own drops them in `sleep()`, returned next to `resize`; when the reader comes back, `resize` runs again.
-* `on` of a country picker returns its promise: if the figures do not arrive, the picker goes back and says so. If a whole chapter does not load, its text stays and the stage offers to try again.
+* **Whatever takes time, `on` returns as a promise**, in every control. Then the control waits for it: of several quick choices only the last one counts, and if the figures do not arrive the control goes back to what the picture shows and says so in a line below. `on(value, mine)` gets a second argument: after an `await` ask `if (!mine()) return;` before touching the picture. Nothing in `on` may be left half done.
+* `ui.country` loads the file of the country before it calls `on`, so `on` never hears of a country whose figures are missing. `file: false` is for chapters that have the figures of all countries at hand. `set(id, true)` does exactly what a reader does who chooses it, with all these precautions: use it for `you`, for "swap" buttons and for a film that needs another country. `set(id)` only moves the control.
+* If a whole chapter does not load, its text stays and the stage offers to try again.
+* **A control works at any time.** Beside the picture of one step the controls of its neighbours can be in sight. Whoever uses one of them brings its step onto the stage first, so in `on` the step of the control is always `ctx.step`; only `you`, a film or a promise may come at another moment, and they must leave the picture of the current step as it is.
 * On paper and without scripts (`css/plain.css`) the canvas is replaced by its `aria-label`, so that sentence must say what the first picture shows. An `<output>` needs its first value in the HTML.
 * Time comes from `ctx.now`, `ctx.stepTime`, `dt`. Never use `Date.now()`, `setTimeout`, CSS animations or `requestAnimationFrame` for motion: the reader can switch motion off, and tests freeze the clock.
 * `ctx.onPointer({ move(p), leave(), grab(p), drag(p), drop(p), tap(p) })`: return something truthy from `grab` only when the pointer is on something draggable (otherwise touch readers cannot scroll the page), and `'x'` when it moves only sideways: then a finger that goes up or down still scrolls. `ctx.cursor('grab')`. Everything that can be dragged also has a slider or button.
@@ -100,10 +107,11 @@ export default async function (ctx) {
 * `ctx.numbers(() => ({ caption, head: [...], rows: [[...]] }))` adds "The numbers behind the picture", a table of the current state. Every chapter with data has one.
 * `ctx.describe('...')` updates the text alternative of the canvas when the picture changes meaning.
 * `ctx.you.get()` -> `{born, country}` or `null`; `ctx.you.age()`; `ctx.home` -> the reader's country or 'DEU'.
-* `ctx.still` is true when motion is off: finished states only.
+* `ctx.still` is true when motion is off: finished states only, also for what moves by itself every few seconds, and also when the reader switches motion off in the middle of a film. A `ui.scrub` that the chapter has started jumps to its end by itself.
+* A finger always leaves the stage with the tap. What the tap has shown (`tap`, or `ctx.tip`) stays until the finger touches something else; `leave` comes only then.
 
 Controls (`ui`, all native inputs, all return a handle with `.value` and `.set(v, fire)`):
-`ui.range(parent, {label, min, max, step, value, format, on})`, `ui.choice(parent, {label, options: [[value, text]], value, on})`, `ui.country(parent, {label, value, aggregates, on})`, `ui.select(...)`, `ui.toggle(...)`, `ui.button(parent, {label, kind: '' | 'quiet' | 'accent', icon: 'play' | 'again', on})`, `ui.scrub(parent, {label: 'Year', min, max, value, speed, on})` (slider with play button; values are fractional while playing), `ui.readout(parent, {value, label})`, `ui.legend(parent, items)`, `ui.row(parent)`.
+`ui.range(parent, {label, min, max, step, value, format, on})`, `ui.choice(parent, {label, options: [[value, text]], value, on})`, `ui.country(parent, {label, value, aggregates, about, file, on})`, `ui.select(...)`, `ui.toggle(...)`, `ui.button(parent, {label, kind: '' | 'quiet' | 'accent', icon: 'play' | 'again', on})`, `ui.scrub(parent, {label: 'Year', min, max, value, speed, on})` (slider with play button; values are fractional while playing), `ui.readout(parent, {value, label})`, `ui.legend(parent, items)`, `ui.row(parent)`.
 
 Drawing (first argument is the context): `text(g, str, x, y, {size, weight, face: 'text' | 'display' | 'math', color, align, base, halo, alpha, rotate, italic})`, `block` (wrapped text), `line`, `dot(g, x, y, r, color, ring)`, `curve(g, n, i => [x, y], color, width)`, `area(g, n, i => [x, y], y0, fill, alpha)`, `arrow`, `callout(g, {x, y, tx, ty, lines, color, halo})`, `axisX(g, scale, y, {ticks, format, color, rule, label, grid})`, `axisY(...)`, `person(g, x, y, height, age, color)` (a figure that grows with age, a dot when small), `roundRect`.
 Scales: `linear([d0, d1], [r0, r1])`, `log(...)`, `mixScale(a, b, k)`; `.invert`, `.ticks(n)`.
@@ -146,7 +154,7 @@ Demographic methods are in `js/demog.js`, described in `js/DEMOG.md` and tested 
 
 ```
 node tools/shot.mjs <id>                                        # every step, desktop
-node tools/shot.mjs <id> --step all --size desktop,pane,phone   # all layouts
+node tools/shot.mjs <id> --step all --size desktop,tablet,half,pane,phone   # all layouts
 node tools/shot.mjs <id> --step 2 --film 0,150,300,600,900,1500,2500 --cols 4   # a filmstrip of one transition
 node tools/shot.mjs <id> --step last --eval "..."               # after changing a control
    --you 1985,DEU   --hover 900,400   --drag 700,500,900,300   --still   --head   --full   --out /path/file.png   --below
@@ -154,7 +162,7 @@ node tools/shot.mjs <id> --step last --eval "..."               # after changing
 
 Every step is entered from its neighbour, as a reader would: from the step above, or with `--below` from the step after it, scrolling up. Look at the pictures at full size (`--step 3 --size desktop` gives one picture of 1440 x 900), not only at the overview: small overlaps are invisible in a contact sheet. The last step stays pinned longer than the others so that its controls can be used in peace.
 
-`node tools/labels.mjs <id>[,<id>] [--size short,phone]` records every label that a chapter draws, at the end of every step, and reports labels that collide, are cut off, lie under the buttons or the age rail, run into the text, or are too small. It does not see labels that lie on lines or dots. The size `short` (1185 x 640) is a low laptop window, where most collisions happen. `side` (844 x 390) is a phone held sideways. The buttons take about 235 x 55 px at the top right on windows from 1000 px up, and lie at the bottom right below that.
+`node tools/labels.mjs <id>[,<id>] [--size short,phone]` records every label that a chapter draws, at the end of every step, and reports labels that collide, are cut off, lie under the buttons or the age rail, run into the text, or are too small. It does not see labels that lie on lines or dots. Look with `--ms 20000` as well, because some words arrive only when a long film is over. The sizes are in `tools/serve.mjs`; any other one can be given as `1180x820`. `short` (1185 x 640) is a low laptop window and `tablet` (1024 x 768) the narrowest one with the text over the picture: most collisions happen there. `half` (960 x 950) is half a screen, `high` (1024 x 1366) a tablet held upright, `side` (844 x 390) a phone held sideways. The buttons take about 235 x 55 px at the top right where the text stands over the picture, and lie at the bottom right elsewhere.
 
 `node tools/check.mjs --ch <id>` checks one chapter: text rules, every step on desktop and phone, every control, errors, empty pictures, speed. `node tools/check.mjs` does it for the whole built page.
 

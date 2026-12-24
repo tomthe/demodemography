@@ -85,7 +85,7 @@ dfn { scroll-margin-top: 42vh; }
 .stage .over { position: absolute; inset: 0; pointer-events: none; }
 .stage .over > * { position: absolute; }
 .stage .over button, .stage .over input, .stage .over select, .stage .over a, .stage .over .hit { pointer-events: auto; }
-.steps { grid-area: 1 / 1; position: relative; z-index: 2; pointer-events: none; padding-inline: var(--gutter); }
+.steps { grid-area: 1 / 1; position: relative; z-index: 2; pointer-events: none; padding-inline: var(--gutter); column-gap: var(--gap); /* measure() in js/kit/scene.js reads both here */ }
 .step { min-height: 92vh; min-height: 92svh; display: flex; align-items: center; padding-block: 6vh; }
 .step > * { pointer-events: auto; width: var(--col); }
 .step:last-child { min-height: 122vh; min-height: 122svh; padding-bottom: 36vh; } /* keeps the picture pinned while the reader plays */
@@ -178,7 +178,7 @@ select option { color: #190f2e; background: #fff; }
 
 /* ---------- When something does not arrive ---------- */
 .sorry { position: absolute; z-index: 3; inset: 0; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; color: var(--ink-2); font-size: 18px; } .sorry p { max-width: 24em; margin: 0; }
-@media (min-width: 1000px) { .chapter .sorry { left: calc(var(--gutter) + var(--col)); } .chapter .flip .sorry { left: 0; right: calc(var(--gutter) + var(--col)); } }
+@media (min-width: 1000px) and (min-aspect-ratio: 9/10) { .chapter .sorry { left: calc(var(--gutter) + var(--col)); } .chapter .flip .sorry { left: 0; right: calc(var(--gutter) + var(--col)); } }
 .missed { margin: 8px 0 0; font-size: 16px; font-weight: 600; }
 
 /* ---------- Contents map: seven bands, sunrise to night ---------- */
@@ -235,7 +235,17 @@ dialog::backdrop { background: #190f2e73; }
 dialog h2 { font-size: 30px; margin-bottom: 10px; } dialog .controls { margin-top: 14px; }
 dialog p { font-size: 17px; color: #554b66; }
 
-@media (max-width: 999px) {
+/* Three layouts, by the shape of the window. About as wide as it is high, or wider, and from 1000 px on: the text beside the picture, as above. The same, but narrower
+   (a phone on its side, half a screen): beside each other in two columns, at the end of this file. Higher than wide: the picture above the text.
+   beside() and measure() in js/kit/scene.js ask the same questions. */
+@media (min-width: 1000px) and (max-width: 1199px) and (min-aspect-ratio: 9/10) { /* a tablet on its side: the text gives way first, so that the pictures keep 600 px or more */
+  :root { --less: calc(1200px - 100vw); --gutter: max(34px, 60px - var(--less) * .186); --col: max(316px, 380px - var(--less) * .457); --gap: max(28px, 48px - var(--less) * .143); }
+  .step p { font-size: 17.5px; } .step h3 { font-size: 27px; }
+}
+@media (min-width: 1000px) and (min-aspect-ratio: 9/10) { /* a picture must not be much higher than wide: in a high window the stage is lower than the window and stands in its middle */
+  .scrolly:not(.high) > .stage { --most: calc((100vw - 2 * var(--gutter) - var(--col) - var(--gap)) * .95 + 118px); height: min(100svh, var(--most)); top: max(0px, (100svh - var(--most)) / 2); }
+}
+@media (max-width: 999px), not all and (min-aspect-ratio: 9/10) {
   .scrolly, .scrolly.flip { display: block; }
   .stage { height: 56vh; height: 56svh; z-index: 3; box-shadow: 0 1.5px 0 var(--rule); }
   .steps, .scrolly.flip .steps { display: block; z-index: 1; }
@@ -260,15 +270,17 @@ dialog p { font-size: 17px; color: #554b66; }
   .rail { width: 22px; } .rail .track { right: 6px; width: 5px; } .rail .me { right: 1px; }
   .stage { height: 52vh; height: 52svh; }
 }
+/* motion off, by the system or by the button: everything is at its end at once */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+.still *, .still *::before, .still *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 @media (forced-colors: active) { .choice input:checked + span, .btn { border: 3px solid; } }
 
-/* A phone on its side, or a window zoomed to the utmost: too low for a picture above the text, so the text stands beside it, as in a wide window (beside() in js/kit/scene.js). */
-@media (min-width: 560px) and (max-width: 999px) and (max-height: 620px) and (orientation: landscape) {
+/* A phone on its side, half a screen, or a window zoomed to the utmost: too low for a picture above the text, so the text stands beside it, as in a wide window. */
+@media (min-width: 560px) and (max-width: 999px) and (min-aspect-ratio: 9/10) {
   .chapter .scrolly, .chapter .scrolly.flip { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); }
-  .chapter .stage { grid-area: 1 / 2; height: 100vh; height: 100svh; box-shadow: none; }
+  .chapter .stage { grid-area: 1 / 2; height: 100vh; height: min(100svh, 65vw); top: max(0px, (100svh - 65vw) / 2); box-shadow: none; }
   .chapter .steps, .chapter .scrolly.flip .steps { grid-area: 1 / 1; display: block; padding: 0 20px 0 max(var(--gutter), env(safe-area-inset-left, 0px)); }
   .step { min-height: 92svh; padding: 8vh 0; align-items: center; } .step:last-child { min-height: 122svh; padding-bottom: 40vh; }
   .step p { font-size: 16.5px; line-height: 1.42; } .step h3 { font-size: 23px; }

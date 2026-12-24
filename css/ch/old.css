@@ -4,7 +4,7 @@
 #old .two .ctl { align-content: start; }
 #old .two select { padding-right: 32px; }
 #old .step .verdict { margin-top: 12px; font-size: 17px; line-height: 1.42; min-height: 4.26em; } /* room for three lines: the controls below stay where they are */
-@media (min-width: 1000px) and (max-height: 720px) {
+@media (min-width: 1000px) and (min-aspect-ratio: 9/10) and (max-height: 720px) {
   #old .step .verdict { margin-top: 8px; font-size: 16px; }
   #old .step .controls { gap: 9px; margin-top: 10px; }
   #old .step > * > .controls > .ctl:has(.choice) { display: flex; align-items: center; gap: 14px; }

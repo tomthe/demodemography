@@ -82,8 +82,10 @@ class Theme {
 
 const MODULES = new URL('../chapters/', import.meta.url), TEST = typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
 const wait = ms => new Promise(r => setTimeout(r, ms));
-/** Does the text stand beside the picture? In wide windows, and on a phone held sideways (the end of css/base.css has the same numbers). */
-export const beside = () => innerWidth >= 1000 || (innerWidth >= 560 && innerHeight <= 620 && innerWidth > innerHeight);
+// The shape of the window decides about the layout, by the same questions as in css/base.css.
+const ask = q => (typeof matchMedia === 'undefined' ? { matches: true } : matchMedia(q)), SIDE = ask('(min-width: 560px) and (min-aspect-ratio: 9/10)'), WIDE = ask('(min-width: 1000px) and (min-aspect-ratio: 9/10)');
+/** Does the text stand beside the picture? Where the window is about as wide as it is high, or wider. On a phone held upright and on a tablet held upright the picture stands above the text. */
+export const beside = () => SIDE.matches;
 /** the line at which a step begins: 0.36 down the window, or 0.8 where the picture stands above the text */
 export const reading = () => innerHeight * (beside() ? 0.36 : 0.8);
 
@@ -96,6 +98,7 @@ export class Scene {
     this.step = -1; this.state = 'idle'; this.visible = false; this.perf = { n: 0, t: 0, max: 0 };
     this._anims = []; this._ticks = []; this._handlers = []; this._plates = [];
     this.pointer = { x: -1, y: -1, over: false, down: false };
+    for (const t of ['click', 'input', 'change']) root.addEventListener(t, e => this._used(e), true); // before the control itself hears of it
   }
 
   // ---- what chapter code uses
@@ -192,14 +195,14 @@ export class Scene {
     if (done && this._laying === it) { this._laying = null; this.dirty = true; if (this._wantStep != null) this.goto(this._wantStep); }
   }
 
-  /** canvas size, device pixels, and `box`: the part of the stage that the reading column leaves free */
+  /** canvas size, device pixels, and `box`: the part of the stage that the reading column leaves free. Column, gutter and gap are measured, because they shrink in narrow windows (css/base.css) */
   measure() {
     const r = this.stage.getBoundingClientRect(), W = Math.round(r.width), H = Math.round(r.height);
-    const wide = innerWidth >= 1000, dpr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(7e6 / Math.max(1, W * H))));
+    const wide = WIDE.matches, dpr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(7e6 / Math.max(1, W * H))));
     const changed = W !== this.W || H !== this.H || dpr !== this.dpr || !this.canvas.width;
     this.W = W; this.H = H; this.dpr = dpr; this.compact = !wide; this.phone = W < 600;
-    const cs = getComputedStyle(this.root), px = n => parseFloat(cs.getPropertyValue(n)) || 0;
-    const gut = clamp(innerWidth * 0.05, 18, 84), col = wide && this.steps.length && !this.root.querySelector('.scrolly.full') ? gut + (px('--col') || 380) + clamp(innerWidth * 0.04, 28, 72) : gut;
+    const text = wide && this.steps[this.steps.length - 1]?.firstElementChild, cs = text && getComputedStyle(this.steps[0].parentElement);
+    const gut = text ? parseFloat(cs.paddingLeft) : clamp(innerWidth * 0.05, 18, 84), col = text ? gut + text.getBoundingClientRect().width + parseFloat(cs.columnGap) : gut;
     const flip = !!this.root.querySelector('.scrolly.flip'), left = flip ? gut : col, right = Math.max(flip ? col : gut, 34);
     const top = wide ? 70 : 26, bottom = wide ? 48 : 18;
     this.box = { x: left, y: top, w: W - left - right, h: H - top - bottom }; Object.assign(this.box, { r: W - right, b: H - bottom, cx: left + (W - left - right) / 2, cy: top + (H - top - bottom) / 2 });
@@ -216,9 +219,19 @@ export class Scene {
   _call(name, ...args) { try { const r = this.api?.[name]?.(...args); if (typeof r?.then === 'function') r.then(null, e => console.warn(`[${this.id}] ${name}: ${e.message}`)); return r; } catch (e) { const m = `${name}: ${e.message}`; if (this._err?.message !== e.message) console.error(`[${this.id}] ${name}:`, e); this._err = e; this._said = m; } }
   goto(i) {
     this._wantStep = i; if (this.state !== 'ready' || this._laying || i === this.step) return;
-    const prev = this.step; this.step = i; this._t0 = clock.now; this.dirty = true;
+    const prev = this.step; this.step = i; this._t0 = clock.now; this.dirty = true; this.tip.hide();
     this.steps.forEach((s, k) => s.classList.toggle('on', k === i));
     this._call('step', i, prev);
+  }
+  /** Beside the picture of one step the controls of the next, or of the last, may already be in sight. Whoever uses one of them means that step: it takes the stage, and keeps it until the reader arrives there or turns away. */
+  _used(e) {
+    const el = e.target.closest?.('.step'), k = this.steps.indexOf(el); if (k < 0 || this.state !== 'ready' || !e.target.closest('button, input, select, label')) return;
+    if (k !== this.step || this._held) this._held = { k, top: el.getBoundingClientRect().top }; this.goto(k);
+  }
+  /** the step that belongs on the stage when step k has reached the reading line */
+  onStage(k) {
+    const held = this._held; if (!held) return k; const moved = this.steps[held.k].getBoundingClientRect().top - held.top;
+    if (k !== held.k && Math.abs(k - held.k) < 2 && (held.k > k ? moved < 48 : moved > -48)) return held.k; this._held = null; return k;
   }
   show(on) { if (on === this.visible) return; this.visible = on; if (on) { this.dirty = true; this._call('enter'); } else { this.tip.hide(); this._call('leave'); } }
 
@@ -228,7 +241,7 @@ export class Scene {
     if (!this.visible) return; this._seen = true;
     let on = this.dirty || this._live;
     for (const a of this._anims) on = a._update(now) || on;
-    for (const t of this._ticks) on = t(dt, now) || on;
+    for (const t of this._ticks) try { on = t(dt, now) || on; } catch (e) { if (this._err?.message !== e.message) console.error(`[${this.id}] tick:`, e); this._err = e; } // one chapter must not stop the clock of all
     if (!on) return;
     this.dirty = false;
     const t0 = performance.now();
@@ -237,15 +250,16 @@ export class Scene {
   }
 
   _bindPointer() {
-    const el = this.stage, P = this.pointer; let grabbed = null, sx = 0, sy = 0, moved = 0;
+    const el = this.stage, P = this.pointer; let grabbed = null, sx = 0, sy = 0, moved = 0, tapped = -1;
     const pos = e => { const r = el.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top; const p = { x, y, dx: x - P.x, dy: y - P.y, touch: e.pointerType === 'touch', target: e.target }; P.x = x; P.y = y; return p; };
     const ours = e => e.target === this.canvas || e.target === el || e.target.classList?.contains('over') || e.target.closest?.('.pass');
     const each = (name, p) => { if (this._laying || this.asleep) return; for (const k of this._handlers) { let r; try { r = k[name]?.(p); } catch (e) { if (this._err?.message !== e.message) console.error(`[${this.id}] pointer ${name}:`, e); this._err = e; } if (r) return r; } };
     el.addEventListener('pointermove', e => { const p = pos(e); P.over = true; moved += Math.abs(p.dx) + Math.abs(p.dy); if (grabbed) each('drag', p); else if (ours(e)) each('move', p); else each('leave', p); this.dirty = true; });
-    el.addEventListener('pointerleave', () => { P.over = false; if (!grabbed) each('leave'); this.dirty = true; });
+    el.addEventListener('pointerleave', e => { P.over = false; if (!grabbed && !(e.pointerType === 'touch' && tapped === clock.now)) each('leave'); this.dirty = true; }); // a finger always leaves with the tap; what it asked for stays until it does something else
+    addEventListener('pointerdown', e => { if (tapped >= 0 && e.pointerType === 'touch' && !el.contains(e.target)) { tapped = -1; each('leave'); this.dirty = true; } }, { passive: true });
     el.addEventListener('pointerdown', e => { if (!ours(e) || e.button > 0) return; const p = pos(e); P.down = true; sx = p.x; sy = p.y; moved = 0; grabbed = each('grab', p) || null; if (grabbed) { try { el.setPointerCapture(e.pointerId); } catch {} if (!p.touch) e.preventDefault(); } this.dirty = true; });
     el.addEventListener('touchstart', e => { if (grabbed && grabbed !== 'x') e.preventDefault(); }, { passive: false }); // 'x': dragged sideways only, so with touch-action: pan-y a finger can still scroll from here
-    const up = e => { if (!P.down) return; P.down = false; const p = pos(e); if (grabbed) each('drop', p); if (moved < 8 && Math.hypot(p.x - sx, p.y - sy) < 8 && e.type !== 'pointercancel') each('tap', p); grabbed = null; this.dirty = true; };
+    const up = e => { if (!P.down) return; P.down = false; const p = pos(e); if (grabbed) each('drop', p); if (moved < 8 && Math.hypot(p.x - sx, p.y - sy) < 8 && e.type !== 'pointercancel') { each('tap', p); tapped = clock.now; } grabbed = null; this.dirty = true; };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }
 }
