@@ -188,10 +188,10 @@ export default async function line_(ctx) {
     const r = Math.max(1.1, hs.s * 0.33); for (let i = 0; i < hs.n; i++) { const a = front - B[i]; if (a >= 0 && a < D[i]) { g.fillStyle = theme.age(a); g.fillRect(x - r, hs.Y(a) - r, r * 2, r * 2); } }
     line(g, 0, hs.base, W, hs.base, theme.ink, 1.5);
     for (let t = Math.ceil(hs.left / 20) * 20; t < hs.right; t += 20) { const xx = hs.X(t); if (xx < 24 || xx > W - 36) continue; line(g, xx, hs.base, xx, hs.base + 6, theme.ink, 1.5); text(g, String(t), xx, hs.base + 23, { size: 14, weight: 600, color: theme.ink, align: 'center' }); }
-    for (const a of [20, 40, 60, 80]) if (!(ctx.phone && mine && Math.abs(mine.age - a) < 5)) text(g, a === 80 ? 'age 80' : String(a), W - 34, hs.Y(a) + 5, { size: 14, weight: 600, color: theme.ink, align: 'right', halo: rgba(theme.ground, 0.85), alpha: after });
+    for (const a of [20, 40, 60, 80]) if (!(ctx.phone && mine && Math.abs(hs.Y(a) - hs.Y(mine.age) + 10) < 20)) text(g, a === 80 ? 'age 80' : String(a), W - 34, hs.Y(a) + 5, { size: 14, weight: 600, color: theme.ink, align: 'right', halo: rgba(theme.ground, 0.85), alpha: after });
     // a large year is pushed along by the present, then makes way for "today"
     const big = ctx.phone ? 46 : clamp(W * 0.066, 60, 104); if (p < 1) text(g, String(Math.floor(front)), x + big * 0.2, hs.Y(42), { size: big, weight: 800, face: 'display', color: theme.ink, alpha: clamp((W - x - big * 2.7) / 70) * clamp((now - sweep0 - 100) / 400) });
-    text(g, 'today', x - 8, hs.Y(100) - 8, { size: 17, weight: 800, face: 'display', color: theme.ink, align: 'right', halo: theme.ground, haloWidth: 7, alpha: after });
+    text(g, 'today', x - 8, Math.min(hs.Y(100) - 8, mine ? hs.Y(mine.age) - 32 : 1e9), { size: 17, weight: 800, face: 'display', color: theme.ink, align: 'right', halo: theme.ground, haloWidth: 7, alpha: after });
     g.restore();
 
     if (after >= 1 && ctx.step <= 0) tell(g, now);

@@ -206,13 +206,14 @@ export default async function (ctx) {
 
     const come = y => smooth((v.front - SOFT - y) / 8), small = { size: ctx.phone ? 13 : 15, color: theme.ink2 }, last = come(END - 6), edge = X(EST + 0.5), near = Math.max(0, (ctx.phone ? 21 : 40) - (high(hist[END - FIRST].by65) - high(hist[END - FIRST].by15))) / 2; // the two numbers at the right keep apart
     for (const [key, w] of [['by65', 2.2], ['by15', ctx.phone ? 3.6 : 5]]) { curve(g, n, xy(key), theme.ground, w + 5); curve(g, Math.min(n, now + 1), xy(key), theme.ink, w); if (n > now + 1) curve(g, n - now, i => xy(key)(now + i), theme.ink, w, { dash: [0.1, w * 1.9] }); }
+    const me = marks(hist, solid);
     for (const [key, dy, words] of [['by65', ctx.phone ? 2 : 4, ['are 65', 'or older']], ['by15', 9, ['have fewer than', '15 years left']]]) {
       const [x0, y0] = xy(key)(0), x = X(END), y = high(hist[END - FIRST][key]) + (key === 'by65' ? near : -near), whole = i => String(Math.round(hist[i][key]));
       text(g, whole(0), x0 - 9, y0 + dy, { size: ctx.phone ? 14 : 17, weight: 800, color: theme.ink, align: 'right', alpha: come(FIRST) });
-      if (!ctx.phone || N * pitch > 200) text(g, whole(now), edge + 6, xy(key)(now)[1] + (key === 'by15' ? -10 : ctx.phone ? 17 : 21), { size: ctx.phone ? 14 : 17, weight: 800, color: theme.ink, halo: theme.ground, alpha: come(EST) });
+      const yn = xy(key)(now)[1] + (key === 'by15' ? -10 : ctx.phone ? 17 : 21); if ((!ctx.phone || N * pitch > 200) && !me.some(([x, y]) => Math.abs(x - edge - 6) < 44 && Math.abs(y - yn) < 32)) text(g, whole(now), edge + 6, yn, { size: ctx.phone ? 14 : 17, weight: 800, color: theme.ink, halo: theme.ground, alpha: come(EST) });
       const w = text(g, whole(END - FIRST), x + (ctx.phone ? 9 : 12), y + Z.say * 0.36, { size: Z.say, weight: 800, face: 'display', color: theme.ink, alpha: last }); if (!ctx.phone) words.forEach((t, i) => text(g, t, x + w + 20, y - 3 + i * 17, { ...small, alpha: last }));
     }
-    if (!ctx.phone) for (const [y, why, below, align] of [[1960, 'famine in China', 'by15', 'left'], [2021, 'Covid-19', 'by65', 'right']]) { const x = X(y), y0 = high(hist[y - FIRST].by15) + 5, y1 = high(hist[y - FIRST][below]) + 22; line(g, x, y0, x, y1, theme.a('ink', come(y)), 1.5); text(g, why, x + (align === 'right' ? 5 : -5), y1 + 14, { size: 14, color: theme.ink, align, halo: theme.ground, alpha: come(y) }); } // two years whose death rates show in the thick line
+    if (!ctx.phone) for (const [y, why, below, align] of [[1960, 'famine in China', 'by15', 'left'], [2021, 'Covid-19', 'by65', 'right']]) { const x = X(y), y0 = high(hist[y - FIRST].by15) + 5, y1 = high(hist[y - FIRST][below]) + 22; const near = align === 'right' && me.some(q => Math.abs(q[0] - x) < 70 && Math.abs(q[1] - y1) < 60), y2 = y1 + (near ? 20 : 0); line(g, x, y0, x, y2, theme.a('ink', come(y)), 1.5); text(g, why, x + (align === 'right' && !near ? 5 : -5), y2 + 14, { size: 14, color: theme.ink, align: near ? 'left' : align, halo: theme.ground, alpha: come(y) }); } // to the other side of the line if the reader's own passes here // two years whose death rates show in the thick line
     { const i = hist.findIndex(q => q.by65 > q.by15), x = X(FIRST + i - 0.5), y = high(hist[i].by65); line(g, x, top - 4, x, y - 5, theme.a('ink', come(1996)), 1.5); text(g, ctx.phone ? '1995' : 'they cross', x, top - 8, { ...small, align: 'center', alpha: come(1996) }); }
     for (const y of [1950, 2000, 2050, 2100]) text(g, String(y), X(y), bottom() + Z.ax + 9, { size: Z.ax, color: theme.ink2, align: 'center', alpha: come(y - 8) });
     line(g, edge, top - 4, edge, bottom() + 4, theme.a('ink', 0.5 * come(EST)), 1); text(g, 'projection', edge + 6, top - 8, { ...small, alpha: come(EST) });
@@ -220,11 +221,13 @@ export default async function (ctx) {
     reader(g, hist, solid); if (ctx.phone) { const o = { ...small, color: theme.ink, align: 'right', halo: theme.ground, alpha: last }; text(g, 'the last 15 years', X(END), top + (N * pitch > 200 ? 17 : 9), o); text(g, '65 or older', X(END), high(hist[END - FIRST].by65) + 20, o); }
     if (hot?.year) line(g, X(hot.year), top - 4, X(hot.year), bottom() + 4, theme.ink, 1.5);
   }
+  /** where the reader stands today, turns 65 and has fewer than 15 years left */
+  function marks(hist, solid) { const p = ctx.you.get(); if (!p) return []; const y1 = Math.min(solid, p.born + 99); return [Math.min(Math.floor(TODAY), y1), p.born + 65, crossing(world, p.born)].filter(y => y >= Math.max(FIRST, p.born) && y <= y1).map(y => [X(y), high(above(hist[y - FIRST].pop, y - p.born))]); }
   /** the reader climbs through the crowd, because more and more of it is younger, and crosses both lines */
   function reader(g, hist, solid) {
     const p = ctx.you.get(); if (!p) return; const y0 = Math.max(FIRST, p.born), y1 = Math.min(solid, p.born + 99), now = Math.min(Math.floor(TODAY), y1), P = y => [X(y), high(above(hist[y - FIRST].pop, y - p.born))]; if (y1 <= y0) return;
     curve(g, y1 - y0 + 1, i => P(y0 + i), theme.ground, 7); if (now > y0) curve(g, now - y0 + 1, i => P(y0 + i), theme.you, 3); if (y1 > now) curve(g, y1 - now + 1, i => P(now + i), theme.you, 3, { dash: [0.1, 6.5] });
-    const o = { size: Z.c, weight: 700, color: theme.you, halo: theme.ground }, [x, y] = P(now); dot(g, x, y, 5.5, theme.you, theme.ground); text(g, 'you', x + 11, y + 15, o);
+    const o = { size: Z.c, weight: 700, color: theme.you, halo: theme.ground }, [x, y] = P(now); dot(g, x, y, 5.5, theme.you, theme.ground); text(g, 'you', x + 11, y + (p.born + 65 <= now && now - p.born - 65 < 14 ? -8 : 15), o);
     [p.born + 65, crossing(world, p.born)].forEach((t, i) => { if (!t || t < FIRST || t > y1) return; const [x, y] = P(t); dot(g, x, y, 4, theme.you, theme.ground); if (!ctx.phone) text(g, String(t), x + (i ? -11 : 10), y + (i ? -9 : 19), { ...o, align: i ? 'right' : 'left' }); });
   }
   /** first year in which somebody born then has fewer than 15 years left, by the death rates of that year */

@@ -284,9 +284,10 @@ export default async function (ctx) {
     const year = (t, str, o) => { const [dx] = aside(t, 0), p = see(t + dx, 0, 0), q = see(t + dx, 0, 5); if (inside(q)) { line(g, ...p, ...q, theme.ink3, 1.5); text(g, str, q[0], q[1] + z(), quiet({ align: 'center', halo: DARK, haloWidth: 4, ...o })); } return q; };
     const age = (a, str, o) => { const [dx, dz] = aside(side, a), p = see(side + dx, 0, dz - a * s), q = see(side + dx + 5 * out, 0, dz - a * s); if (inside(q)) { line(g, ...p, ...q, theme.ink3, 1.5); text(g, str, q[0] + 5 * out, q[1] + z() * 0.5, quiet({ align: right ? 'left' : 'right', halo: DARK, haloWidth: 4, ...o })); } return q; };
     const bold = { color: INK, weight: 700, size: z() + 2 }, T = k && place(k) + 0.5, c = k && v[k.at], mark = !k ? null : k.kind === 'age' ? age(T, `age ${Math.round(c)}`, bold) : T >= west ? year(T, Math.round(c), bold) : null, near = q => mark && Math.hypot(q[0] - mark[0], q[1] - mark[1]) < 3 * z();
+    const m = k || !ctx.you.get() ? null : ends(), under = q => m && q[0] + 5 < m[0] + 14 + 5.4 * z() && q[0] + 48 > m[0] + 6 && q[1] + z() * 0.5 > m[1] - 10 - z() && q[1] - z() * 0.5 < m[1] - 2; // the reader's year of birth stands there
     let q0; const free = q => (q0 && Math.abs(q[0] - q0[0]) < 32 && Math.abs(q[1] - q0[1]) < z() - 4 ? false : (q0 = q));    // on a small land some names would cover each other
     for (let y = 1750; y <= 2020; y += (long ? 50 : 10) * (ctx.step === LAST && (ctx.compact || !long) ? 2 : 1)) { const t = y - X0; if (t > west - 3 && t < east && !near(see(t + aside(t, 0)[0], 0, 5)) && free(see(t + aside(t, 0)[0], 0, 5))) year(t, y); } q0 = null;
-    for (let a = 0; a <= 100; a += 20) if (!(a === 0 && !right) && !near(see(side + 5 * out, 0, -a * s)) && free(see(side + 5 * out, 0, -a * s))) age(a, a === 60 ? 'age 60' : a);
+    for (let a = 0; a <= 100; a += 20) if (!(a === 0 && !right) && !near(see(side + 5 * out, 0, -a * s)) && !under(see(side + 5 * out, 0, -a * s)) && free(see(side + 5 * out, 0, -a * s))) age(a, a === 60 ? 'age 60' : a);
   }
   /** what the lines on the walls mean, written up the corner that stands farthest out */
   function levelLabels(g) { if (noGL) return; const right = v.yaw >= 0, t = right ? west : east; for (const [u, s] of goal.ticks) if (u < ground(clamp(t, west + 0.01, east - 0.01), 0.5)) { const [x, y] = see(t, u * TALL, 0); text(g, s, x + (right ? -9 : 9), y + 5, quiet({ size: Math.max(13, z() - 1), align: right ? 'right' : 'left', halo: DARK, haloWidth: 4 })); } }
@@ -325,6 +326,7 @@ export default async function (ctx) {
   const shows = s => (noGL ? 'brightness: ' : 'height: ') + s;
   const corner = (g, big, small) => title(g, b.x + (ctx.phone ? 0 : 6), b.y - (ctx.phone ? 6 : 0), big, small);
   /** the reader's birth cohort walks across the land */
+  const ends = () => { const T = ctx.you.get().born - X0 + 0.5, n = Math.min(100, Math.floor(east - T)); return n - Math.max(0, Math.ceil(west - T)) < 2 ? null : pt(T + n, n); };
   function mine(g) {
     const me = ctx.you.get(); if (!me) return; const T = me.born - X0 + 0.5, a0 = Math.max(0, Math.ceil(west - T)), n = Math.min(100, Math.floor(east - T)) - a0; if (n < 2) return;
     const p = i => pt(T + a0 + i, a0 + i); curve(g, n + 1, p, DARK, 6, { alpha: 0.6 }); curve(g, n + 1, p, theme.you, 3); const q = p(n); dot(g, ...q, 5, theme.you, DARK); text(g, `born ${me.born}`, q[0] + 10, q[1] - 6, { size: z() + 1, weight: 700, color: theme.you, halo: DARK });

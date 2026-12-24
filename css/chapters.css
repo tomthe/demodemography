@@ -97,7 +97,6 @@
 
 /* transition */
 #transition .ghost { transition: opacity .4s; z-index: -1; }
-#transition .hint { transition: opacity .4s; padding: 1px 8px; border-radius: 12px; background: color-mix(in srgb, var(--ground) 82%, transparent); }
 
 /* momentum */
 #momentum .result { margin-top: 16px; min-height: 5.4em; font-weight: 500; }
