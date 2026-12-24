@@ -47,7 +47,7 @@ export default async function (ctx) {
   const LONG = SQ[1].n, spread = (n, seed) => { const r = demog.rng(seed); return Array.from({ length: n }, (_, j) => ((j + 0.5 + (r() - 0.5) * 0.86) / n) * LONG); };
   const births = spread(Math.round(LONG * PERYEAR.births), 3), moves = spread(Math.round(LONG * PERYEAR.moves), 5), track = (() => { const r = demog.rng(2); let y = 0; return [0, ...moves.map(() => (y = [-1, 0, 1].filter(z => z !== y)[r() < 0.5 ? 0 : 1]))]; })();
 
-  const v = ctx.values({ map: 1, sq: 0, lines: 0, shrink: 0, tip: 0, fly: 0, even: 0, wrap: 0, any: 0, roll: 0, play: 0, sweep: 0, ln: Math.log(LONG) });
+  const v = ctx.values({ map: 1, sq: 0, lines: 0, shrink: 0, tip: 0, fly: 0, even: 0, wrap: 0, any: 0, beat: 0, born: 0, moved: 0, rest: 1, land: 0, say: 0, wall: 0, sweep: 0, drop: 0, play: 0, ln: Math.log(LONG) });
   const st = { y: 1860, ny: 10, a: 20, na: 10, pick: null, found: {}, best: {} };
 
   // ---------------------------------------------------------------- geometry
@@ -166,33 +166,36 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- the same length of life, other events
   function drawAny(g) {
-    const k = clamp(v.any * 2) * clamp(1 - v.play * 2.5); if (k <= 0.01) return; const b = ctx.box, ph = ctx.phone, c = ctx.compact, e = ease.inOut(v.any), h = (b.h - (ph ? 24 : 40)) / 3, band = ph ? 20 : c ? 26 : 52, px = b.w / LONG;
-    g.save(); g.globalAlpha = k; const Y = j => b.y + h * j + (ph ? 0.72 : 0.7) * h, told = smooth((v.any - 0.75) * 4);
-    // the first row of the young, taken out of its block
-    { const q = SQ[1], x0 = lerp(G.rx, b.x, e), kk = lerp(G.k, px, e) * (LONG / (q.E / 10)), y = lerp(G.y[1] + G.band / 2, Y(0), e), t = lerp(G.band, band, e); for (const p of q.P) { if (p.u0 >= q.E / 10) break; const u1 = Math.min(p.u0 + p.len, q.E / 10); g.globalAlpha = k * SOFT; g.fillStyle = theme.age(q.a + p.a0 + p.len / 2); g.fillRect(x0 + p.u0 * kk + 0.5, y - t / 2, Math.max(0.6, (u1 - p.u0) * kk - 1.1), t); } g.globalAlpha = k; const P = q.P.find(p => p.j === 0); dot(g, x0 + (q.E / 10) * kk - (ph ? 3 : 6) * e, y, lerp(G.band * 0.56, ph ? 7 : 14, e), theme.age(q.a + P.a0 + P.len), theme.ground, ph ? 1.6 : 2.5); }
-    const upto = v.roll * LONG, gap = ph ? 0.5 : 1;
+    const k = clamp(v.any * 2), landed = +(v.land >= 1); if (k <= 0.01 || (v.rest <= 0.01 && landed >= 1)) return; const b = ctx.box, ph = ctx.phone, c = ctx.compact, e = ease.inOut(v.any), h = (b.h - (ph ? 24 : 40)) / 3, band = ph ? 20 : c ? 26 : 52, px = b.w / LONG;
+    g.save(); g.globalAlpha = k; const Y = j => b.y + h * j + (ph ? 0.72 : 0.7) * h, told = smooth((v.any - 0.75) * 4), h1 = G.wp * 0.72, kr = k * v.rest;
+    // the first row of the young, taken out of its block; in the last step it lands as the beginning of the wall
+    if (landed < 1) { const q = SQ[1], l = v.land, k1 = k * (moved() ? v.rest : 1 - landed), x0 = lerp(G.rx, b.x, e), kk = lerp(lerp(G.k, px, e), b.w / ROW, l) * (LONG / (q.E / 10)), y = lerp(lerp(G.y[1] + G.band / 2, Y(0), e), G.wy + h1 / 2, l), t = lerp(lerp(G.band, band, e), h1, l); for (const p of q.P) { if (p.u0 >= q.E / 10) break; const u1 = Math.min(p.u0 + p.len, q.E / 10); g.globalAlpha = k1 * lerp(SOFT, 0.3, l); g.fillStyle = theme.age(q.a + p.a0 + p.len / 2); g.fillRect(x0 + p.u0 * kk + 0.5, y - t / 2, Math.max(0.6, (u1 - p.u0) * kk - 1.1), t); } g.globalAlpha = moved() ? k1 : k; const P = q.P.find(p => p.j === 0); dot(g, x0 + (q.E / 10) * kk - (ph ? 3 : 6) * e * (1 - l), y, lerp(lerp(G.band * 0.56, ph ? 7 : 14, e), h1 * 0.62, l) * (1 + 0.4 * Math.sin(Math.PI * v.beat)), theme.age(q.a + P.a0 + P.len), theme.ground, ph ? 1.6 : 2.5); }
+    if (kr <= 0.01) { g.restore(); return; }
+    const gap = ph ? 0.5 : 1, up1 = v.born * LONG, up2 = v.moved * LONG;
     // women of 30: each lives one year of the ribbon at most; at a birth a new line starts
-    { const y = Y(1); g.globalAlpha = k * SOFT; g.fillStyle = theme.age(30.5); for (let u = 0; u < upto; u++) g.fillRect(b.x + u * px, y - band / 2, Math.min(1, upto - u, LONG - u) * px - gap, band); g.globalAlpha = k; const L = Math.min(ph ? 22 : c ? 34 : 64, y - band / 2 - (b.y + h + (ph ? 24 : c ? 32 : 48)) - 8); for (const u of births) { const f = clamp((upto - u) / 9); if (f <= 0) continue; const x = b.x + u * px, yy = y - band / 2; line(g, x, yy, x + L * f, yy - L * f, theme.age(1), ph ? 2.2 : 4.5); dot(g, x, yy, ph ? 3.4 : 7, theme.age(0), theme.ground, ph ? 1 : 2); } }
+    { const y = Y(1), upto = up1; g.globalAlpha = kr * SOFT; g.fillStyle = theme.age(30.5); for (let u = 0; u < upto; u++) g.fillRect(b.x + u * px, y - band / 2, Math.min(1, upto - u, LONG - u) * px - gap, band); g.globalAlpha = kr; const L = Math.min(ph ? 22 : c ? 34 : 64, y - band / 2 - (b.y + h + (ph ? 24 : c ? 32 : 48)) - 8); for (const u of births) { const f = clamp((upto - u) / 9); if (f <= 0) continue; const x = b.x + u * px, yy = y - band / 2; line(g, x, yy, x + L * f, yy - L * f, theme.age(1), ph ? 2.2 : 4.5); dot(g, x, yy, ph ? 3.4 : 7, theme.age(0), theme.ground, ph ? 1 : 2); } }
     // people of 23: at a move the line goes on at another address
-    { const y = Y(2), t = band * 0.4, off = band * 0.44; g.globalAlpha = k * SOFT; g.fillStyle = theme.age(23.5); moves.concat(LONG).forEach((u1, j) => { const u0 = j ? moves[j - 1] : 0; if (u0 < upto) g.fillRect(b.x + u0 * px, y + track[j] * off - t / 2, (Math.min(u1, upto) - u0) * px, t); }); g.globalAlpha = k; moves.forEach((u, j) => { if (u < upto) dot(g, b.x + u * px, y + track[j + 1] * off, ph ? 2.4 : 4.6, theme.ground, theme.age(23.5), ph ? 0.8 : 1.4); }); }
+    { const y = Y(2), t = band * 0.4, off = band * 0.44, upto = up2; g.globalAlpha = kr * SOFT; g.fillStyle = theme.age(23.5); moves.concat(LONG).forEach((u1, j) => { const u0 = j ? moves[j - 1] : 0; if (u0 < upto) g.fillRect(b.x + u0 * px, y + track[j] * off - t / 2, (Math.min(u1, upto) - u0) * px, t); }); g.globalAlpha = kr; moves.forEach((u, j) => { if (u < upto) dot(g, b.x + u * px, y + track[j + 1] * off, ph ? 2.4 : 4.6, theme.ground, theme.age(23.5), ph ? 0.8 : 1.4); }); }
     const rows = [['People in their twenties, 1860 to 1869', 1, 'death'], ['Women aged 30, in 2023', births.length, 'births'], ['People turning 23, in 2024', moves.length, 'moves']];
-    rows.forEach(([name, n, what], j) => { const y = b.y + h * j + (ph ? 24 : c ? 32 : 48), a = j ? smooth(v.roll * 4) : told; text(g, name, b.x, y, { size: ph ? 14 : c ? 16 : 19, weight: 700, color: theme.ink, alpha: a }); const w = text(g, what, b.r, y, { size: ph ? 14 : 19, weight: 700, color: theme.ink, align: 'right', alpha: a }); const m = j === 1 ? births.filter(u => u <= upto).length : j ? moves.filter(u => u <= upto).length : n; text(g, String(m), b.r - w - (ph ? 5 : 9), y + (ph ? 1 : 3), { size: ph ? 24 : 46, weight: 800, face: 'display', color: theme.ink, align: 'right', alpha: a }); });
-    const y = b.b - (ph ? 12 : 14), mid = b.cx, tw = ph ? 62 : 72; g.globalAlpha = k * told; arrow(g, mid - tw, y, b.x, y, theme.ink2, 1.5, 7); arrow(g, mid + tw, y, b.r, y, theme.ink2, 1.5, 7); text(g, '157 years lived', mid, y + 5, { size: ph ? 14 : 16, weight: 600, color: theme.ink, align: 'center' });
+    rows.forEach(([name, n, what], j) => { const y = b.y + h * j + (ph ? 24 : c ? 32 : 48), a = j ? smooth((j > 1 ? v.moved : v.born) * 4) : told; text(g, name, b.x, y, { size: ph ? 14 : c ? 16 : 19, weight: 700, color: theme.ink, alpha: a }); const w = text(g, what, b.r, y, { size: ph ? 14 : 19, weight: 700, color: theme.ink, align: 'right', alpha: a }); const m = j === 1 ? births.filter(u => u <= up1).length : j ? moves.filter(u => u <= up2).length : n; text(g, String(m), b.r - w - (ph ? 5 : 9), y + (ph ? 1 : 3), { size: ph ? 24 : 46, weight: 800, face: 'display', color: theme.ink, align: 'right', alpha: a }); });
+    const y = b.b - (ph ? 12 : 14), mid = b.cx, tw = ph ? 62 : 72; g.globalAlpha = kr * told; arrow(g, mid - tw, y, b.x, y, theme.ink2, 1.5, 7); arrow(g, mid + tw, y, b.r, y, theme.ink2, 1.5, 7); text(g, '157 years lived', mid, y + 5, { size: ph ? 14 : 16, weight: 600, color: theme.ink, align: 'center' });
     g.restore();
   }
 
   // ---------------------------------------------------------------- the last step: a box on 274 years
   const years = n => fmt.int(n < 1e4 ? n : Math.round(n / 10) * 10), long = n => (n < 9.95 ? fmt.num(n, 1) : years(n)), to = (a, n) => (n > 1 ? `${a} to ${a + n - 1}` : String(a)), ages = q => (q.a + q.na > 100 ? (q.a ? `ages ${q.a} and over` : 'all ages') : `${q.na > 1 ? 'ages' : 'age'} ${to(q.a, q.na)}`);
   const frameOf = () => { const { w } = G, x = w.X(st.y), y = w.Y(st.a + st.na), W = st.ny * w.s, H = st.na * w.s, off = Math.min(W, H) < 14 ? 10 : 0; return { x, y, W, H, hx: x + W + off, hy: y - off, off }; };
+  const moved = () => st.y !== 1860 || st.ny !== 10 || st.a !== 20 || st.na !== 10; // the reader has moved the box: the row of the step before is not the beginning of this wall
   function drawPlay(g) {
-    const shown = clamp(v.play * 1.7 - 0.7); if (shown <= 0.01) return; const { w, num, wy, wp } = G, b = ctx.box, ph = ctx.phone, c = ctx.compact, size = ph ? 13 : 14; g.save(); g.globalAlpha = shown;
+    const shown = v.play; if (shown <= 0.01) return; const { w, num, wy, wp } = G, b = ctx.box, ph = ctx.phone, c = ctx.compact, size = ph ? 13 : 14, axes = shown * smooth(v.sweep * 5); g.save(); g.globalAlpha = axes;
     for (let a = 0; a <= 100; a += ph ? 50 : 20) { line(g, w.x, w.Y(a), w.r, w.Y(a), theme.rule, 1); text(g, String(a), w.x - 7, w.Y(a) + 5, { size, color: theme.ink2, align: 'right' }); }
     g.save(); g.beginPath(); g.rect(0, 0, w.X(Y0 + NY * v.sweep), ctx.H); g.clip(); stamp(g, WALLMAP); g.restore();
     for (let t = 1800; t <= (ph ? 1900 : 2000); t += ph ? 100 : 50) { line(g, w.X(t), w.b, w.X(t), w.b + 5, theme.ink3, 1.5); text(g, String(t), w.X(t), w.b + 19, { size, color: theme.ink2, align: 'center' }); } text(g, String(Y0), w.x, w.b + 19, { size, color: theme.ink2 }); text(g, '2024', w.r, w.b + 19, { size, color: theme.ink2, align: 'right' });
-    const you = ctx.you.get(); if (you && you.born < 2024) { const t = you.born + 0.5, e = Math.min(2025 - t, 101); line(g, w.X(t), w.Y(0), w.X(t + e), w.Y(e), theme.you, 3); text(g, 'you', w.X(t) - 6, w.Y(0) - 6, { size: 15, weight: 700, color: theme.you, align: 'right', halo: theme.ground }); }
+    const you = ctx.you.get(); g.globalAlpha = shown * smooth(v.sweep * 10 - 9); if (you && you.born < 2024) { const t = you.born + 0.5, e = Math.min(2025 - t, 101); line(g, w.X(t), w.Y(0), w.X(t + e), w.Y(e), theme.you, 3); text(g, 'you', w.X(t) - 6, w.Y(0) - 6, { size: 15, weight: 700, color: theme.you, align: 'right', halo: theme.ground }); }
 
-    const f = frameOf(); g.fillStyle = theme.ground; g.globalAlpha = shown * 0.25; g.fillRect(f.x, f.y, f.W, f.H); g.globalAlpha = shown;
-    g.strokeStyle = theme.ground; g.lineWidth = 6; g.strokeRect(f.x, f.y, f.W, f.H); g.strokeStyle = theme.ink; g.lineWidth = 2.5; g.strokeRect(f.x, f.y, f.W, f.H); if (f.off) line(g, f.x + f.W, f.y, f.hx, f.hy, theme.ink, 2); dot(g, f.hx, f.hy, ph ? 6 : 7, theme.ink, theme.ground, 2);
+    // the box is set down on the map
+    const f = frameOf(), set = shown * smooth(v.drop * 2.5), z = lerp(1.6, 1, v.drop), cx = f.x + f.W / 2, cy = f.y + f.H / 2; g.save(); g.translate(cx, cy); g.scale(z, z); g.translate(-cx, -cy); g.fillStyle = theme.ground; g.globalAlpha = set * 0.25; g.fillRect(f.x, f.y, f.W, f.H); g.globalAlpha = set;
+    g.strokeStyle = theme.ground; g.lineWidth = 6; g.strokeRect(f.x, f.y, f.W, f.H); g.strokeStyle = theme.ink; g.lineWidth = 2.5; g.strokeRect(f.x, f.y, f.W, f.H); if (f.off) line(g, f.x + f.W, f.y, f.hx, f.hy, theme.ink, 2); dot(g, f.hx, f.hy, ph ? 6 : 7, theme.ink, theme.ground, 2); g.restore(); g.globalAlpha = shown * v.say;
 
     // one death's worth of life
     const q = count(st.y, st.ny, st.a, st.na), few = q.D < 29.5, big = ph ? 34 : c ? 46 : 62, n = few ? 0 : Math.exp(v.ln), today = count(2015, 10, st.a, st.na), ty = num + big * 0.8; let x = b.x;
@@ -202,14 +205,14 @@ export default async function (ctx) {
     if (st.said) text(g, st.said, b.x, ty + (ph ? 51 : c ? 22 : 28), { size: ph ? 13 : c ? 15 : 17, weight: 700, color: theme.ink });
 
     // the wall: always the same amount of life, with a dot for every death that falls into it. Here the crowd of dots does show the danger
-    const kx = b.w / ROW, h = wp * 0.72, gr = g.createLinearGradient(b.x, 0, b.x + b.w, 0); for (let j = 0; j <= 8; j++) gr.addColorStop(j / 8, theme.age(Math.min(100, st.a + (st.na * j) / 8)));
-    g.fillStyle = gr; g.globalAlpha = shown * 0.3; for (let r = 0; r < ROWS; r++) g.fillRect(b.x, wy + r * wp, b.w * clamp(v.sweep * ROWS - r), h); g.globalAlpha = shown;
+    const kx = b.w / ROW, h = wp * 0.72, wall = shown * +(v.land >= 1), end = lerp(moved() ? 0 : LONG, ROWS * ROW, v.wall), gr = g.createLinearGradient(b.x, 0, b.x + b.w, 0); for (let j = 0; j <= 8; j++) gr.addColorStop(j / 8, theme.age(Math.min(100, st.a + (st.na * j) / 8)));
+    g.fillStyle = gr; g.globalAlpha = wall * 0.3; for (let r = 0; r < ROWS; r++) g.fillRect(b.x, wy + r * wp, b.w * clamp(end / ROW - r), h); g.globalAlpha = wall;
     if (n) {
-      const gap = n * kx, tall = Math.max(0.5, h * lerp(0.62, 1, clamp((v.ln - 6) / 3))), rad = clamp(gap * 0.44, 0.5, tall), end = ROWS * ROW * v.sweep; g.beginPath();
-      for (let u = n; u <= end; u += n) { const row = Math.floor(u / ROW - 1e-9), x = b.x + (u - row * ROW) * kx, y = wy + row * wp + h / 2; g.moveTo(x + rad, y); g.ellipse(x, y, rad, tall, 0, 0, 6.2832); } // crowded dots get narrow, never low, so that the wall fills up
+      const gap = n * kx, tall = Math.max(0.5, h * lerp(0.62, 1, clamp((v.ln - 6) / 3))), rad = clamp(gap * 0.44, 0.5, tall); g.beginPath();
+      for (let u = n; u <= end + 1e-6; u += n) { const row = Math.floor(u / ROW - 1e-9), x = b.x + (u - row * ROW) * kx, y = wy + row * wp + h / 2; g.moveTo(x + rad, y); g.ellipse(x, y, rad, tall, 0, 0, 6.2832); } // crowded dots get narrow, never low, so that the wall fills up
       if (gap > 9) { g.strokeStyle = theme.ground; g.lineWidth = 2.5; g.stroke(); } g.fill();
     }
-    const note = [few ? '20,000 years lived' : '20,000 years lived at this rate, a dot for every death', ...(!few && today.D >= 29.5 && st.y + st.ny < 2016 ? [`At the same ages in 2015 to 2024: ${long(today.n)} years for every death`] : [])]; const under = b.w < 750; note.forEach((t, j) => text(g, t, under || !j ? b.x : b.r, wy + ROWS * wp + (ph ? 11 : 17) + (under ? j * (ph ? 15 : 19) : 0), { size: ph ? 13 : c ? 14 : 15, color: theme.ink2, align: under || !j ? 'left' : 'right' }));
+    g.globalAlpha = shown * smooth(v.wall * 5 - 4); const note = [few ? '20,000 years lived' : '20,000 years lived at this rate, a dot for every death', ...(!few && today.D >= 29.5 && st.y + st.ny < 2016 ? [`At the same ages in 2015 to 2024: ${long(today.n)} years for every death`] : [])]; const under = b.w < 750; note.forEach((t, j) => text(g, t, under || !j ? b.x : b.r, wy + ROWS * wp + (ph ? 11 : 17) + (under ? j * (ph ? 15 : 19) : 0), { size: ph ? 13 : c ? 14 : 15, color: theme.ink2, align: under || !j ? 'left' : 'right' }));
     g.restore();
   }
 
@@ -239,7 +242,9 @@ export default async function (ctx) {
   // the two answers of the task, found by trying every square of ten by ten
   const BEST = { dead: null, safe: null }; for (let y = Y0; y <= 2015; y++) for (let a = 0; a <= 91; a++) { const n = count(y, 10, a, 10).n; if (a <= 15 && !(n >= BEST.dead?.n)) BEST.dead = { y, a, n, ny: 10, na: 10 }; if (!(n <= BEST.safe?.n)) BEST.safe = { y, a, n, ny: 10, na: 10 }; }
   /** move the box; everything on the stage follows from it */
+  const THERE = { play: 1, rest: 0, land: 1, say: 1, wall: 1, sweep: 1, drop: 1 };
   function put(q, dur = 0) {
+    if (ctx.step === LAST && Object.keys(q).length) v.set(THERE); // whoever moves the box does not wait for the picture to be built
     Object.assign(st, q); st.ny = clamp(st.ny, 1, 50); st.na = clamp(st.na, 1, AGES); st.y = clamp(st.y, Y0, Y0 + NY - st.ny); st.a = clamp(st.a, 0, AGES - st.na); R.y.bounds?.(Y0, Y0 + NY - st.ny); R.a.bounds?.(0, AGES - st.na); for (const k in R) R[k].set(st[k]);
     const { D, n } = count(st.y, st.ny, st.a, st.na); if (D >= 29.5) v.to({ ln: Math.log(n) }, { dur }); told.textContent = ''; st.said = '';
     if (st.ny === 10 && st.na === 10) {
@@ -271,13 +276,21 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- steps
   const SAY = ['Dots for deaths in Sweden by year and age. Two squares of ten years by ten ages are enlarged, each with ten dots.', 'The same squares with the life lines: 319 lines in the square of the twenties, 16 in that of the eighties.', 'The pieces of the lines set in rows of 100 years: almost sixteen rows for the twenties, half a row for the eighties.', 'Both ribbons in ten rows with one death each: a row is 157 years long for the twenties and 5 for the eighties.', 'Three ribbons of 157 years: one death, 17 births, 65 moves.'];
   function step(i, prev) {
-    const quick = prev < 0 ? 0.6 : 1, go = (t, dur, delay = 0, ease = 'inOut') => v.to(t, { dur: dur * quick, delay: delay * quick, ease }), back = prev > i;
+    const jump = i >= 4 && prev !== i - 1 && prev !== i + 1, quick = jump ? 0 : prev < 0 ? 0.6 : 1, go = (t, dur, delay = 0, ease = 'inOut') => v.to(t, { dur: dur * quick, delay: delay * quick, ease }), back = prev > i;
     go({ map: +(i < 2) }, 500, i < 2 && back ? 500 : 0); go({ sq: 1 }, 1000, prev < 0 && i === 0 ? 350 : 0);
     go({ lines: +(i >= 1) }, i === 1 ? 2200 : 400, i === 1 ? 150 : 0, 'linear'); go({ shrink: +(i >= 2) }, 600, back ? 500 : 0);
     go({ tip: +(i >= 2) }, 800, back ? 300 : 450); go({ fly: +(i >= 2) }, back ? 700 : 1700, back ? 0 : 1250, 'linear');
     go({ even: +(i >= 3) }, 800, back ? 300 : 150); go({ wrap: +(i >= 3) }, 1300, back ? 0 : 950);
-    go({ any: +(i >= 4) }, 900); if (i === 4 && !(v.roll === 1 && back)) { v.set({ roll: 0 }); go({ roll: 1 }, 1700, 700, 'linear'); }
-    go({ play: +(i === LAST) }, 800); if (i === LAST) { v.set({ sweep: 0 }); go({ sweep: 1 }, 1300, 200); put({}); } else ctx.describe(SAY[i]);
+    // one row after the other: the row of the 157 years, the births, the moves
+    go({ any: +(i >= 4) }, 900);
+    if (i === 4 && prev === 3) { v.set({ beat: 0, born: 0, moved: 0 }); go({ beat: 1 }, 300, 850, 'linear'); go({ born: 1 }, 1600, 1100, 'linear'); go({ moved: 1 }, 1600, 3000, 'linear'); }
+    else if (i === 4 || jump) v.set({ beat: 1, born: 1, moved: 1 }); else if (i === LAST) go({ beat: 1, born: 1, moved: 1 }, 1, 400);
+    // the last step: the first row becomes the beginning of the wall, the wall grows, the map is drawn, the box is set down
+    if (i !== LAST) { const d = prev === LAST ? 1 : 0, by = i === 4; go({ play: 0 }, 220 * d); go({ land: 0 }, by ? 450 * d : d, by ? 180 : 900); go({ rest: 1 }, by ? 250 * d : d, by ? 350 : 900); if (!d) v.set({ say: 0, wall: 0, sweep: 0, drop: 0 }); ctx.describe(SAY[i]); }
+    else {
+      if (jump) v.set(THERE); else { const t = moved() ? 650 : 0; v.set({ play: 1, say: 0, wall: 0, sweep: 0, drop: 0 }); go({ rest: 0 }, 300); go({ land: 1 }, 700, 300); go({ say: 1 }, 250, 950 - t); go({ wall: 1 }, 900, 1050 - t, 'linear'); go({ sweep: 1 }, 1000, 1800 - t); go({ drop: 1 }, 350, 2750 - t, 'out'); }
+      put({});
+    }
   }
   function frame() {
     const { g, W, H } = ctx; g.clearRect(0, 0, W, H); drawMap(g);

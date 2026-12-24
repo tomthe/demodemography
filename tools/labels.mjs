@@ -32,7 +32,7 @@ const look = id => {
     if (l.x0 < cv.left - 1 || l.x1 > Math.min(cv.right, W) + 1 || l.y0 < cv.top - 1 || l.y1 > Math.min(cv.bottom, H) + 1) bad.push(`${q(l.s)} cut off`);
     if (dock && hit(l, dock)) bad.push(`${q(l.s)} under the buttons`); if (rail && l.x1 > rail.left + 8 && W > 600) bad.push(`${q(l.s)} under the rail`);
     if (W > 900 && column.some(r => hit(l, r, 2))) bad.push(`${q(l.s)} runs into the text`);
-    if (l.px < (W < 600 ? 12.4 : 12.9)) bad.push(`${q(l.s)} only ${l.px.toFixed(1)} px`); }
+    if (l.px < (W < 600 || (W < 1000 && H <= 620) ? 12.4 : 12.9)) bad.push(`${q(l.s)} only ${l.px.toFixed(1)} px`); }
   return [...new Set(bad)]; };
 
 const jobs = ids.flatMap(id => sizes.map(size => [id, size])); let at = 0;

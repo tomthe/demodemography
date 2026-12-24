@@ -10,7 +10,7 @@
         <h3>How many are here?</h3>
         <p>A square on a Sunday. Make a guess, and the count begins.</p>
         <div class="controls guess"></div>
-        <p>Everybody stops: a <dfn>census</dfn> is a photograph of everybody at one moment. This one finds 240. It cannot say how many it missed.</p>
+        <p class="found">Everybody stops: a <dfn>census</dfn> is a photograph of everybody at one moment. This one finds 240. It cannot say how many it missed.</p>
       </div></div>
       <div class="step"><div>
         <h3>Count again</h3>
@@ -41,14 +41,15 @@
       </div></div>
       <div class="step"><div>
         <h3>A list that never stops</h3>
-        <p>Sweden did not ask. It keeps a <dfn>register</dfn>, a list of every birth, move and death. Such a list can be turned against the people in it. In 1940 the Netherlands had just finished one. The occupiers used it to find Jews, Sinti and Roma. Of the Jews living there 73 in 100 were killed, in Belgium 40, in France 25.</p>
+        <p>Sweden did not ask. It keeps a <dfn>register</dfn>, a list of every birth, move and death.</p>
+        <p>Such a list can be turned against the people in it. In 1940 the Netherlands had just finished one. The occupiers used it to find Jews, Sinti and Roma. Of the Jews living there 73 in 100 were killed, in Belgium 40, in France 25. How much of this difference the register made is debated.</p>
         <p>The Soviet census of 1937 held evidence of how many the famine had killed. It was suppressed, its organisers arrested and executed.</p>
       </div></div>
       <div class="step"><div>
         <h3>Ask a mother</h3>
         <p>Nearly four in ten deaths worldwide are never registered. William Brass found a way round: ask women aged 20 to 24 how many children they have had and how many are alive. The share who died is nearly the chance of dying before the second birthday.</p>
         <div class="controls mothers"></div>
-        <p>For 119 countries and areas, three in ten of all people, the UN takes ages at death from a model.</p>
+        <p>For 119 countries and areas, three in ten of all people, the UN takes ages at death <a href="#counting-model">from a model</a>.</p>
       </div></div>
       <div class="step"><div>
         <h3>Your census</h3>
@@ -76,13 +77,19 @@
         <p>Brass multiplied the share by a factor near 1 that depends on how early women have their children. The method fails where mothers who died, or moved away, lost more children than those who can be asked, and where a death goes unmentioned.</p>
         <p>The hundred women on the stage are invented. Their births and their children’s deaths are drawn by chance from the UN’s estimated rates for India in 1991, the year of the census above. India’s census of that year put both questions to women who were or had been married.</p>
       </div></details>
+      <details id="counting-model"><summary>What “from a model” means</summary><div class="body">
+        <p>Where deaths are not registered, two numbers can mostly be estimated from surveys and censuses: how many children die before five, and how many adults die between 15 and 60. Where every death is recorded, the risks at all ages turn out to move together, in a few known patterns. The model takes the pattern that fits the two numbers and reads the other ages off it.</p>
+        <p>So the level rests on data, and the ages rest on experience from elsewhere. The number for children is the better known of the two. For adults some countries have hardly any figures, and there the estimate leans on neighbouring countries. Past 60 the model stands alone, so least is known about the old.</p>
+        <p>AIDS kills in the middle of life, and the usual patterns do not contain that. For 23 countries the UN therefore uses a model that also knows how many adults carry HIV and how many are treated.</p>
+      </div></details>
       <details class="sources"><summary>Sources</summary><div class="body">
         <p>Germany: <a href="https://www.destatis.de/EN/Press/Census2022_press_releases/PM_census2022_44.html">Federal Statistical Office, press release 44 of 25 June 2024</a>. The census of 15 May 2022 found 82.7 million people, that of 9 May 2011 80.2 million. Both combined registers with a survey of households. About one million of the 1.4 million were foreign nationals. England and Wales: <a href="https://www.ons.gov.uk/peoplepopulationandcommunity/populationandmigration/populationestimates/methodologies/coverageestimationforcensus2021inenglandandwales">Office for National Statistics, coverage estimation for Census 2021</a>.</p>
-        <p>The square, the hundred repeats and the hundred women are simulations. The ages of the 400 people are those of the world in 2023 (United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>). The 119 countries and areas with modelled ages at death are listed in the same source, in the file on data and methods.</p>
+        <p>The square, the hundred repeats and the hundred women are simulations. The ages of the 400 people are those of the world in 2023 (United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>). The 119 countries and areas with modelled ages at death are listed in the same source, in the file on data and methods. How the models work: United Nations (2024), <a href="https://population.un.org/wpp/assets/Files/WPP2024_Methodology-Report_Final.pdf"><i>World Population Prospects 2024: Methodology</i></a>, section on countries with sparse or deficient mortality data, pages 14 to 16.</p>
         <p>Ages in India 1991 and 2011 and Sweden 2011: United Nations, <a href="https://data.un.org/"><i>Demographic Yearbook</i></a>, population by single years of age. The bars are shares of all people whose age is known. Registered deaths: <a href="https://www.who.int/news-room/fact-sheets/detail/civil-registration-and-vital-statistics">World Health Organization, fact sheet of 27 February 2024</a>.</p>
         <p>Two lists: C. Chandra Sekar and W. E. Deming (1949), <a href="https://doi.org/10.1080/01621459.1949.10483294"><i>Journal of the American Statistical Association</i> 44(245)</a>. Censuses today: C. Skinner (2018), <a href="https://doi.org/10.1146/annurev-statistics-041715-033713"><i>Annual Review of Statistics and Its Application</i> 5</a>. Age heaping: B. A’Hearn, J. Baten and D. Crayen (2009), <a href="https://doi.org/10.1017/S0022050709001120"><i>Journal of Economic History</i> 69(3)</a>.</p>
         <p>The mothers’ method: J. Blacker (2001), William Brass, <i>Proceedings of the British Academy</i> 111; United Nations (1983), <i>Manual X: Indirect Techniques for Demographic Estimation</i>, chapter III.</p>
-        <p>The Dutch register: W. Seltzer and M. Anderson (2001), The dark side of numbers, <i>Social Research</i> 68(2). How much it contributed to the number of the killed is debated: M. Croes (2006), <a href="https://doi.org/10.1093/hgs/dcl022"><i>Holocaust and Genocide Studies</i> 20(3)</a>. The census of 1937: C. Merridale (1996), <a href="https://doi.org/10.1017/S0018246X00020744"><i>The Historical Journal</i> 39(1)</a>.</p>
+        <p>The Dutch register: W. Seltzer and M. Anderson (2001), The dark side of numbers, <i>Social Research</i> 68(2). How much it contributed to the number of the killed is debated. Survival differed widely within the Netherlands, which speaks against any simple explanation: M. Croes (2006), <a href="https://doi.org/10.1093/hgs/dcl022"><i>Holocaust and Genocide Studies</i> 20(3)</a>. P. Griffioen and R. Zeller (2006), <a href="https://doi.org/10.1093/hgs/dcl021">in the same issue</a>, compare the countries. In <a href="https://www.annefrank.org/en/anne-frank/go-in-depth/netherlands-greatest-number-jewish-victims-western-europe/">a summary of their work</a> they name other reasons: a civilian Nazi regime in the Netherlands and military rule elsewhere, German police in sole command of the deportations, and help with hiding or fleeing that came late.</p>
+        <p>The census of 1937: C. Merridale (1996), <a href="https://doi.org/10.1017/S0018246X00020744"><i>The Historical Journal</i> 39(1)</a>.</p>
       </div></details>
     </div>
   </div>

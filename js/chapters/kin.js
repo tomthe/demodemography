@@ -1,4 +1,4 @@
-// Chapter 25: the family around one woman.
+// The family around one woman.
 // Height is age, as on the Lexis diagram: everybody stands at the height of their own age. So the living all climb together, one year per
 // year; whoever dies stays behind as a ring at the age they reached; the not yet born wait below the line of age 0 and rise over it.
 // Sideways: the father's side left, the mother's side right, her own descendants below her. The woman herself never dies in the model.
@@ -108,7 +108,7 @@ function mothers(pi, mx) {
 export default async function (ctx) {
   const { theme, ui } = ctx, LAST = ctx.steps.length - 1;
   const [NGA, KOR, DEU] = await Promise.all(['NGA', 'KOR', 'DEU'].map(data.country));
-  const v = ctx.values({ solo: 1, two: 0, square: 0, went: 0, play: 0, kids: 4, trace: 0, names: 0, pop: 1, mine: 20 });
+  const v = ctx.values({ solo: 1, two: 0, square: 0, went: 0, play: 0, kids: 4, trace: 0, names: 0, pop: 1, mine: 20, wide: 0, tab: 1, light: 0 });       // wide: the family has the whole stage; tab: the table is there; light: she passes the age of a parent
   await ctx.pause(); const first = always(NGA); await ctx.pause();
   const models = { NGA: { always: first }, KOR: { always: always(KOR), went: asItWent(KOR) } };
   await models.KOR.went.ready();
@@ -136,10 +136,15 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- the clock: her age
   let T = -10, legs = [];
-  const go = (...l) => { let t = ctx.now, a = T; legs = l.map(([to, ms, e = 'inOut']) => { const q = { a, to, t, ms, e }; t += ms; a = to; return q; }); };
+  const go = (...l) => { let t = ctx.now, a = T; legs = l.map(([to, ms, e = 'inOut', on]) => { const q = { a, to, t, ms, e, on }; t += ms; a = to; return q; }); };
   const even = x => { const s = 0.07, k = 1 / (1 - s); return x < s ? (k * x * x) / (2 * s) : x > 1 - s ? 1 - (k * (1 - x) ** 2) / (2 * s) : k * (x - s / 2); };     // real time: steady, with soft ends
+  /** While the clock of steps 0 to 2 runs, the family has the stage for itself. When it stops, the family makes room and the table comes, row by row. */
+  let film = false, lit = 1; const ROWS = 40 * KINDS.length + 300;
+  const alone = () => { film = true; v.to({ wide: 1 }, { dur: 600 }); v.to({ tab: 0 }, { dur: 200, ease: 'linear' }); };
+  const settle = () => { film = false; v.to({ wide: 0 }, { dur: 600, delay: 400 }); v.to({ tab: 1 }, { dur: ROWS, delay: 900, ease: 'linear' }); if (ctx.step === 0) v.to({ names: 1 }, { dur: 500, delay: 1000 }); };
   function tick() {
-    if (!legs.length) return false; const end = legs.at(-1); if (ctx.still || ctx.now >= end.t + end.ms) { T = end.to; legs = []; return true; }
+    if (!legs.length) return false; const end = legs.at(-1); if (ctx.still || ctx.now >= end.t + end.ms) { T = end.to; legs = []; if (film) settle(); return true; }
+    for (const l of legs) if (l.on && ctx.now >= l.t) { l.on(); l.on = null; }
     const l = legs.findLast(q => ctx.now >= q.t) || legs[0], x = clamp((ctx.now - l.t) / l.ms); T = lerp(l.a, l.to, l.e === 'even' ? even(x) : ease[l.e](x)); return true;
   }
 
@@ -154,14 +159,14 @@ export default async function (ctx) {
   }
   const Y = a => sky.base - a * sky.q, skyR = () => (col ? col.x - 24 : ctx.box.r);
   /** centre line and scale of a family in a region [x, w] */
-  const place = (f, [x, w]) => { const s = Math.min(1, w / ((f.hi - f.lo + 1) * f.u)); return { s, x: x + w / 2 - ((f.lo + f.hi) / 2) * f.u * s }; };
-  const between = (a, b, k) => ({ s: lerp(a.s, b.s, k), x: lerp(a.x, b.x, k) });
-  const at = (f, o, p, t) => { const a = t - p.born; return [o.x + p.x * f.u * o.s, Y(a < 0 ? a : Math.min(a, p.died - p.born, 104))]; };
+  const place = (f, [x, w], wide = 1) => { const s = Math.min(1, w / ((f.hi - f.lo + 1) * f.u)), sx = s * wide; w *= wide; return { s, sx, x: x + w / 2 - ((f.lo + f.hi) / 2) * f.u * sx }; };      // wide: the columns move apart, the dots stay as they are
+  const between = (a, b, k) => ({ s: lerp(a.s, b.s, k), sx: lerp(a.sx, b.sx, k), x: lerp(a.x, b.x, k) });
+  const at = (f, o, p, t) => { const a = t - p.born; return [o.x + p.x * f.u * o.sx, Y(a < 0 ? a : Math.min(a, p.died - p.born, 104))]; };
 
   // ---------------------------------------------------------------- the family in the sky
   const spots = [];                                     // what the pointer can find
   const ring = (g, x, y, r, color, w) => { if (r <= w) return; g.beginPath(); g.arc(x, y, r - w / 2, 0, 6.2832); g.strokeStyle = color; g.lineWidth = w; g.stroke(); };
-  function drawFamily(g, f, o, t, a, { gone, tags } = {}) {
+  function drawFamily(g, f, o, t, a, { gone, tags, right = skyR() } = {}) {
     if (a <= 0.01 || !f.F) return; const ph = ctx.phone, r = f.u * o.s * 0.41, lw = Math.max(1, r * 0.17), { all, her } = f.F, pop = p => (v.pop >= 1 || f !== shown() ? 1 : ease.out(clamp(v.pop * 1.7 - 0.05 * Math.abs(p.x))));
     g.save(); g.globalAlpha = a; g.lineWidth = ph ? 1 : 1.4;
     const deep = p => clamp(1 - (p.born - t) / BELOW);                                              // how near an unborn person is to the horizon
@@ -182,9 +187,9 @@ export default async function (ctx) {
     if (t >= 0) { if (gone) g.globalAlpha = a * (1 - gone(her)); const R = r * (ph ? 1.3 : 1.35); dot(g, hx, hy, R + (ph ? 2 : 4), theme.ink); dot(g, hx, hy, R + (ph ? 0.6 : 1.2), theme.ground); dot(g, hx, hy, R - (ph ? 0.6 : 1), theme.age(t)); }
     // her mother and father by name; when they have died the label moves to the edge of the sky, at the age they reached
     if (tags && t >= 0) for (const p of her.up) {
-      const [x, y] = at(f, o, p, t), left = p.sex === 'm', name = left ? 'father' : 'mother', sz = ph ? 12.5 : 15.5, side = p.side, align = side < 0 ? 'right' : 'left', k = smooth((t - p.died) / 1.5), edge = left ? sky.x0 + (ph ? 4 : 10) : skyR(), lab = `${name}, died at ${Math.floor(p.died - p.born)}`;
+      const [x, y] = at(f, o, p, t), left = p.sex === 'm', name = left ? 'father' : 'mother', sz = ph ? 12.5 : 15.5, side = p.side, align = side < 0 ? 'right' : 'left', k = smooth((t - p.died) / 1.5), edge = left ? sky.x0 + (ph ? 4 : 10) : right, d = p.died - p.born, lab = `${name}, died at ${Math.floor(d)}`, hit = f === A && p === her.up[lit] ? v.light : 0, over = smooth((t - d) / 0.25) * (1 - smooth(t - d - 28 / sky.q));   // over: she stands just above, so the words go below the line
       text(g, name, x + side * (r + 6), y + 5, { size: sz, weight: 600, color: theme.ink, align, halo: theme.ground, alpha: tags * (1 - k) });
-      if (k > 0) { g.globalAlpha = a * tags * k; line(g, edge, y, x + (left ? -r : r), y, theme.a('ink', 0.45), 1); text(g, lab, edge, y + (Math.abs(Y(t) - y) < 28 && Y(t) < y ? sz + 2 : -6), { size: sz, weight: 600, color: theme.ink, align: left ? 'left' : 'right', halo: theme.ground }); }
+      if (k > 0) { g.globalAlpha = a * tags * k; line(g, edge, y, x + (left ? -r : r), y, theme.a('ink', lerp(0.45, 1, hit)), 1 + 1.5 * hit); if (hit > 0.01) { g.globalAlpha *= hit; dot(g, x, y, r * 0.86, theme.age(d)); ring(g, x, y, r + (ph ? 3 : 6), theme.ink, ph ? 1.5 : 2.5); g.globalAlpha = a * tags * k; } const o = { size: sz, weight: 600, color: theme.ink, align: left ? 'left' : 'right', halo: theme.ground }; if (over < 1) text(g, lab, edge, y - 6, { ...o, alpha: 1 - over }); if (over > 0) text(g, lab, edge, y + sz + 2, { ...o, alpha: over }); }
     }
     g.restore();
   }
@@ -205,7 +210,7 @@ export default async function (ctx) {
     for (let a = 20; a <= 100; a += 20) line(g, x, Y(a), right, Y(a), theme.rule, 1); line(g, x, Y(0), right, Y(0), theme.ink3, 1.5);
     g.fillStyle = ageGradient(g, theme, Y(0), Y(100)); g.fillRect(x - (ph ? 4 : 6), Y(100), ph ? 4 : 6, Y(0) - Y(100));
     for (let a = 0; a <= 100; a += 20) if (Math.abs(Y(a) - Y(Math.max(0, t))) > (ph ? 15 : 24)) text(g, String(a), x - (ph ? 7 : 12), Y(a) + 5, { size: sz, color: theme.ink2, align: 'right' });
-    if (t >= 0) { line(g, x, Y(t), right, Y(t), theme.a('ink', 0.5), 1.5); text(g, String(Math.floor(t + 1e-6)), x - (ph ? 6 : 11), Y(t) + (ph ? 6 : 9), { size: ph ? 17 : 27, weight: 800, face: 'display', color: theme.ink, align: 'right' }); }
+    if (t >= 0) { line(g, x, Y(t), right, Y(t), theme.a('ink', 0.5 + 0.5 * v.light), 1.5 + 1.5 * v.light); text(g, String(Math.floor(t + 1e-6)), x - (ph ? 6 : 11), Y(t) + (ph ? 6 : 9), { size: ph ? 17 : 27, weight: 800, face: 'display', color: theme.ink, align: 'right' }); }
     g.restore();
   }
   function key(g, k) {
@@ -219,7 +224,7 @@ export default async function (ctx) {
     if (k <= 0.01) return; const b = ctx.box, ph = ctx.phone, y = b.y + (ph ? 6 : 12); g.save(); g.globalAlpha = k;
     const size = ph ? 14.5 : 19, room = (col ? col.x - 12 : b.r) - b.x; let name = f.title || `${f.name}, if the rates of ${NOW} had always held`; g.font = `700 ${size}px "Familjen Grotesk"`; if (g.measureText(name).width > room) name = name.replace(/, if the rates of \d+ had always held| woman born/, m => (m[0] === ',' ? '' : ' born')).replace(': a born', ', born'); // the longest names
     text(g, name, b.x, y, { size, weight: 700, color: theme.ink, max: room });
-    if (ph) { if (f !== P) text(g, `${living(f.F, t)} living relatives here, ${show1(total(f.model, Math.max(0, t)))} on average`, b.x, y + 20, { size: 14, color: theme.ink2 }); }
+    if (ph) { if (f !== P) { const w = text(g, `${living(f.F, t)} living relatives here`, b.x, y + 20, { size: 14, color: theme.ink2 }); text(g, `, ${show1(total(f.model, Math.max(0, t)))} on average`, b.x + w, y + 20, { size: 14, color: theme.ink2, alpha: v.tab }); } }
     else text(g, f.sub || 'One invented family, drawn at random. Rates: UN estimates.', b.x, y + 23, { size: 15, color: theme.ink2, max: room }); g.restore();
   }
   function average(g, f, x, t, k, what) {               // two families side by side: only the averages
@@ -227,10 +232,10 @@ export default async function (ctx) {
     text(g, ph && v.went > 0.5 ? (f === C ? 'born 1988' : 'Korea') : f.name, x, y, { size: ph ? 14 : 18, weight: 700, color: theme.ink }); const w = text(g, show0(total(f.model, Math.max(0, t))), x, y + S * 0.92 + 3, { size: S, weight: 800, face: 'display', color: theme.ink });
     if (!ph) block(g, ['living relatives', 'on average'], x + w + 10, y + S * 0.92 - 16, { size: 14.5, color: theme.ink2 }); block(g, what, x, y + S * 0.92 + (ph ? 18 : 24), { size: ph ? 12.5 : 14.5, color: theme.ink2, leading: 1.2, halo: theme.ground }); g.restore();
   }
-  function table(g, f, t, k, y, dy) {
-    if (k <= 0.01 || !col) return; const T1 = Math.max(0, t), sz = ctx.compact ? 13.5 : 15.5, x1 = col.r - (ctx.compact ? 58 : 62); g.save(); g.globalAlpha = k;
+  function table(g, f, t, k, y, dy, here = 1) {                       // here: how far the rows have come, one after the other from the top
+    if (k <= 0.01 || here <= 0 || !col) return; let n = 0; const come = () => smooth(clamp((here * ROWS - n * 40) / 300)); const T1 = Math.max(0, t), sz = ctx.compact ? 13.5 : 15.5, x1 = col.r - (ctx.compact ? 58 : 62); g.save(); g.globalAlpha = k * come();
     text(g, 'here', x1, y, { size: 13.5, color: theme.ink2, align: 'right' }); text(g, 'average', col.r, y, { size: 13.5, color: theme.ink2, align: 'right' }); y += dy * 0.35; line(g, col.x, y, col.r, y, theme.ink3, 1); y += dy * 0.85;
-    const row = (name, n, m, o) => { text(g, name, col.x, y, o); text(g, String(n), x1, y, { ...o, weight: 700, align: 'right' }); text(g, show1(m), col.r, y, { ...o, align: 'right' }); y += dy; };
+    const row = (name, q, m, o) => { g.globalAlpha = k * come(); n++; text(g, name, col.x, y, o); text(g, String(q), x1, y, { ...o, weight: 700, align: 'right' }); text(g, show1(m), col.r, y, { ...o, align: 'right' }); y += dy; };
     row('all living', living(f.F, t), t < -0.01 ? NaN : total(f.model, T1), { size: sz, weight: 700, color: theme.ink });
     for (const [kind, name] of KINDS) { const n = living(f.F, t, kind), m = t < -0.01 ? NaN : f.model.count(kind, T1); row(name, n, m, { size: sz, color: n || !(m < 0.05) ? theme.ink2 : theme.ink3 }); } g.restore();
   }
@@ -253,7 +258,7 @@ export default async function (ctx) {
     const src = t => A.F.all.filter(p => p.type === t && lives(p, T)).sort((a, b) => a.x - b.x).map(p => [...at(A, o, p, T), A.u * o.s * 0.41]);
     const W1 = 2 * m.s, H1 = m.c / W1, W4 = 2 * four.s, H4 = four.c / W4, dead = Math.max(0, W1 - m.au); let y = sq.y;
     const title = (n, s, more) => { const S = ph ? 21 : ctx.compact ? 26 : 34, w = text(g, n, x, y + L - (ph ? 7 : 11), { size: S, weight: 800, face: 'display', color: theme.ink, alpha: lab }); const w2 = text(g, s, x + w + 8, y + L - (ph ? 7 : 11), { size: ph ? 14 : 18, weight: 700, color: theme.ink, alpha: lab }); if (more) text(g, more, x + w + 16 + w2, y + L - (ph ? 7 : 11), { size: ph ? 12.5 : 15, color: theme.ink2, alpha: lab }); y += L; };
-    const trace = (w, h) => { if (v.trace > 0.01) { g.save(); g.strokeStyle = theme.a('ink2', 0.7 * v.trace); g.lineWidth = 1.5; g.strokeRect(x - 1, y - 1, w * c + 2, h * c + 2); g.restore(); } };
+    const trace = (w, h) => { if (v.trace > 0.01) { g.save(); g.strokeStyle = theme.a('ink2', 0.7 * v.trace * lab); g.lineWidth = 1.5; g.strokeRect(x - 1, y - 1, w * c + 2, h * c + 2); g.restore(); } };
     title(show1(m.s), 'siblings on average', ph ? '' : 'a line'); trace(four.s, 1); block2(g, x, y, m.s, 1, m.ages[0], src('siblings'), k); y += c + 4;
     title(show1(m.au), 'aunts and uncles', ph ? 'twice as long' : 'another line, twice as long, for two parents'); trace(W4, 1); block2(g, x, y, W1, 1, m.ages[1], src('auntsUncles'), k, dead); y += c + 4;
     title(show1(m.c), 'cousins', ph ? 'their children: a rectangle' : 'the children of each of them, in columns: a rectangle'); trace(W4, H4); block2(g, x, y, W1, H1, m.ages[2], src('cousins'), k);
@@ -333,12 +338,17 @@ export default async function (ctx) {
   return {
     resize: layout,
     step(i, prev) {
-      const down = prev === i - 1; v.to({ solo: +(i < 3), two: +(i === 3), went: +(i === 5), play: +(i >= LAST), names: 0 }, { dur: 900 }); ctx.describe(SAY[i]); ctx.tip.hide();
+      const down = prev === i - 1; v.to({ solo: +(i < 3), two: +(i === 3), went: +(i === 5), play: +(i >= LAST) }, { dur: 900 }); v.to({ names: 0, light: 0 }, { dur: 200 }); ctx.describe(SAY[i]); ctx.tip.hide();
+      if (i === 0 && prev < 0 && !ctx.still) v.set({ wide: 1, tab: 0 });
+      if (i < 3 && down && !ctx.still) alone(); else { film = false; v.to({ wide: 0 }, { dur: 600 }); v.to({ tab: 1 }, { dur: 300, delay: i < 3 ? 0 : 900 }); }
       v.to({ square: +(i === 4) }, { dur: i === 4 ? 1900 : 700, ease: 'linear' });
       if (i === 4) { v.set({ kids: 4, trace: 0 }); v.to({ trace: 1 }, { dur: 500, delay: 2900 }); v.to({ kids: 2 }, { dur: 1700, delay: 3200 }); }
-      if (i === 0) { if (prev < 0) T = -10; go([0, prev < 0 ? 3600 : 1300]); v.to({ names: 1 }, { dur: 500, delay: prev < 0 ? 3400 : 1300 }); }
-      if (i === 1) go([35, down ? 9000 : 1500, down ? 'even' : 'inOut']);
-      if (i === 2) go([80, down ? 11000 : 1500, down ? 'even' : 'inOut']);
+      if (i === 0) { if (prev < 0) T = -10; go([0, prev < 0 ? 3200 : 1300]); if (!film) v.to({ names: 1 }, { dur: 500, delay: 1300 }); }
+      if (i === 1) down ? go([T, 500], [35, 9000, 'even']) : go([35, 1500]);
+      if (i === 2) {                                                                                  // the clock stops for a moment where she becomes older than her father, or, if he lives past 80, than her mother
+        const ends = A.fam.filter(p => p.type === 'parents').map(p => p.died - p.born); lit = ends[1] < 80 ? 1 : 0; const stop = Math.floor(ends[lit]) + 1, ms = 11000 / (80 - T);
+        if (!down) go([80, 1500]); else if (stop > T + 1 && stop < 80) go([T, 500], [stop, (stop - T) * ms, 'even'], [stop, 900, 'even', () => v.to({ light: 1 }, { dur: 250 })], [80, (80 - stop) * ms, 'even', () => v.to({ light: 0 }, { dur: 700 })]); else go([T, 500], [80, 11000, 'even']);
+      }
       if (i === 3) down ? go([0, 1300], [35, 5500, 'even']) : go([35, 900]);
       if (i === 4) go([35, 500]);
       if (i === 5) down ? go([0, 1100], [35, 6000, 'even']) : go([35, 900]);
@@ -347,17 +357,17 @@ export default async function (ctx) {
     you: offer,
     frame() {
       const g = ctx.g, b = ctx.box, moving = tick(); g.clearRect(0, 0, ctx.W, ctx.H); spots.length = 0; const s = v.square, up = 1 - s;
-      const oneA = v.solo + v.two + s > 0 ? clamp(v.solo + v.two + s) : 0, t = v.play > 0.5 ? v.mine : T, right = lerp(b.r, skyR(), clamp(v.solo + v.play)), rightW = lerp(right, reg.area[0] - 18, v.went);
+      const oneA = v.solo + v.two + s > 0 ? clamp(v.solo + v.two + s) : 0, t = v.play > 0.5 ? v.mine : T, right = lerp(b.r, skyR(), clamp(v.solo * (1 - v.wide) + v.play)), rightW = lerp(right, reg.area[0] - 18, v.went);
       axis(g, t, clamp(1 - s * 1.5) * (Math.abs(v.play - 0.5) * 2 || 0), rightW); key(g, clamp(1 - s * 1.5));
-      const oa = between(place(A, reg.solo), place(A, reg.a), smooth(clamp(v.two + s + v.went)));
+      const oa = between(place(A, reg.solo, col ? lerp(1, (b.r - reg.solo[0] - 8) / reg.solo[1], v.wide) : 1), place(A, reg.a), smooth(clamp(v.two + s + v.went)));
       const flown = new Set(['siblings', 'auntsUncles', 'cousins']);
-      drawFamily(g, A, oa, T, smooth(clamp(v.solo + v.two + s)) * (1 - v.went) * (1 - v.play), { gone: s > 0.001 ? p => (flown.has(p.type) && lives(p, T) ? 1 : clamp(s * 2.5)) : null, tags: v.solo });
+      drawFamily(g, A, oa, T, smooth(clamp(v.solo + v.two + s)) * (1 - v.went) * (1 - v.play), { gone: s > 0.001 ? p => (flown.has(p.type) && lives(p, T) ? 1 : clamp(s * 2.5)) : null, tags: v.solo, right });
       names(g, A, oa, v.names * v.solo * (T > -0.5 && T < 1.5 ? 1 : 0)); heading(g, A, T, clamp(v.solo * 2 - 1)); 
-      if (col && v.solo > 0.01) { const k = clamp(v.solo * 2 - 1), S = ctx.compact ? 46 : 74, y = b.y + S * 0.74; g.save(); g.globalAlpha = k; text(g, String(living(A.F, T)), col.x, y, { size: S, weight: 800, face: 'display', color: theme.ink }); block(g, ['living relatives', 'in this family'], col.x, y + 24, { size: 16, weight: 600, color: theme.ink }); g.restore(); table(g, A, T, k, y + (ctx.compact ? 72 : 98), ctx.compact ? 21 : 28); }
+      if (col && v.solo > 0.01) { const k = clamp(v.solo * 2 - 1), S = ctx.compact ? 46 : 74, y = b.y + S * 0.74; g.save(); g.globalAlpha = k; const w = text(g, String(living(A.F, T)), col.x, y, { size: S, weight: 800, face: 'display', color: theme.ink }); block(g, ['living relatives', 'in this family'], col.x + w + 12, y - 20, { size: 16, weight: 600, color: theme.ink }); g.restore(); table(g, A, T, k, y + (ctx.compact ? 50 : 66), ctx.compact ? 21 : 28, v.tab); }
       const ob = between(place(B, reg.b), place(B, reg.b2), smooth(v.went)); drawFamily(g, B, ob, T, clamp(v.two + v.went) * up);
-      drawFamily(g, C, place(C, reg.c), T, v.went * up); births(g, T, v.went);
-      const iff = ctx.phone ? ['if 2023 had', 'always held'] : ['if the rates of 2023', 'had always held'], tx = lerp(reg.b[0], reg.b2[0], smooth(v.went));
-      average(g, A, sky.x0 + 8, T, clamp(v.two * 2 - 1), ctx.phone ? iff : [iff.join(' ')]); average(g, B, tx, T, clamp((v.two + v.went) * 2 - 1), iff); average(g, C, reg.c[0] + (ctx.phone ? 10 : 0), T, clamp(v.went * 2 - 1), ctx.phone ? ['with the rates', 'that followed'] : [`with the rates that followed, born in ${HER}`]);
+      drawFamily(g, C, place(C, reg.c), T, v.went * up); births(g, T, clamp(v.went * 2 - 1));
+      const iff = ctx.phone ? ['if 2023 had', 'always held'] : ['if the rates of 2023', 'had always held'], pair = clamp(v.two * 8 - 7), late = clamp(v.went * 8 - 7);     // one pair of numbers is gone before the other comes; the numbers do not travel with the families
+      average(g, A, sky.x0 + 8, T, pair, ctx.phone ? iff : [iff.join(' ')]); average(g, B, reg.b[0], T, pair, iff); average(g, B, reg.b2[0], T, late, iff); average(g, C, reg.c[0] + (ctx.phone ? 10 : 0), T, late, ctx.phone ? ['with the rates', 'that followed'] : [`with the rates that followed, born in ${HER}`]);
       squares(g, s, oa); if (ctx.step === 4 && Math.abs(kids.value - v.kids) > 0.024) kids.set(v.kids);
       if (v.play > 0.01 && P.F) { const k = clamp(v.play * 2 - 1); drawFamily(g, P, place(P, reg.solo), v.mine, k, { tags: my.own ? 0 : 1 }); heading(g, P, v.mine, k); hundred(g, v.mine, k); if (col) { table(g, P, v.mine, k, b.y + 34 + (100 / mums.cols) * mums.c + (ctx.compact ? 66 : 94), ctx.compact ? 18 : 26); } if (P.born) { const y = P.born + v.mine; text(g, Math.floor(y + 1e-6) + (y >= NOW + 1 ? ', projection' : ''), right, Y(v.mine) - 7, { size: ctx.phone ? 13 : 16, weight: 700, color: theme.ink, align: 'right', halo: theme.ground, alpha: k }); } }
       return moving;

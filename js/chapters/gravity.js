@@ -125,14 +125,28 @@ export default async function (ctx) {
       for (let i = 0; i < N.n; i++) if (N.q[i]) {
         const cap = caps[i], end = k + N.q[i], rest = [];
         for (let q = k; q < end; q++) if (cap[t[q]] > 0) { cap[t[q]]--; d[q] = t[q]; ok[q] = 1; } else rest.push(q);
-        const lost = rest.filter(q => { ok[q] = 0; if (d[q] !== i && cap[d[q]] > 0) { cap[d[q]]--; return false; } return true; }); let j = 0; for (const q of lost) { while (!cap[j]) j++; cap[j]--; d[q] = j; } k = end;
+        const lost = rest.filter(q => { ok[q] = 0; if (d[q] !== i && cap[d[q]] > 0) { cap[d[q]]--; return false; } return true; });
+        if (N.n < 50) { // everybody who has to move goes to the nearest place that has room
+          const open = [...N.p.keys()].filter(j => cap[j] > 0), ways = [...new Set(lost.map(q => d[q]))].flatMap(a => open.map(j => [a, j, N.D[a][j]])).sort((a, b) => a[2] - b[2]), from = new Map(); for (const q of lost) (from.get(d[q]) || from.set(d[q], []).get(d[q])).push(q);
+          for (const [a, j] of ways) for (const l = from.get(a); l.length && cap[j] > 0; cap[j]--) d[l.pop()] = j;
+        } else { let j = 0; for (const q of lost) { while (!cap[j]) j++; cap[j]--; d[q] = j; } } k = end;
       }
     }
     N.count.fill(0); for (const w of [1, 0]) for (let q = 0; q < m; q++) if (ok[q] === w) N.rank[q] = N.count[d[q]]++;
   }
+  /** Two beats. First only those who change their place turn light and fly, the longest way first; the others are dim and wait. Then all pools close their gaps
+   *  and right and wrong get their colours. Those who were still on their way from the step before fly on from where they are */
+  function beats(N, before) {
+    const now = ctx.now, was = N.beat, move = new Uint8Array(N.m), way = new Float64Array(N.m); let most = 1;
+    for (let q = 0; q < N.m; q++) { const c = N.at[N.d[q]], ra = N.c * Math.sqrt(N.rank[q] + 0.5), an = N.rank[q] * GOLD; N.fx[q] = N.x[q]; N.fy[q] = N.y[q]; N.tx[q] = c.x + ra * Math.cos(an); N.ty[q] = c.y + ra * Math.sin(an); if (N.d[q] !== before[q] || (was ? was.move[q] && N.len[q] : N.len[q])) { move[q] = 1; most = Math.max(most, (way[q] = Math.hypot(N.tx[q] - N.x[q], N.ty[q] - N.y[q]))); } }
+    for (let q = 0; q < N.m; q++) { N.t0[q] = now + (move[q] ? 300 + 600 * (1 - way[q] / most) : 1700); N.len[q] = move[q] ? 800 : 500; }
+    N.beat = { t0: now, move, way, from: was ? was.up : 0, up: was ? was.up : 0, close: 0 }; ctx.invalidate();
+  }
+  /** a point on the way of dot q, a little bowed to the side */
+  const onWay = (N, q, e) => { const dx = N.tx[q] - N.fx[q], dy = N.ty[q] - N.fy[q], s = Math.sin(e * Math.PI) * 0.12; return [N.fx[q] + dx * e - dy * s, N.fy[q] + dy * e + dx * s]; };
   /** aim every dot at its place in its pool; moves take their time from the distance */
   function aim(N, dur = 1300, spread = 700) {
-    const now = ctx.now; for (let q = 0; q < N.m; q++) {
+    N.beat = null; const now = ctx.now; for (let q = 0; q < N.m; q++) {
       const c = N.at[N.d[q]], ra = N.c * Math.sqrt(N.rank[q] + 0.5), an = N.rank[q] * GOLD; N.fx[q] = N.x[q]; N.fy[q] = N.y[q]; N.tx[q] = c.x + ra * Math.cos(an); N.ty[q] = c.y + ra * Math.sin(an);
       const far = Math.hypot(N.tx[q] - N.x[q], N.ty[q] - N.y[q]); N.t0[q] = now + (far > 12 * N.c ? ((q * 0.618034) % 1) * spread : 0); N.len[q] = far > 12 * N.c ? dur : dur * 0.6;
       if (ctx.still || !dur) { N.x[q] = N.tx[q]; N.y[q] = N.ty[q]; N.len[q] = 0; N.seen[q] = N.ok[q]; }
@@ -140,7 +154,13 @@ export default async function (ctx) {
     ctx.invalidate();
   }
   function fly(N) {
-    let on = false; const now = ctx.now; for (let q = 0; q < N.m; q++) { if (!N.len[q]) continue; const p = clamp((now - N.t0[q]) / N.len[q]); if (p >= 1) { N.x[q] = N.tx[q]; N.y[q] = N.ty[q]; N.len[q] = 0; N.seen[q] = N.ok[q]; continue; } on = true; if (p > 0.8) N.seen[q] = N.ok[q]; const e = ease.inOut(p), dx = N.tx[q] - N.fx[q], hop = Math.sin(e * Math.PI) * Math.min(60, Math.abs(dx) * 0.16 + 4) * (Math.abs(dx) > 10 * N.c ? 1 : 0); N.x[q] = N.fx[q] + dx * e; N.y[q] = lerp(N.fy[q], N.ty[q], e) - hop; }
+    let on = false; const now = ctx.now;
+    if (N.beat) {
+      const B = N.beat, t = now - B.t0; B.close = smooth(clamp((t - 1700) / 500)); B.up = lerp(B.from, 1, smooth(clamp(t / 300))) * (1 - B.close);
+      if (t >= 2200 || ctx.still) { N.beat = null; N.x.set(N.tx); N.y.set(N.ty); N.len.fill(0); N.seen.set(N.ok); return true; }
+      for (let q = 0; q < N.m; q++) { if (!N.len[q]) continue; const p = clamp((now - N.t0[q]) / N.len[q]); if (p <= 0) continue; if (B.move[q]) [N.x[q], N.y[q]] = onWay(N, q, ease.inOut(p)); else { const e = ease.inOut(p); N.x[q] = lerp(N.fx[q], N.tx[q], e); N.y[q] = lerp(N.fy[q], N.ty[q], e); } if (p >= 1) N.len[q] = 0; }
+      return true;
+    } for (let q = 0; q < N.m; q++) { if (!N.len[q]) continue; const p = clamp((now - N.t0[q]) / N.len[q]); if (p >= 1) { N.x[q] = N.tx[q]; N.y[q] = N.ty[q]; N.len[q] = 0; N.seen[q] = N.ok[q]; continue; } on = true; if (p > 0.8) N.seen[q] = N.ok[q]; const e = ease.inOut(p), dx = N.tx[q] - N.fx[q], hop = Math.sin(e * Math.PI) * Math.min(60, Math.abs(dx) * 0.16 + 4) * (Math.abs(dx) > 10 * N.c ? 1 : 0); N.x[q] = N.fx[q] + dx * e; N.y[q] = lerp(N.fy[q], N.ty[q], e) - hop; }
     return on;
   }
 
@@ -175,10 +195,22 @@ export default async function (ctx) {
     const plain = N.state === 'home' ? theme.ink : wrongInk();
     if (N === SWE && v.tint > 0.01) { for (let a = 1; a < 100; a++) paint(q => N.age?.[q] === a, mix(theme.age(a), plain, 1 - v.tint), 1); }
     else if (lit != null) { paint(q => N.o[q] !== lit, plain, 0.28); paint(q => N.o[q] === lit && !N.seen[q], theme.ink, 1); paint(q => N.o[q] === lit && N.seen[q], theme.accent, 1); }
-    else { paint(q => !N.seen[q], plain, 1); paint(q => N.seen[q], theme.accent, 1); }
+    else if (N.beat) {
+      const { move, up, close, way } = N.beat, now = ctx.now, dim = 1 - 0.65 * up; paint(q => !move[q] && !N.seen[q], plain, dim); paint(q => !move[q] && N.seen[q], theme.accent, dim);
+      for (let s = 0; s < 3; s++) { // a tail of 60 px at most, in three pieces
+        g.beginPath(); for (let q = 0; q < N.m; q++) { if (!move[q] || !N.len[q]) continue; const p = (now - N.t0[q]) / N.len[q]; if (p <= 0 || p >= 1) continue; const e = ease.inOut(p), back = Math.min(e, 60 / Math.max(1, way[q]), e - ease.inOut(Math.max(0, p - 0.14))); g.moveTo(...onWay(N, q, e - (back * s) / 3)); g.lineTo(...onWay(N, q, e - (back * (s + 1)) / 3)); }
+        g.strokeStyle = theme.ink; g.lineWidth = rad * (1.5 - s * 0.35); g.globalAlpha = alpha * [0.5, 0.3, 0.14][s]; g.stroke();
+      }
+      g.lineWidth = rad * (2 + up); paint(q => move[q] && !N.ok[q], mix(plain, theme.ink, up || 1 - close), 1); paint(q => move[q] && N.ok[q], mix(theme.accent, theme.ink, up), 1);
+    } else { paint(q => !N.seen[q], plain, 1); paint(q => N.seen[q], theme.accent, 1); }
     g.beginPath(); for (const a of N.at) if (a.R > 1.5) { g.moveTo(a.x + a.R + rad * 0.6, a.y); g.arc(a.x, a.y, a.R + rad * 0.6, 0, 6.2832); } g.strokeStyle = theme.ink; g.globalAlpha = alpha * (N === SWE ? 0.75 : 0.6); g.lineWidth = N === SWE && !ctx.phone ? 1.4 : 1; g.stroke();
     if (N === WLD && v.real > 0.01) { g.beginPath(); for (const [j, n] of ghosts) { const a = N.at[j], R = N.c * Math.sqrt(n / N.U) + rad; g.moveTo(a.x + R, a.y); g.arc(a.x, a.y, R, 0, 6.2832); } g.globalAlpha = alpha * v.real * 0.8; g.strokeStyle = theme.ink3; g.lineWidth = 1; g.stroke(); }
     g.restore();
+  }
+  /** step 4: a ring that opens from Stockholm to its neighbours, the sign for distance */
+  function reach(g, alpha) {
+    const t = ctx.step === 4 && SWE.beat ? ctx.now - SWE.beat.t0 : 0; if (t < 300 || t > 1500 || alpha < 0.01) return; const a = SWE.at[0], e = ease.out(clamp((t - 300) / 600)), far = SWE.at.map(q => Math.hypot(q.x - a.x, q.y - a.y)).sort((p, q) => p - q)[4];
+    g.save(); g.globalAlpha = alpha * smooth(clamp((t - 300) / 150)) * (1 - smooth(clamp((t - 900) / 600))); g.beginPath(); g.arc(a.x, a.y, lerp(a.R, far, e), 0, 7); g.strokeStyle = theme.ink; g.lineWidth = 2; g.stroke(); g.restore();
   }
   function shore(g, alpha) { // Sweden's coast, very faint: only to say where north is
     if (alpha <= 0.01) return; g.save(); g.globalAlpha = alpha; g.beginPath(); for (const ring of rings.SWE) ring.forEach(([lon, lat], i) => { const q = SWE.map({ lon, lat }); i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }); g.fillStyle = theme.ground2 || theme.rule; g.fill(); g.restore();
@@ -198,18 +230,18 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- numbers beside the map
   function board(g) {
-    const k = v.map; if (k < 0.01) return; const W = v.world > 0.5, ph = ctx.phone, big = !ctx.compact, N = W ? WLD : SWE, q = W ? panel.W : panel.S, a = k * Math.abs(v.world * 2 - 1), num = ph ? 40 : big ? 92 : 62, size = ph ? 13 : 16; g.save(); g.globalAlpha = a;
+    const k = v.map; if (k < 0.01) return; const W = v.world > 0.5, ph = ctx.phone, big = !ctx.compact, N = W ? WLD : SWE, q = W ? panel.W : panel.S, a = k * Math.abs(v.world * 2 - 1), num = ph ? 40 : big ? 92 : 62, size = ph ? 13 : 16, old = 1 - clamp(v.real / 0.09), fresh = clamp((v.real - 0.5) * 2); g.save(); g.globalAlpha = a;                    // with 700 ms: gone after 200, there from 350
     const what = W ? 'country' : 'county', nx = q.x, ny = q.y + num * 0.82, wide = W ? q.w * (ph ? 0.4 : 0.36) : q.w;
     if (v.now > 0.004) {
-      g.globalAlpha = a * (1 - v.real); text(g, String(Math.round(v.now * 100)), nx, ny, { size: num, weight: 800, face: 'display', color: theme.accent }); g.font = font(num, 800, 'display'); const w = g.measureText(String(Math.round(v.now * 100))).width;
+      g.globalAlpha = a * old; text(g, String(Math.round(v.now * 100)), nx, ny, { size: num, weight: 800, face: 'display', color: theme.accent }); g.font = font(num, 800, 'display'); const w = g.measureText(String(Math.round(v.now * 100))).width;
       if (ph) { text(g, 'of 100 in the', nx, ny + 19, { size, weight: 600, color: theme.ink }); text(g, 'right ' + what, nx, ny + 35, { size, weight: 600, color: theme.ink }); } else { text(g, 'of 100 in the', nx + w + 12, ny - size * 1.25, { size: size + 2, weight: 600, color: theme.ink }); text(g, 'right ' + what, nx + w + 12, ny, { size: size + 2, weight: 600, color: theme.ink }); }
       if (v.bars > 0.01) { // what every ingredient has added
         const slim = big && b.w < 700, bx = W ? q.x + q.w * (slim ? 0.42 : 0.36) : q.x, by = W ? q.y + (ph ? 8 : 14) : ny + (ph ? 66 : 64), bw = W ? q.w - (bx - q.x) : q.w - (ph ? 0 : 20), row = ph ? (W ? 31 : 44) : W ? (slim ? 40 : big ? 44 : 38) : 58, val = W ? [v.w0, v.w1, v.w2] : [v.s0, v.s1, v.s2], X = x => bx + x * (bw - (ph ? 24 : 36)); let last = -1; val.forEach((x, i) => { if (x > 0.005) last = i; });
-        val.forEach((x, i) => { if (x <= 0.005) return; const y = by + i * row, on = i === last; g.globalAlpha = a * v.bars * (1 - v.real); text(g, SAY[i], bx, y + size * 0.8, { size, weight: 600, color: on ? theme.ink : theme.ink2 }); const yb = y + size * 1.45, h = ph ? 5 : 8; g.fillStyle = theme.rule; g.fillRect(bx, yb, X(1) - bx, h); g.fillStyle = on ? theme.accent : theme.ink2; g.fillRect(bx, yb, X(x) - bx, h); text(g, String(Math.round(x * 100)), X(1) + (ph ? 5 : 9), yb + h / 2 + 5, { size, weight: 700, color: on ? theme.accent : theme.ink2 });
+        val.forEach((x, i) => { if (x <= 0.005) return; const y = by + i * row, on = i === last; g.globalAlpha = a * v.bars * old; text(g, SAY[i], bx, y + size * 0.8, { size, weight: 600, color: on ? theme.ink : theme.ink2 }); const yb = y + size * 1.45, h = ph ? 5 : 8; g.fillStyle = theme.rule; g.fillRect(bx, yb, X(1) - bx, h); g.fillStyle = on ? theme.accent : theme.ink2; g.fillRect(bx, yb, X(x) - bx, h); text(g, String(Math.round(x * 100)), X(1) + (ph ? 5 : 9), yb + h / 2 + 5, { size, weight: 700, color: on ? theme.accent : theme.ink2 });
           if (W) { const s = X(SWE.score(+(i > 0), +(i > 1))); line(g, s, yb - 4, s, yb + h + 4, theme.ink, 2); if (!i) text(g, 'Sweden', s, yb - 9, { size: ph ? 13 : size - 1, weight: 600, color: theme.ink, align: 'center' }); } });
       }
     }
-    g.globalAlpha = a; key(g, q, W, N, what, size); if (W && v.real > 0.01) { g.globalAlpha = a * v.real; corridors(g, true, q.x, q.y + (ph ? 14 : 24), q.w, size); } if (!W && big && v.bars > 0.01 && v.c0 > 0) { g.globalAlpha = a * v.bars; corridors(g, false, q.x, ny + 262, q.w, size, Math.max(0, Math.floor((b.b - 74 - ny - 262) / 172))); } if (v.hill > 0.01) { g.globalAlpha = a * v.hill; hill(g, q, W, N, size); }
+    g.globalAlpha = a; key(g, q, W, N, what, size); if (W && fresh > 0) { g.globalAlpha = a * fresh; corridors(g, true, q.x, q.y + (ph ? 14 : 24), q.w, size); } if (!W && big && v.bars > 0.01 && v.c0 > 0) { g.globalAlpha = a * v.bars; corridors(g, false, q.x, ny + 262, q.w, size, Math.max(0, Math.floor((b.b - 74 - ny - 262) / 172))); } if (v.hill > 0.01) { g.globalAlpha = a * v.hill; hill(g, q, W, N, size); }
     g.restore();
   }
   /** what a dot is, what a ring is */
@@ -243,13 +275,13 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- controls
-  const setLaw = (N, w, dur, spread) => { assign(N, w); aim(N, dur, spread); };
+  const setLaw = (N, w, dur, spread) => { const before = dur === 'beats' && N.d.slice(); assign(N, w); before ? beats(N, before) : aim(N, dur, spread); };
   const LAW = i => (i === 'home' || i === 'real' ? i : [+(i > 0), +(i > 1)]);
   let plan = [], hot = null;
   const chips = ui.choice(ctx.controls('.three'), { label: 'Send them out', options: [['0', 'equal shares'], ['1', 'by size'], ['2', 'size ÷ distance']], value: '2', on: i => { plan = []; world(+i); } });
   /** the world with the first i ingredients */
   function world(i, dur = 1300) { setLaw(WLD, LAW(i), dur); chips.set(String(i)); const s = [0, 1, 2].map(k => WLD.score(+(k > 0), +(k > 1))); v.to({ now: s[i], w0: s[0], w1: i > 0 ? s[1] : 0, w2: i > 1 ? s[2] : 0 }, { dur: 900 }); }
-  function sweden(i, dur = 1300) { setLaw(SWE, LAW(i), dur); const s = [0, 1, 2].map(k => SWE.score(+(k > 0), +(k > 1))), n = i === 'home' ? -1 : i; v.to({ now: n < 0 ? 0 : s[n], s0: n >= 0 ? s[0] : 0, s1: n > 0 ? s[1] : 0, s2: n > 1 ? s[2] : 0, c0: n < 0 ? 0 : sent(SWE, PAIRS.S[0], +(n > 0), +(n > 1)), c1: n < 0 ? 0 : sent(SWE, PAIRS.S[1], +(n > 0), +(n > 1)) }, { dur: dur ? 1000 : 0, delay: dur ? 300 : 0 }); }
+  function sweden(i, dur = 1300) { setLaw(SWE, LAW(i), dur); const s = [0, 1, 2].map(k => SWE.score(+(k > 0), +(k > 1))), n = i === 'home' ? -1 : i; v.to({ now: n < 0 ? 0 : s[n], s0: n >= 0 ? s[0] : 0, s1: n > 0 ? s[1] : 0, s2: n > 1 ? s[2] : 0, c0: n < 0 ? 0 : sent(SWE, PAIRS.S[0], +(n > 0), +(n > 1)), c1: n < 0 ? 0 : sent(SWE, PAIRS.S[1], +(n > 0), +(n > 1)) }, dur === 'beats' ? { dur: 500, delay: 1700 } : { dur: dur ? 1000 : 0, delay: dur ? 300 : 0 }); }
   const box = ctx.controls('.play');
   const which = ui.choice(box, { label: 'Where', options: [['S', 'Sweden'], ['W', 'the world']], value: 'S', on: w => { st.where = w; lever.set(st.g[w]); play(true); } });
   const lever = ui.range(box, { label: 'Strength of distance', min: 0, max: GMAX, step: 0.05, value: 0.3, format: x => fmt.num(x, 2), on: x => { const w = st.where, s = st.seen[w]; st.g[w] = x; s[0] = Math.min(s[0], x); s[1] = Math.max(s[1], x); if (Math.abs(x - TOP[w]) < 0.051) st.won[w] = true; st.real = false; truth.set(false); play(false, 420); } });
@@ -286,12 +318,12 @@ export default async function (ctx) {
       else { v.set({ turn: 1, wall: 1, fade: 1, fall: 1 }); v.to({ split: +(i === 1) }, { dur: 1600, ease: 'linear' }); v.to({ note: +(i === 0), cap: +(i === 1) }, { dur: 400, delay: 0 }); v.to({ cap: 0, note: 0 }, { dur: 200 }); v.to(i ? { cap: 1 } : { note: 1 }, { dur: 500, delay: prev === 2 ? 300 : 1400 }); v.to({ pile: 1, map: 0 }, { dur: 600 }); if (prev >= 2) v.set({ split: i }); }
       return;
     }
-    v.set({ turn: 1, wall: 1, fade: 1, fall: 1, split: 1 }); v.to({ note: 0, cap: 0 }, { dur: 1 }); v.to({ map: 1 }, { dur: 700 }); v.set({ pile: 0 }); v.to({ world: +(i === 5 || i === 6 || (i === LAST && st.where === 'W')), real: +(i === 6), bars: +(i < LAST), hill: +(i === LAST) }, { dur: i === 5 || (i === 4 && prev === 5) ? 1500 : 700 }); if (prev !== 1 || i !== 2) v.to({ tint: 0 }, { dur: 200 });
+    v.set({ turn: 1, wall: 1, fade: 1, fall: 1, split: 1 }); v.to({ note: 0, cap: 0 }, { dur: 1 }); v.to({ map: 1 }, { dur: 700 }); v.set({ pile: 0 }); if (i < 5 && prev > 4) v.set({ world: 0, real: 0, hill: 0 }); v.to({ world: +(i === 5 || i === 6 || (i === LAST && st.where === 'W')), real: +(i === 6), bars: +(i < LAST), hill: +(i === LAST) }, { dur: i === 5 || (i === 4 && prev === 5) ? 1500 : 700 }); if (prev !== 1 || i !== 2) v.to({ tint: 0 }, { dur: 200 });
     if (i === 2) {
       if (prev === 1 && !ctx.still) { spotAll(); assign(SWE, 'home'); SWE.age = new Uint8Array(SWE.m); for (let q = 0; q < SWE.m; q++) { const p = P[Math.floor((q * P.length) / SWE.m)]; SWE.x[q] = p.x; SWE.y[q] = p.y; SWE.age[q] = p.b; } aim(SWE, 1500, 500); v.set({ map: 1, tint: 1, now: 0, s0: 0, s1: 0, s2: 0 }); v.to({ tint: 0 }, { dur: 1700 }); later(3000, () => sweden(0)); }
-      else sweden(0);
+      else sweden(0, prev > 2 ? 0 : 1300);
     }
-    if (i === 3) sweden(1); if (i === 4) sweden(2);
+    if (i === 3 || i === 4) sweden(i - 2, prev === i - 1 && !ctx.still ? 'beats' : 0);
     if (i === 5) { sweden(2, 0); if (down && !ctx.still) { setLaw(WLD, 'home', 0); v.set({ now: SWE.score(1, 1) }); v.to({ now: 0, w0: 0, w1: 0, w2: 0 }, { dur: 500 }); later(2300, () => world(0)); later(4700, () => world(1)); later(7100, () => world(2)); } else world(2); }
     if (i === 6) { const go = () => { setLaw(WLD, 'real', 1800, 1200); v.to({ now: 1 }, { dur: 800 }); };
       if (ctx.still || WLD.state === 'real' || String(WLD.state) === '1,1') go(); else { world(2, down ? 900 : 0); later(down ? 1900 : 900, go); } }                 // a fast reader sees the law first, too
@@ -305,7 +337,7 @@ export default async function (ctx) {
     ages(g); let on = plan.length > 0;
     if (v.map > 0.01) {
       on = fly(SWE) | fly(WLD) | on; const z = v.world, o = WLD.at[id('SWE')], e = Math.log(22);
-      if (z < 1) { const k = Math.exp(-z * e), ox = lerp(b.cx, o.x, z), oy = lerp(b.cy, o.y, z); shore(g, v.map * (1 - z * 3)); g.save(); if (z > 0) g.translate(ox - b.cx, oy - b.cy); drawNet(g, SWE, v.map * (1 - z ** 3), k, b.cx, b.cy, z < 0.1 ? hot : null); g.restore(); }
+      if (z < 1) { const k = Math.exp(-z * e), ox = lerp(b.cx, o.x, z), oy = lerp(b.cy, o.y, z); shore(g, v.map * (1 - z * 3)); reach(g, v.map * (1 - z)); g.save(); if (z > 0) g.translate(ox - b.cx, oy - b.cy); drawNet(g, SWE, v.map * (1 - z ** 3), k, b.cx, b.cy, z < 0.1 ? hot : null); g.restore(); }
       if (z > 0) { g.save(); if (z < 1) { g.beginPath(); g.rect(0, 0, b.r + 16, H); g.clip(); } drawNet(g, WLD, v.map * smooth((z - 0.45) / 0.5), Math.exp((1 - z) * e * 0.5), o.x, o.y, z > 0.9 ? hot : null); g.restore(); }
       names(g, v.map * (1 - v.tint)); board(g);
     }

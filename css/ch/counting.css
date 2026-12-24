@@ -1,1 +1,2 @@
 #counting .controls + p { margin-top: 18px; }
+@media screen { #counting .found { opacity: var(--told, 1); } #counting .found.wait { visibility: hidden; } }

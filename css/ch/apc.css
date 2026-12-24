@@ -1,2 +1,5 @@
 #apc .beliefs { display: grid; justify-items: start; gap: 2px; }
 #apc .beliefs p { margin: 0 0 2px; font-weight: 500; line-height: 1.3; color: var(--ink-2); }
+#apc .marks { position: relative; height: 20px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+#apc .marks span { position: absolute; left: calc(13px + var(--at) * (100% - 26px)); padding-left: 6px; border-left: 1.5px solid var(--ink-2); line-height: 16px; white-space: nowrap; }
+#apc .marks .born { left: auto; right: calc(100% - 13px - var(--at) * (100% - 26px)); padding: 0 6px 0 0; border: 0 solid var(--ink-2); border-right-width: 1.5px; }

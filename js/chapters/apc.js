@@ -27,8 +27,8 @@ export default async function (ctx) {
   const raw = new Float64Array(N[0] * N[1]), fitted = raw.slice(), now = raw.slice();
   for (let y = 1950; y <= 2024; y++) { const m = swe.mx(y, 'b'); for (let a = 40; a < 90; a++) { raw[cell(a, y)] = Math.log(m[a]); fitted[cell(a, y)] = F.mu + effect(0, a - 40, S1) + effect(1, y - 1950, S1) + effect(2, y - a - FROM[2], S1); } }
 
-  const v = ctx.values({ cam: 0, frost: 1, read: 0, close: 0, clocks: 0, walk: 0, moves: 0, swe: 0, trip: 0, route: 0, apart: 0, harp: 0, fit: 0, err: 0, gauge: 0, L0: STORY.times, L1: STORY.times, L2: STORY.times, was: 0, fan: 0, lo: 0, hi: 0, fold: 0, mag: 0, notes: 0, left: 0 });
-  const cur = { L: STORY.born, moves: 'all', hold: null, hover: null };
+  const v = ctx.values({ cam: 0, frost: 1, read: 0, close: 0, clocks: 0, walk: 0, moves: 0, swe: 0, trip: 0, route: 0, apart: 0, harp: 0, fit: 0, err: 0, gauge: 0, L0: STORY.times, L1: STORY.times, L2: STORY.times, was: 0, fan: 0, lo: 0, hi: 0, fold: 0, mag: 0, notes: 0, left: 0, still: 0 });
+  const cur = { L: STORY.born, moves: 'all', hold: null, hover: null, film: null };                                              // film: when the swing of step 5 began
 
   // ---------------------------------------------------------------- where things stand
   let G;
@@ -95,6 +95,7 @@ export default async function (ctx) {
     if (s >= 4) { g.beginPath(); for (let t = 1; t < 75; t++) { g.moveTo(x0 + t * s, y1); g.lineTo(x0 + t * s, y1 + 50 * s); } for (let a = 1; a < 50; a++) { g.moveTo(x0, y1 + a * s); g.lineTo(x0 + 75 * s, y1 + a * s); } g.strokeStyle = rgba(theme.ground, 0.55); g.lineWidth = 1; g.stroke(); }
     if (worst > 0.02 && v.gauge > 0.01) isolines(g, truth, theme.ink3, [3, 4], 0.8);
     isolines(g, iso, theme.ink);
+    if (v.still > 0.01) { g.globalAlpha = k * v.still; g.strokeStyle = theme.ink; g.lineWidth = 1.5; g.strokeRect(x0 - 3, y1 - 3, 75 * s + 6, 50 * s + 6); }       // stands while the levers swing and the map does not
     g.globalAlpha = k * clamp((v.cam - 1.9) * 10);
     for (let t = 1950; t <= 2020; t += ph ? 20 : 10) text(g, String(t), X(t + 0.5), Y(40) + (ph ? 15 : 19), { size, color: theme.ink2, align: 'center' });
     for (let a = 40; a <= 90; a += ph ? 20 : 10) if (a < 90) text(g, String(a), x0 - 7, Y(a + 0.5) + 5, { size, color: theme.ink2, align: 'right' });
@@ -269,7 +270,7 @@ export default async function (ctx) {
       (ph ? ['deaths per', '1,000 people', 'in this square'] : ['deaths per 1,000 people', 'a year in this square']).forEach((s, i) => text(g, s, side.x, map.y + (ph ? 60 : 60 * q + 28) + i * (ph ? 15 : 20), { size: small_, color: theme.ink2 })); g.restore();
     }
     const k = Math.max(v.err, v.gauge); if (k <= 0.01) return;
-    const L = v.L0, link = Math.max(Math.abs(v.L0 - v.L1), Math.abs(v.L1 - v.L2), Math.abs(v.L0 - v.L2)) < 2e-4, near = TITLE.find(([n]) => link && Math.abs(L - STORY[n]) < 6e-4), name = v.fold > 0.5 ? ['Every', 'story'] : near ? near.slice(1) : link ? ['Fits', 'as well'] : ['Does not', 'fit'];
+    const L = v.L0, link = Math.max(Math.abs(v.L0 - v.L1), Math.abs(v.L1 - v.L2), Math.abs(v.L0 - v.L2)) < 2e-4, near = TITLE.find(([n]) => link && (cur.film == null ? Math.abs(L - STORY[n]) < 6e-4 : Math.abs(L - STORY[n]) < SLOW * 1.2 && slows())), name = v.fold > 0.5 ? ['Every', 'story'] : near ? near.slice(1) : link ? ['Fits', 'as well'] : ['Does not', 'fit'];
     g.save(); g.globalAlpha = k; name.forEach((s, i) => text(g, s, side.x, map.y + (ph ? 12 : 26 * q) + i * (ph ? 17 : cp ? 28 : 33 * q), { size: ph ? 15 : cp ? 23 : 30 * q, weight: ph ? 700 : 800, face: ph ? 'text' : 'display', color: theme.ink })); g.restore();
     const seen = q => clamp(q * 2 - 1);                                        // they share a place: one is gone before the other comes
     if (v.err > 0.5) { g.save(); g.globalAlpha = seen(v.err); text(g, '3.4%', side.x, map.y + (ph ? 64 : cp ? 120 : 170 * q), { size: ph ? 28 : cp ? 40 : 56 * q, weight: 800, face: 'display', color: theme.ink }); (ph ? ['typical error', 'of the', 'rebuilt map'] : ['typical error of the map', 'rebuilt from 249 numbers']).forEach((s, i) => text(g, s, side.x, map.y + (ph ? 81 : cp ? 142 : 170 * q + 28) + i * (ph ? 15 : 20), { size: small_, color: theme.ink2 })); g.restore(); }
@@ -289,13 +290,24 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- playing
-  const box = ctx.controls(), close = (a, b) => Math.abs(a - b) < 6e-4;
+  const box = ctx.controls('.play'), close = (a, b) => Math.abs(a - b) < 6e-4;
   const creed = h('div', { class: 'beliefs', role: 'group' }, h('p', {}, 'Which of these do you believe, on average?')); box.append(creed);
   const years = ui.toggle(creed, { label: 'The years got no deadlier', on: () => believe() });
   const births = ui.toggle(creed, { label: 'The generations got no weaker', on: () => believe() });
   const slider = ui.range(box, { label: 'Lever', min: 0, max: MAX, step: 0.0002, value: STORY.born, format: L => reading(cur.moves === 'all' ? 0 : +cur.moves, L).join(' '), on: L => pull(L, 0) });
   const tales = ui.choice(box, { label: 'Story', value: 'born', options: [['times', 'It’s the times'], ['born', 'It’s the generations'], ['none', 'Nobody ages']], on: n => { const L = STORY[n]; if (L < bounds()[0] - 1e-9) years.set(false); if (L > bounds()[1] + 1e-9) births.set(false); cur.moves = 'all'; hang.set('all'); fence(); pull(L, 700); } });
   const hang = ui.choice(box, { label: 'The lever moves', value: 'all', options: [['all', 'all three'], ['0', 'only age'], ['1', 'only year'], ['2', 'only born']], on: m => { cur.moves = m; if (m !== 'all') cur.L = v.target('L' + m); pull(cur.L, 600); } });
+  // the lever of step 5 goes along with the swing until the reader takes it
+  const lever5 = ui.range(ctx.controls('.pull'), { label: 'Lever for all three', min: 0, max: MAX, step: 0.0002, value: STORY.born, format: L => reading(0, L).join(' '), on: L => take(L) });
+  lever5.el.append(h('div', { class: 'marks', 'aria-hidden': 'true' }, ...[['born', 'the generations'], ['times', 'the times']].map(([n, t]) => h('span', { class: n, style: `--at:${STORY[n] / MAX}` }, t))));
+  /** the reader has the lever: the swing stops where it is. Near a story the lever snaps into place, but not for the small steps of the arrow keys */
+  function take(L) {
+    if (cur.film != null) { cur.film = null; v.to({ hi: MAX, fan: 1 }, { dur: 400 }); }
+    if (L == null) { v.set(levers(v.L0)); return; }
+    const s = Object.values(STORY).find(q => Math.abs(q - L) < 0.0018 && Math.abs(L - v.L0) > 0.0005); if (s != null) lever5.set(L = s);
+    v.set({ ...levers(L), still: 1 }); v.to({ still: 0 }, { dur: 400, delay: 500 });
+  }
+  lever5.input.addEventListener('pointerdown', () => cur.film != null && take());
   /** the levers that the switched-on beliefs allow: no upward trend over the years, none over the generations */
   const bounds = () => [years.value ? S1 : 0, births.value ? S1 - S2 : MAX];
   const fence = (dur = 700) => { const [lo, hi] = bounds(); v.to({ lo, hi }, { dur }); v.to({ left: +(years.value && births.value) }, { dur: 400, delay: years.value && births.value ? dur : 0 }); };
@@ -329,16 +341,19 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- the steps
-  const OFF = { frost: 0, read: 2, close: 1, clocks: 0, walk: 3, moves: 0, swe: 1, trip: 0, route: 3, apart: 1, harp: 0, fit: 1, err: 0, gauge: 0, was: 0, fan: 0, fold: 0, mag: 0, notes: 0, left: 0 };
+  const OFF = { frost: 0, read: 2, close: 1, clocks: 0, walk: 3, moves: 0, swe: 1, trip: 0, route: 3, apart: 1, harp: 0, fit: 1, err: 0, gauge: 0, was: 0, fan: 0, fold: 0, mag: 0, notes: 0, left: 0, still: 0 };
   const levers = L => ({ L0: L, L1: L, L2: L });
   const END = [
     { cam: 0, frost: 1, close: 0, swe: 0, apart: 0, fit: 0 }, { cam: 1, frost: 1, clocks: 1, moves: 1, swe: 0, apart: 0, fit: 0 }, { cam: 2, clocks: 1, moves: 1, trip: 1, apart: 0, fit: 0 },
     { cam: 2, harp: 1, err: 1, ...levers(STORY.times) }, { cam: 2, harp: 1, gauge: 1, was: 0.8, ...levers(0) }, { cam: 2, harp: 1, gauge: 1, fan: 1, lo: 0, hi: MAX, ...levers(STORY.born) }, { cam: 2, harp: 1, gauge: 1, fan: 1, lo: 0, hi: MAX, fold: 1, mag: 1, notes: 1, ...levers(STORY.born) }, { cam: 2, harp: 1, gauge: 1, fan: 1 },
   ].map(e => ({ ...OFF, ...e }));
   const FILM = ['read', 'walk', 'route', 'apart'];                            // these run like a film and only forwards
-  const SWING = 0.56, swing = L => p => (p < SWING ? (ease.inOut(p / SWING) * MAX) / L : lerp(MAX / L, 1, ease.inOut((p - SWING) / (1 - SWING))));
+  // the swing of step 5, from "nobody ages" to the far end and back: [where to, ms]. It slows down as it passes the generations and, on the way back, the times
+  const SLOW = 0.0012, PATH = [[STORY.born - SLOW, 800], [STORY.born + SLOW, 400], [MAX, 850], [STORY.times + SLOW, 650], [STORY.times - SLOW, 400], [STORY.born, 500]], SWING = 3600;
+  const swing = t => { let a = 0; for (const [to, ms] of PATH) { if (t < ms) return lerp(a, to, Math.abs(to - a) < 3 * SLOW ? Math.max(0, t) / ms : ease.inOut(Math.max(0, t) / ms)); t -= ms; a = to; } return a; };
+  const slows = () => { const t = ctx.now - cur.film; return Math.abs(swing(t + 8) - swing(t - 8)) < 4e-4; };
   function step(i, prev) {
-    const to = { ...END[i] }, on = i === prev + 1, film = {}; for (const f of FILM) { film[f] = to[f]; delete to[f]; } if (i === LAST) Object.assign(to, levers(cur.L));
+    cur.film = null; const to = { ...END[i] }, on = i === prev + 1, film = {}; for (const f of FILM) { film[f] = to[f]; delete to[f]; } if (i === LAST) Object.assign(to, levers(cur.L));
     if (Math.abs(i - prev) > 1) { v.set({ cam: to.cam }); delete to.cam; }
     if (!on || ctx.still) { v.set(film); v.to(to, { dur: 700 }); if (i === LAST) { fence(); cur.moves = 'all'; hang.set('all'); pull(cur.L, 700); } return; }
     const go = (...own) => { for (const [part] of own) for (const k in part) delete to[k]; v.to(to, { dur: 700 }); for (const [part, o] of own) v.to(part, o); };      // some targets move on their own clock, the rest at once
@@ -347,7 +362,11 @@ export default async function (ctx) {
     if (i === 2) { v.set({ route: 0, apart: 0 }); go([{ cam: 2 }, { dur: 1800, ease: smooth }], [{ frost: 0 }, { dur: 1000, delay: 250 }], [{ swe: 1 }, { dur: 600, delay: 250 }], [{ trip: 1 }, { dur: 400, delay: 1600 }], [{ route: 3 }, { dur: 4500, delay: 1900, ease: 'linear' }]); }
     if (i === 3) { v.set({ apart: 0, ...levers(STORY.times) }); go([{ clocks: 0, trip: 0 }, { dur: 350 }], [{ harp: 1 }, { dur: 400, delay: 300 }], [{ apart: 1 }, { dur: 3600, delay: 500, ease: 'linear' }], [{ fit: 1 }, { dur: 700, delay: 3200 }], [{ err: 1 }, { dur: 500, delay: 3900 }]); }
     if (i === 4) go(...['L0', 'L1', 'L2'].map((n, j) => [{ [n]: 0 }, { dur: [1100, 1100, 1500][j], delay: [600, 2700, 5800][j] }]));      // broken, worse, held for two seconds, healed
-    if (i === 5) { const even = [v.L0, v.L1, v.L2].every(L => close(L, 0)), dur = 3600; v.set({ lo: 0, hi: 0 }); go([{ hi: MAX }, { dur: dur * SWING, delay: 200 }], [levers(STORY.born), even ? { dur, delay: 200, ease: swing(STORY.born) } : { dur: 900 }]); }
+    if (i === 5) {                                                             // levers that are not level yet come to rest first: whoever scrolls on early sees the whole swing, too
+      const wait = [v.L0, v.L1, v.L2].every(L => close(L, 0)) ? 200 : 700, heal = 500, all = wait + SWING; cur.film = ctx.now + wait; v.set({ lo: 0, hi: 0 });
+      const way = ['L0', 'L1', 'L2'].map(n => { const a = v[n], b = STORY.born, at = t => (t < wait ? a * (1 - ease.inOut(clamp(t / heal))) : swing(t - wait)); return [{ [n]: b }, { dur: all, ease: p => (at(p * all) - a) / (b - a || 1) }]; });
+      go(...way, [{ hi: MAX }, { dur: 2050, delay: wait, ease: p => swing(p * 2050) / MAX }], [{ fan: 1 }, { dur: 300, delay: wait }], [{ still: 1 }, { dur: 250, delay: wait - 200 }]);
+    }
     if (i === 6) go([{ fold: 1 }, { dur: 1300 }], [{ mag: 1 }, { dur: 1300, delay: 1500 }], [{ notes: 1 }, { dur: 400, delay: 2800 }]);
     if (i === LAST) { go([{ mag: 0 }, { dur: 900 }], [{ fold: 0 }, { dur: 900, delay: 800 }]); fence(); cur.moves = 'all'; hang.set('all'); pull(cur.L, 700); }
   }
@@ -373,6 +392,8 @@ export default async function (ctx) {
     resize() { layout(); },
     frame() {
       const { g, W, H } = ctx; g.clearRect(0, 0, W, H); aim(); if (v.swe > 0.01) rebuild();
+      if (cur.film != null && (ctx.still || ctx.now >= cur.film + SWING)) { cur.film = null; v.to({ still: 0 }, { dur: 400 }); }
+      if (ctx.step === 5 && Math.abs(lever5.value - v.L0) > 1.5e-4) lever5.set(v.L0);
       g.save(); g.beginPath(); g.rect(0, 0, ctx.compact ? W : ctx.box.r + 8, H); g.clip();
       drawFrost(g); drawMap(g); drawRoutes(g); drawClocks(g); drawPanels(g); drawSide(g); drawYou(g); drawHover(g); g.restore();
     },

@@ -17,6 +17,7 @@
         <p>How old do people get who reach 60? Average those who died: 67.0. Or count everyone else as dead: 67.4.</p>
         <p>Now let the study end sooner. After five years the first answer is 61.4, after ten 63.7, after fifteen 65.4. It measures how long somebody was watching.</p>
         <div class="controls ends"></div>
+        <p>So it was with the rappers. Nobody could have been watched for longer than rap had existed, and whoever was alive was left out.</p>
       </div></div>
       <div class="step"><div>
         <h3>Pass the weight on</h3>
@@ -51,7 +52,7 @@
     </div>
   </div>
   <div class="ch-foot">
-    <p class="keep">Count everybody, for exactly as long as somebody was watching.</p>
+    <p class="keep">Count everybody, the living rappers too, for exactly as long as somebody was watching.</p>
     <div class="notes">
       <details class="maths"><summary>The maths</summary><div class="body">
         <p>At age <i>t<sub>i</sub></i> there are <i>n<sub>i</sub></i> people under observation, and <i>d<sub>i</sub></i> of them die. The Kaplan–Meier estimate of the share who live past age <i>t</i> is</p>
@@ -63,12 +64,14 @@
         <p>The <dfn>hazard</dfn> <i>h</i>(<i>t</i>) is the death rate at age <i>t</i> among those who are alive and followed just then. Cox’s model leaves the hazard <i>h</i><sub>0</sub> of a reference group open and multiplies it:</p>
         <math display="block"><mrow><mi>h</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>h</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>⁢</mo><msup><mi>e</mi><mrow><msub><mi>b</mi><mn>1</mn></msub><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><mi>…</mi></mrow></msup></mrow></math>
         <p>Each <i>e<sup>b</sup></i> is a hazard ratio. At every death the model asks which of the people followed at that age it was, and why that one. A ratio <i>r</i> turns the curve <i>S</i> into <i>S<sup>r</sup></i>. That is what the slider does.</p>
+        <p>That the ratio is the same at every age is an assumption, called <dfn>proportional hazards</dfn>. It can fail. Selection, as in the chapter on <a href="#frailty">frailty</a>, draws the death rates of two groups together with age.</p>
       </div></details>
       <details><summary>What to keep in mind</summary><div class="body">
         <p><b>Leaving must have nothing to do with the risk of dying.</b> Kaplan and Meier wrote that this “deserves careful scrutiny”. No calculation on the same data can check it. In Sundsvall only 84 of 4,603 people were lost, so it matters little there.</p>
         <p><b>Some stories begin before anybody looks.</b> Whoever was 72 when first seen counts from 72 on. Count them from 60, and half seem to pass 77.6 instead of 76.1.</p>
         <p><b>Never married, married.</b> The ratio of 1.49 compares people of the same sex and age; its 95% interval runs from 1.27 to 1.74. In the same way, men died at 1.28 times the rate of women. A ratio of 1.5 does not mean that a life is a third shorter.</p>
         <p><b>The same tools follow first children, divorces, moves and jobs.</b> There some events shut out others. Who dies childless will never have a first child, and that is not an unfinished story. For one cause of death or for first births, one minus the Kaplan–Meier curve is too high. The right tool is the cumulative incidence.</p>
+        <p><b>Countries have unfinished stories too.</b> Since 1950, 92 larger countries have begun <a href="#transition">the fall in births</a>, from more than six children per woman to fewer than three. By 2023, 53 had arrived, and half of those took 25 years or less. Count the other 39 as well, each for as long as it has been watched, and it is 30.</p>
         <p><b>The musicians.</b> Dianna Kenny, who drew <a href="https://theconversation.com/music-to-die-for-how-genre-affects-popular-musicians-life-expectancy-36660">the chart</a>, named the problem herself, and musicians do die earlier than other people. Oscar winners were once said to live 3.9 years longer than other actors. But one has to live long enough to win. Counted properly it is one year, with an interval from −0.2 to 2.0.</p>
         <p><b>Two authors.</b> Kaplan and Meier had each sent a paper to the same journal, which asked for one. That took them four years. The idea is older: they credit P. E. Böhmer, 1912, “lost sight of by later writers”.</p>
       </div></details>

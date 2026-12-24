@@ -94,7 +94,7 @@ export default async function (ctx) {
   const v = ctx.values({ stroll: 1, out: 1, form: 0, axis: 0, turn: 1, strip: 0, dim: 0, women: 0, task: 0, s1: 0, s2: 0, line: 0, marks: 1, join: 0, gap: 0, here: 1, truth: 0, open: 0, guide: 0, frame: 0, close: 0, flick: 0, pile: 0, clock: 0, beat: 0, d0: 270, d1: 470, bin: 5, lo: 366, hi: 428, tile: 20, crowd: 1, b0: 0, b1: 0, b2: 0 });
   const X = new Float32Array(N), Y = new Float32Array(N), Z = new Float32Array(N), gait = new Float32Array(N).map(() => dice() * 6), order = Array.from({ length: N }, (_, i) => i), lit = new Float32Array(N).fill(1);
   const tier = Array.from(age, (a, i) => { let n = 0; for (let j = 0; j < i; j++) n += (age[j] | 0) === (a | 0); return n; }); // place among the people of the same age
-  let guess = null, walked = 0;
+  let guess = null, walked = 0, seen = -1; const found = ctx.$('.found');
 
   // ---------------------------------------------------------------- places
   let R, A, B, F, K, u; // the square; two arrangements in it; the formation; the block; a body height
@@ -124,7 +124,7 @@ export default async function (ctx) {
     const L1 = sweep1(), L2 = sweep2(), cur = trying(), W = R.w / u, H = R.h / u;
     for (let i = 0; i < N; i++) {
       let x = px.v[i], y = py.v[i]; const q = people[group[i]];
-      if (q.walk && v.out > 0) { const w = (0.42 * q.turn) / ((q.a * W + q.b * H) / 2), c = around(q, q.at, W, H), d = around(q, q.at + w * walked, W, H); x += (d[0] - c[0]) * u * v.out; y += (d[1] - c[1]) * u * v.out; }
+      if (q.walk && v.out > 0) { const w = (0.63 * q.turn) / ((q.a * W + q.b * H) / 2), c = around(q, q.at, W, H), d = around(q, q.at + w * walked, W, H); x += (d[0] - c[0]) * u * v.out; y += (d[1] - c[1]) * u * v.out; }
       if (col[i] >= COLS) x += F.gap * v.gap; if (row[i] >= ROWS) y += F.gap * v.gap;
       let s = f <= 1 ? lerp(u * deep((y - R.y) / R.h), F.ch * 0.9, f) : lerp(F.ch * 0.9, K.p * 0.94, f - 1);
       const to_age = v.axis > 0 ? ease.inOut(clamp(v.axis * 1.5 - age[i] / 200)) : 0; if (to_age) { const [ex, ey] = on_axis(Math.min(age[i], AGES - 1) + 0.5, (tier[i] + 0.4) * (ctx.phone ? 4 : 7)); x = lerp(x, ex, to_age); y = lerp(y, ey, to_age); s = lerp(s, ctx.phone ? 4.5 : 7.5, to_age); }
@@ -168,14 +168,15 @@ export default async function (ctx) {
     text(g, caption, x + 1, y + S * 0.5 + t * 1.35, { size: t, color: theme.ink2 }); g.restore();
   }
   function head(g) {
-    const first = smooth(v.s1 * 14 - 0.7), gone = smooth(v.s1 * 20), second = smooth(v.s2 * 8), square = 1 - smooth(v.form * 3); let n1 = 0, n2 = 0, m = 0;
+    const go = smooth(v.s1 * 9), first = smooth(v.s1 * 12 - (guess ? 1.2 : 0.7)), over = 1 - smooth(v.s2 * 20), second = smooth(v.s2 * 10 - 0.5), square = 1 - smooth(v.form * 3); let n1 = 0, n2 = 0, m = 0;
     if (square > 0) {
       const L1 = sweep1(), L2 = sweep2(); for (let j = 0; j < N; j++) { const a = found1(kind[j]) && Y[j] < L1, b = found2(kind[j]) && X[j] < L2; n1 += a; n2 += b; m += a && b; }
-      heading(g, 0, guess ? fmt.int(guess) : '?', guess ? 'your guess' : 'people', { alpha: square * (1 - gone), color: guess ? theme.you : theme.ink });
+      if (guess) heading(g, go, fmt.int(guess), 'your guess', { alpha: square * over, color: theme.you }); // makes room for the count and stands beside it
+      else heading(g, 0, '?', 'people', { alpha: square * (1 - smooth(v.s1 * 20)) });
       heading(g, 0, String(n1), ctx.phone ? 'first count' : 'in the first count', { alpha: square * first, one: true });
       heading(g, 1, String(n2), ctx.phone ? 'second' : 'in the second', { alpha: square * second, two: true });
       heading(g, 2, String(m), 'on both lists', { alpha: square * second, one: true, two: true });
-      heading(g, lerp(1, 3, second), '?', ctx.phone ? 'on neither' : 'on neither list', { alpha: square * first, color: theme.ink3 });
+      heading(g, lerp(guess ? 2 : 1, 3, second), '?', second < 0.02 ? 'missed' : ctx.phone ? 'on neither' : 'on neither list', { alpha: square * first, color: theme.ink3 });
     }
     if (v.close > 0) { heading(g, 0, '400', ctx.phone ? 'people' : 'people in the square', { alpha: v.close * (1 - smooth((v.form - 1) * 3)) }); if (guess) heading(g, 1, fmt.int(guess), 'your guess', { alpha: v.close * (1 - smooth((v.form - 1) * 3)), color: theme.you, wide: ctx.phone ? 130 : 230 }); }
   }
@@ -313,8 +314,9 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- controls
   const soft = t => t - Math.sin(t * 6.2832) / 14; // nearly constant speed, but no jerk at either end
   /** everybody stops, and the first count passes over the square */
-  function first_count(delay) { v.to({ stroll: 0 }, { dur: 350, delay }); v.to({ s1: 1 }, { dur: 2300, delay: delay + 350, ease: soft }); }
-  ui.range(ctx.controls('.guess'), { label: 'Your guess', min: 0, max: 1000, step: 10, value: 0, format: x => (x ? fmt.int(x) : '?'), on: x => { guess = x || null; if (ctx.step === SQUARE && v.s1 <= 0) first_count(900); } });
+  function first_count(delay) { if (v.s1 > 0) return; v.set({ stroll: 1, s1: 0 }); v.to({ stroll: 0 }, { dur: 350, delay }); v.to({ s1: 1 }, { dur: 2300, delay: delay + 350, ease: soft }); }
+  const WAIT = 9000, guesser = ui.range(ctx.controls('.guess'), { label: 'Your guess', min: 0, max: 1000, step: 10, value: 0, format: x => (x ? fmt.int(x) : '?'), on: x => { guess = x || null; if (ctx.step === SQUARE) first_count(WAIT); } });
+  guesser.input.addEventListener('change', () => { if (ctx.step === SQUARE) first_count(700); }); // the hand has let go of the slider
   const ask_box = ui.row(ctx.controls('.mothers'));
   ui.button(ask_box, { label: 'Ask everybody', on: () => { by_hand = false; ask_all(); } });
   ui.button(ask_box, { label: 'Another hundred', kind: 'quiet', icon: 'again', on: () => { by_hand = false; invite(++crop); open.set(new Array(WOMEN).fill(0)); ask_all(); } });
@@ -340,14 +342,16 @@ export default async function (ctx) {
     [REGISTER]: 'The same bars of age. Sweden 2011, taken from a register, stands out; the two Indian censuses are faint.',
     [MOTHERS]: 'A hundred invented women aged 20 to 24, with the birth and death rates of India in 1991. Each is asked how many children she has had and how many are alive. About one child in ten has died.',
   };
+  const GLIDE = ['stroll', 'out', 'form', 'axis', 'turn', 'strip', 'dim', 'women', 'task', 's1', 's2', 'marks', 'join', 'gap', 'here', 'truth', 'open', 'guide', 'frame', 'close', 'flick', 'pile', 'crowd', 'b0', 'b1', 'b2'];
   let right, hidden;
   function step(i, prev) {
-    const same = prev === i, jump = prev < 0 || same, D = d => (jump ? 0 : d), b = ctx.box; base = b.b - (ctx.compact ? 46 : 62); H = base; places();
+    const same = prev === i, jump = prev < 0 || Math.abs(i - prev) !== 1, D = d => (jump ? 0 : d), b = ctx.box; base = b.b - (ctx.compact ? 46 : 62); H = base; places();
+    if (!same) for (const k of GLIDE) if (v[k] !== v.target(k)) v.set({ [k]: v[k] }); // whoever scrolls on early does not wait for the rest of the step before: every movement starts anew from where it is
     ax = linear([0, AGES], [b.x, b.r]); { const tops = rows.map(q => Math.max(...q.share)), air = ctx.phone ? 25 : 34; unit = (b.b - 26 - b.y + (ctx.compact ? 6 : 20) - air * 2) / (tops[0] + tops[1] + tops[2]); let y = b.y - (ctx.compact ? 6 : 20) - air; rowBase = tops.map(t => (y += t * unit + air)); }
     right = count(story); hidden = count({ ...story, hide: HIDE }); ctx.out('lo', fmt.int(right.lo)); ctx.out('hi', fmt.int(right.hi)); ctx.out('wrong', fmt.int(Math.round(hidden.mean / 10) * 10));
     const pileOn = i === HUNDRED || i === WRONG || i === PLAY, aged = i === AGED || i === REGISTER;
     // the first count waits for a guess, but not for ever
-    if (i === SQUARE) { if (prev < 0) { v.set({ stroll: 1, s1: 0 }); first_count(ctx.still ? 0 : 7000); } else v.to({ out: 1 }, { dur: D(900) }); }
+    if (i === SQUARE) { if (prev < 0) { v.set({ stroll: 1, s1: 0 }); first_count(ctx.still ? 0 : WAIT); } else v.to({ out: 1 }, { dur: D(900) }); }
     else v.to({ stroll: 0, out: 0 }, { dur: D(900) });
     const late = i === AGAIN && v.s1 < 0.6 && !jump ? 1300 : 0; if (i > SQUARE) v.to({ s1: 1 }, { dur: late || D(300) }); // somebody scrolled past the first count: catch up with it
     // positions
@@ -369,7 +373,7 @@ export default async function (ctx) {
     v.to({ guide: +(i === CORNER) }, { dur: D(900) }); v.to({ frame: +(i === CORNER) }, { dur: D(i === CORNER ? 1100 : 300), delay: i === CORNER ? D(500) : 0, ease: 'linear' }); v.to({ close: +(i === CORNER) }, { dur: D(500), delay: i === CORNER ? D(3100) : 0 });
     v.to({ pile: +pileOn, flick: +pileOn }, { dur: D(600), delay: i === HUNDRED ? D(400) : 0 });
     // the axis of age: people line up on it, it lies down, the bars grow out of it
-    const lie = aged && v.axis < 0.05 && !jump && prev < i; if (lie) v.set({ turn: 1 }); v.to({ axis: +(i >= AGED && i <= MOTHERS) }, { dur: D(1000), ease: 'linear' }); v.to({ strip: +aged }, { dur: D(500), delay: lie ? 300 : 0 }); v.to({ turn: 0 }, { dur: lie ? 900 : 0, delay: lie ? 1150 : 0 });
+    const lie = aged && v.axis < 0.05 && !jump && prev < i; if (lie) v.set({ turn: 1 }); v.to({ axis: +(i >= AGED && i <= MOTHERS) }, { dur: D(1000), ease: 'linear' }); v.to({ strip: +aged }, { dur: D(500), delay: lie ? 300 : 0 }); v.to({ turn: 0 }, { dur: lie ? 900 : D(400), delay: lie ? 1150 : 0 });
     v.to({ crowd: +(i < AGED || i === PLAY) }, { dur: D(500), delay: lie ? 2300 : 0 }); v.to({ dim: +(i === REGISTER) }, { dur: D(700) });
     ['b0', 'b2', 'b1'].forEach((k, j) => v.to({ [k]: +aged }, { dur: D(aged ? 1100 : 300), delay: lie ? 1950 + j * 850 : 0, ease: 'linear' }));
     // the women: whoever does not tap anybody sees them all answer
@@ -378,6 +382,7 @@ export default async function (ctx) {
   }
 
   function frame(dt) {
+    const told = smooth(v.s1 * 10 - 9); if (told !== seen) { seen = told; found.style.setProperty('--told', told); found.classList.toggle('wait', told === 0); } // the number stays a secret until the count has passed over the square
     const { g } = ctx; g.clearRect(0, 0, ctx.W, ctx.H); if (ctx.step < 0) return false;
     pile(g); fields(g); censuses(g); strip(g); const busy = crowd(g, dt); sweeps(g); mothers(g); head(g);
     return busy;

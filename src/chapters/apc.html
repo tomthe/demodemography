@@ -1,7 +1,7 @@
 <section class="chapter dark p7" id="apc" data-ch="apc" data-toc="The puzzle without a solution">
   <header class="ch-head">
     <h2>The puzzle without a solution</h2>
-    <p class="lede">How old you are, what year it is, when you were born: three clocks, and any two of them give away the third. That sounds harmless. It is why death rates alone can never say whom to thank for our longer lives, the times or the generations.</p>
+    <p class="lede">In Sweden in 2024, a person of 70 ran little more than half the risk of dying that a person of 70 had run in 1994. Are the times better, or has this generation lived differently all along? Death rates alone can never say.</p>
   </header>
   <div class="scrolly flip">
     <div class="stage"><canvas aria-label="A table of death rates from tuberculosis among men in Massachusetts, 1880 to 1930, drawn as a map with calendar years to the right and ages upwards."></canvas></div>
@@ -23,18 +23,19 @@
       </div></div>
       <div class="step"><div>
         <h3>Take the map apart</h3>
-        <p>Give every age, every year and every birth year one number, its <dfn>effect</dfn> on the death rate. These 249 numbers rebuild all 3,750 squares, half of them to within 3.4%.</p>
+        <p>Give every age, every year and every birth year one number, its <dfn>effect</dfn> on the death rate. Together these numbers rebuild the map almost exactly.</p>
         <p>They tell a sensible story: the risk doubles every 6.8 years of age, each calendar year is 1.6% safer than the last, and the generations show no trend.</p>
       </div></div>
       <div class="step"><div>
         <h3>Suppose nobody ages</h3>
-        <p>Absurd, and worth testing. Flatten the age curve: the map breaks. Make every calendar year 9.0% deadlier than the last: worse.</p>
-        <p>Now make every birth year 9.7% safer than the one before, and the map is back. Not one square has changed.</p>
+        <p>Absurd, and worth testing. Flatten the age curve: the map breaks. Make every calendar year deadlier than the last: worse.</p>
+        <p>Now make every birth year safer than the one before, and the map is back. Not one square has changed.</p>
       </div></div>
       <div class="step"><div>
         <h3>Every tilt fits</h3>
-        <p>Lean all three together: they swing, and the map stands still. Stop here, and progress belongs to the generations. The calendar does nothing, and the risk doubles every 8.0 years.</p>
+        <p>Lean all three together: they swing, and the map stands still. Now pull the lever yourself. In one place progress belongs to the generations, and the risk doubles every 8.0 years of age. A little further on it belongs to the times, and the risk doubles every 6.8.</p>
         <p>Without outside information, no data of this kind can say which story is true.</p>
+        <div class="controls pull"></div>
       </div></div>
       <div class="step"><div>
         <h3>What no tilt can touch</h3>
@@ -43,7 +44,7 @@
       <div class="step"><div>
         <h3>Bring in a belief</h3>
         <p>Outside knowledge can close the fans. Switch on both beliefs, then pull the lever as far as it goes. Which doubling times are left?</p>
-        <div class="controls"></div>
+        <div class="controls play"></div>
       </div></div>
     </div>
   </div>
@@ -64,10 +65,11 @@
         <math display="block"><mrow><msub><mi>s</mi><mi>P</mi></msub><mo>+</mo><msub><mi>s</mi><mi>C</mi></msub><mo>=</mo><mo>−</mo><mn>0.0156</mn></mrow></math>
         <p>That makes two equations for three unknowns. The second sum, the yearly change at a fixed age, is called <dfn>net drift</dfn>. If neither <i>s<sub>P</sub></i> nor <i>s<sub>C</sub></i> is above zero, <i>s<sub>A</sub></i> must lie between 0.0866 and 0.1022.</p>
         <p>Counting says the same. The model has 50 + 75 + 124 = 249 effects, but the rank of its matrix is 246. Two are lost because a constant can be moved from one set to another. The third is the tilt.</p>
+        <p>Together the 249 numbers rebuild all 3,750 squares, half of them to within 3.4%. If nobody aged, every calendar year would have to be 9.0% deadlier than the last, and every birth year 9.7% safer than the one before.</p>
       </div></details>
       <details><summary>What researchers do about it</summary><div class="body">
         <p>Some report only what every story shares: the bends, the jumps, the rebuilt map and the net drift. Some state their beliefs and work out the range these allow, as in the last step; Ethan Fosse and Christopher Winship made a method of it in 2019. Some replace one of the clocks by what it stands for, such as smoking, a war or a vaccine. And some fix one line and say so openly.</p>
-        <p>A program that returns one neat answer has made the assumption for you. Liying Luo showed this in 2013 for a popular method, the intrinsic estimator. To break the link itself, wrote Andrew Bell, it would take “some kind of ageing technology” or “a time machine”.</p>
+        <p>A program that returns one neat answer has made the assumption for you. Liying Luo showed this in 2013 for a popular method, the intrinsic estimator. Models with random effects for years and generations, called hierarchical, do not escape either, as Andrew Bell and Kelvyn Jones showed. To break the link itself, wrote Bell, it would take “some kind of ageing technology” or “a time machine”.</p>
         <p>The choice matters. In 1934 the chemist William Kermack, blinded in a laboratory accident, the army doctor Anderson McKendrick and P. L. McKinlay wrote the death rates of Britain and Sweden as birth year times age. That is the story of the generations. In Germany, happiness follows its famous U over age “only under the untestable condition that the linear time trend is negative and that the linear trend across birth cohorts is practically flat”, wrote Joppe de Ree and Rob Alessie in 2011.</p>
       </div></details>
       <details><summary>What to keep in mind</summary><div class="body">
@@ -80,7 +82,7 @@
         <p>Sweden: <a href="https://www.mortality.org">Human Mortality Database</a>, death rates by single year of age and calendar year, release of September 2025. The effects are computed for this page from its deaths and person-years, by maximum likelihood for Poisson counts. The slopes 10.7%, −1.5% and 9.1% are averages over the observed map, without a model.</p>
         <p>W. H. Frost (1939), <a href="https://doi.org/10.1093/oxfordjournals.aje.a118570">The age selection of mortality from tuberculosis in successive decades</a>, <i>American Journal of Hygiene</i> 30; <a href="https://www.milbank.org/wp-content/uploads/mq/volume-18/issue-01/18-1-The-Age-Selection-of-Mortality-From-Tuberculosis-in-Successive-Decades.pdf">free reprint of 1940</a>.</p>
         <p>To read on: A. Bell (2020), <a href="https://eprints.whiterose.ac.uk/154233/">Age period cohort analysis: a review of what we should and shouldn’t do</a>, <i>Annals of Human Biology</i> 47(2).</p>
-        <p>W. O. Kermack, A. G. McKendrick and P. L. McKinlay (1934), <a href="https://doi.org/10.1017/S0022172400043230"><i>Journal of Hygiene</i> 34(4)</a>. K. O. Mason and others (1973), <a href="https://doi.org/10.2307/2094398"><i>American Sociological Review</i> 38(2)</a>. D. Clayton and E. Schifflers (1987), <a href="https://doi.org/10.1002/sim.4780060406"><i>Statistics in Medicine</i> 6(4)</a>. J. de Ree and R. Alessie (2011), <a href="https://doi.org/10.1016/j.socscimed.2011.04.008"><i>Social Science &amp; Medicine</i> 73(1)</a>. L. Luo (2013), <a href="https://doi.org/10.1007/s13524-013-0243-z"><i>Demography</i> 50(6)</a>. E. Fosse and C. Winship (2019), <a href="https://doi.org/10.1007/s13524-019-00801-6"><i>Demography</i> 56(5)</a>.</p>
+        <p>W. O. Kermack, A. G. McKendrick and P. L. McKinlay (1934), <a href="https://doi.org/10.1017/S0022172400043230"><i>Journal of Hygiene</i> 34(4)</a>. K. O. Mason and others (1973), <a href="https://doi.org/10.2307/2094398"><i>American Sociological Review</i> 38(2)</a>. D. Clayton and E. Schifflers (1987), <a href="https://doi.org/10.1002/sim.4780060406"><i>Statistics in Medicine</i> 6(4)</a>. J. de Ree and R. Alessie (2011), <a href="https://doi.org/10.1016/j.socscimed.2011.04.008"><i>Social Science &amp; Medicine</i> 73(1)</a>. A. Bell and K. Jones (2014), <a href="https://doi.org/10.4054/DemRes.2014.30.11"><i>Demographic Research</i> 30(11)</a>, and (2018), <a href="https://doi.org/10.1007/s11135-017-0488-5"><i>Quality &amp; Quantity</i> 52(2)</a>. L. Luo (2013), <a href="https://doi.org/10.1007/s13524-013-0243-z"><i>Demography</i> 50(6)</a>. E. Fosse and C. Winship (2019), <a href="https://doi.org/10.1007/s13524-019-00801-6"><i>Demography</i> 56(5)</a>.</p>
       </div></details>
     </div>
   </div>

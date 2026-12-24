@@ -76,8 +76,8 @@ export default async function (ctx) {
   const NP = pts.length, LON = Float64Array.from(pts, p => p[0] * RAD), SIN = Float64Array.from(pts, p => Math.sin(p[1] * RAD)), COS = Float64Array.from(pts, p => Math.cos(p[1] * RAD)), EX = COS.map((k, i) => k * Math.cos(LON[i])), EY = COS.map((k, i) => k * Math.sin(LON[i])), WID = SIN.map(flatW), HGT = SIN.map(flatY), SX = new Float32Array(NP), SY = new Float32Array(NP);
 
   // ---------------------------------------------------------------- what moves
-  const v = ctx.values({ win: 300, zoom: 1, cx: 0, cy: 0, lon: 11, lat: 22, open: 0, globe: 1, bend: 1, folk: 1, out: 1, dots: 0, go: 0, ghost: 0, pick: 0, line: 0, dist: 0, block: 0, apart: 0, pair: 0, pair2: 0, shade: 0, mine: 0, said: 1, told: 1, names: 0 });
-  const st = { path: 0, id: ctx.home in ix ? ctx.home : 'DEU', way: 'came', sel: 0, hover: -1 }; let touring = false, mine = null, lists = {}, title = ['', ''], cam;
+  const v = ctx.values({ win: 300, zoom: 1, cx: 0, cy: 0, lon: 11, lat: 22, open: 0, globe: 1, bend: 1, folk: 1, out: 1, dots: 0, go: 0, ghost: 0, pick: 0, line: 0, dist: 0, block: 0, apart: 0, lit: 0, lit2: 0, pair: 0, wide: 0, pair2: 0, was: 0, shade: 0, mine: 0, said: 1, told: 1, names: 0 });
+  const st = { path: 0, id: ctx.home in ix ? ctx.home : 'DEU', way: 'came', sel: 0, hover: -1 }; let touring = false, homing = false, mine = null, lists = {}, title = ['', ''], cam;
   let W, H, b, R, cx, cy, c, sp, cp, u, lon0, cl, sl;
   const SEA = theme.ground2, LAND = mix(theme.ground2, theme.card, 0.95), LIT = mix(LAND, theme.ink, 0.3), INK = theme.ink, ACC = theme.accent;
 
@@ -153,7 +153,7 @@ export default async function (ctx) {
     if (alpha < 0.01) return; const go = v.go, flat = v.open > 0.5, dist = v.dist, block = v.block, r0 = Math.max(0.8, S.step * 0.43 * R), add = (key, x, y, r) => { const q = bins[key]; q.a[q.n++] = x; q.a[q.n++] = y; q.a[q.n++] = r; }; for (const key in bins) bins[key].n = 0;
     for (let k = 0; k < S.N; k++) {
       let on = false, x = 0, y = 0; const A = S.fromL[k], B = S.toL[k]; if (!A && go < 0.92) continue;
-      if (v.globe > 0.01 || (dist > 0 && dist < 1 && !block)) {
+      if (v.globe > 0.01 || (dist > 0 && dist < 1 && !block) || (homing && block > 0)) {
         if (go >= 1 || !A) on = spotOf(S.to[k]); else if (go <= 0) on = spotOf(S.from[k]);
         else if (flat) { // straight across the map, a little bowed, never over its edge
           const l = near(A[0]), m = near(B[0]), p = Math.asin(A[1]), q = Math.asin(B[1]), t = clamp((go * 1.12 - ((k * 0.618) % 1) * 0.12)); on = spot(lerp(l, m, t), Math.sin(clamp(lerp(p, q, t) + Math.sin(Math.PI * t) * 0.13 * Math.abs(m - l) * Math.cos(p), -1.4, 1.45)));
@@ -163,12 +163,12 @@ export default async function (ctx) {
       if (S !== W1) { if (on) add(lit?.(k) ? 'lit' : 'dim', x, y, r0); continue; }
       let r = r0; if (dist > 0 || block > 0) {
         const lost = far[k] === Infinity, e = v.globe < 0.01 && block ? 1 : lost ? dist : smooth(clamp(dist * 1.35 - 0.35 * Math.min(1, far[k] / 14000))), f = smooth(block); if (!on && Math.max(e, f) < 0.05) continue;
-        const px = lerp(x, pile.x[k], e), py = lerp(y, pile.y[k], e); x = lerp(px, pile.bx[k] + (pile.flee[k] ? gap * v.apart : 0), f); y = lerp(py, pile.by[k], f); r = lerp(lerp(r0, pile.r, e), pile.br, f);
-        if (lost && block < 0.5 && dist > 0.5) continue; add(block > 0.4 ? (pile.flee[k] ? 'lit' : 'pale') : dist > 0.6 && far[k] > HALF + 1 ? 'pale' : 'lit', x, y, r); continue;
+        const px = lerp(x, pile.x[k], e), py = lerp(y, pile.y[k], e); x = lerp(px, pile.bx[k] + (pile.flee[k] ? gap * v.apart : 0), f); y = lerp(py, pile.by[k], f); r = lerp(lerp(r0, pile.r, e), pile.br, f) * (homing && !on ? Math.max(e, f) : 1);              // on the way home those of the far side go out
+        if (lost && block < 0.5 && dist > 0.5) continue; add(homing || block > 0.4 ? (pile.flee[k] ? 'lit' : 'pale') : dist > 0.6 && far[k] > HALF + 1 ? 'pale' : 'lit', x, y, r); continue;
       }
       if (on) add(lit ? (lit(k) ? 'lit' : 'dim') : 'lit', x, y, r);
     }
-    const arrive = mix(INK, ACC, smooth(go * 1.5 - 0.5)), look = { dim: [arrive, 1 - 0.62 * v.pick], lit: [arrive, 1], pale: [theme.ink3, 1] };
+    const arrive = mix(INK, ACC, smooth(go * 1.5 - 0.5)), look = { dim: [arrive, 1 - 0.62 * v.pick], lit: [arrive, 1], pale: [homing ? mix(ACC, theme.ink3, smooth(block * 1.5 - 0.3)) : theme.ink3, 1] };
     for (const key of ['pale', 'dim', 'lit']) { const { a: q, n } = bins[key]; if (!n) continue; g.save(); g.globalAlpha *= alpha * look[key][1]; g.fillStyle = look[key][0]; g.beginPath(); for (let i = 0; i < n; i += 3) { g.moveTo(q[i] + q[i + 2], q[i + 1]); g.arc(q[i], q[i + 1], q[i + 2], 0, TAU); } g.fill(); g.restore(); }
   }
   /** where they were born: a faint trace of every cluster that was left behind */
@@ -178,10 +178,10 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- a path: a still line, as wide as its number of people, from cream to pink
-  function road(g, a, z, width, k, alpha) {
+  function road(g, a, z, width, k, alpha, was = 0, ring = 0) { // ring: how wide it was in 1990, drawn as an outline as strong as `was`
     if (k <= 0.01 || alpha <= 0.01) return; const w = angle(a, z), n = 48, lift = 0.05 + 0.16 * w, q = []; for (let i = 0; i <= n * k + 1e-6; i++) { const t = i / n, p = slerp(a, z, t), f = 1 + lift * Math.sin(Math.PI * t), on = spotOf(unit(p)), x = cx + (X - cx) * f, y = cy + (Y - cy) * f; q.push(on || Math.hypot(x - cx, y - cy) > R ? [x, y] : null); }
     spotOf(a); const x0 = X, y0 = Y; spotOf(z); const grad = g.createLinearGradient(x0, y0, X + 0.01, Y + 0.01); grad.addColorStop(0.1, INK); grad.addColorStop(0.9, ACC);
-    g.save(); g.beginPath(); g.arc(cx, cy, v.win * 1.25, 0, TAU); g.clip(); g.globalAlpha *= alpha; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const [col, x] of [[theme.ground, 4], [grad, 0]]) { g.beginPath(); let pen = false; for (const p of q) { if (!p) { pen = false; continue; } pen ? g.lineTo(...p) : g.moveTo(...p); pen = true; } g.strokeStyle = col; g.lineWidth = width + x; g.stroke(); } g.restore();
+    g.save(); g.beginPath(); g.arc(cx, cy, v.win * 1.25, 0, TAU); g.clip(); g.globalAlpha *= alpha; g.lineCap = 'butt'; g.lineJoin = 'round'; const more = ring - width; for (const [col, x, s] of [[theme.ground, 4, 1], ...(was > 0.01 ? [[INK, more + 3, was], [theme.ground, more, was]] : []), [grad, 0, 1]]) { g.globalAlpha = alpha * s; g.beginPath(); let pen = false; for (const p of q) { if (!p) { pen = false; continue; } pen ? g.lineTo(...p) : g.moveTo(...p); pen = true; } g.strokeStyle = col; g.lineWidth = width + x; g.stroke(); } g.restore();
   }
   const label = (g, str, x, y, o = {}) => text(g, str, clamp(x, b.x + 30, b.r - 30), y, { size: ctx.compact ? 14 : 16.5, weight: 700, color: INK, align: 'center', halo: v.globe > 0.5 ? theme.ground : undefined, haloWidth: 5, ...o });
 
@@ -219,10 +219,10 @@ export default async function (ctx) {
   const FLOW = ['BGR,DEU', 'NOR,SWE'].map(s => { const [a, z] = s.split(','), f = M.flows.pairs.find(f => f.from === a && f.to === z), k = M.flows.years.indexOf(2023); return { a: ix[a], z: ix[z], sent: f.sent[k], got: f.received[k] }; });
   const TOWN = { BGR: [23.3, 42.7], DEU: [10, 51], NOR: [9.6, 60.2], SWE: [17.4, 59.6] };                // where the roads begin and end
   function books(g) {
-    if (v.pair < 0.004) return; const u1 = cam.k;
+    if (v.lit < 0.004) return; const u1 = cam.k;
     FLOW.forEach((f, q) => {
-      const run = q ? v.pair2 : v.pair, on = smooth(run * 6); if (on < 0.01) return; const end = i => { const [lo, la] = TOWN[C[i].id]; spot(lo * RAD, Math.sin(la * RAD)); return [X, Y]; }, [ax, ay] = end(f.a), [zx, zy] = end(f.z), len = Math.hypot(zx - ax, zy - ay), nx = (zy - ay) / len, ny = -(zx - ax) / len, r = 3.5 * u1;
-      for (const [n, side, col] of [[Math.round(f.sent / 100), q ? 1 : -1, INK], [Math.round(f.got / 100), q ? -1 : 1, ACC]]) {
+      const on = q ? v.lit2 : v.lit; if (on < 0.01) return; const end = i => { const [lo, la] = TOWN[C[i].id]; spot(lo * RAD, Math.sin(la * RAD)); return [X, Y]; }, [ax, ay] = end(f.a), [zx, zy] = end(f.z), len = Math.hypot(zx - ax, zy - ay), nx = (zy - ay) / len, ny = -(zx - ax) / len, r = 3.5 * u1;
+      for (const [n, side, col, run] of [[Math.round(f.sent / 100), q ? 1 : -1, INK, q ? v.pair2 : v.pair], [Math.round(f.got / 100), q ? -1 : 1, ACC, q ? v.pair2 : v.wide]]) { if (run < 0.004) continue;
         const rows = Math.ceil(n / 49), per = Math.ceil(n / rows), bow = side * (q ? 0.62 : 0.34) * len, mx = (ax + zx) / 2 + nx * bow * 2, my = (ay + zy) / 2 + ny * bow * 2, pitch = 7.4 * u1; g.save(); g.globalAlpha *= on; g.fillStyle = col; g.beginPath();
         for (let k = 0; k < n; k++) { const row = k % rows, i = Math.floor(k / rows), goal = 0.09 + 0.82 * (1 - (i + 0.5) / per), t = goal * smooth(clamp(run * 1.5 - (0.5 * i) / per)), s = 1 - t, x = s * s * ax + 2 * s * t * mx + t * t * zx, y = s * s * ay + 2 * s * t * my + t * t * zy, tx = s * (mx - ax) + t * (zx - mx), ty = s * (my - ay) + t * (zy - my), l = Math.hypot(tx, ty), o = side * (row - (rows - 1) / 2) * pitch * Math.min(1, t * 9 + 0.1); g.moveTo(x + (ty / l) * o + r, y - (tx / l) * o); g.arc(x + (ty / l) * o, y - (tx / l) * o, r, 0, TAU); }
         g.fill(); const lab = smooth(run * 5 - 4), px = (ax + zx) / 2 + nx * (bow + side * ((rows * pitch) / 2 + (q ? 13 : 20) * u1)), py = (ay + zy) / 2 + ny * (bow + side * ((rows * pitch) / 2 + (q ? 13 : 20) * u1)), al = q ? 'center' : side < 0 ? 'left' : 'right'; g.globalAlpha *= lab;
@@ -235,12 +235,12 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- the number above the picture
   const head = () => (ctx.phone ? 66 : ctx.compact ? 78 : 104);
-  function say(big, sub) { if (title[0] === big && title[1] === sub) return; const same = title[0] === big; title = [big, sub]; if (!same) v.set({ told: 0 }); v.to({ told: 1 }, { dur: 420 }); v.set({ said: 0 }); v.to({ said: 1 }, { dur: 420 }); }
+  function say(big, sub) { const shown = v.target('told') === 1; if (shown && title[0] === big && String(title[1]) === String(sub)) return; const same = shown && title[0] === big; title = [big, sub]; if (!same) v.set({ told: 0 }); v.to({ told: 1 }, { dur: 420 }); v.set({ said: 0 }); v.to({ said: 1 }, { dur: 420 }); }
   function heading(g) { if (!title[0]) return; const s = ctx.phone ? 30 : ctx.compact ? 38 : 52, lines = []; g.font = font(ctx.phone ? 13.5 : 16.5, 500); for (const l of [].concat(title[1])) for (const [n, w] of l.split(' ').entries()) { const long = `${lines.at(-1)} ${w}`; if (n && g.measureText(long).width < b.w + 6) lines[lines.length - 1] = long; else lines.push(w); } text(g, title[0], b.x, b.y + s * 0.74, { size: s, weight: 800, face: 'display', color: INK, alpha: v.told }); lines.forEach((l, i) => text(g, l, b.x, b.y + s * 0.74 + (ctx.phone ? 18 : 25) + i * (ctx.phone ? 16 : 21), { size: ctx.phone ? 13.5 : 16.5, weight: 500, color: theme.ink2, alpha: v.said })); }
   function key(g, x, y, k, size = '100,000') { if (k < 0.01) return; g.save(); g.globalAlpha *= k; const s = ctx.phone ? 13 : 15, w = str => { g.font = font(s, 500); return g.measureText(str).width; }; for (const [col, a, str] of [[ACC, 1, ctx.phone ? 'live here now' : `${size} people who live here now`], [INK, 0.5, ctx.phone ? 'were born here' : 'the same people, where they were born']]) { g.globalAlpha = k * a; dot(g, x + 5, y - 5, 5, col); g.globalAlpha = k; text(g, str, x + 16, y, { size: s, color: theme.ink2 }); x += w(str) + 44; } g.restore(); }
 
   // ---------------------------------------------------------------- where the camera stands
-  const LOOK = { 0: [-99, 38, 1.45], 1: [61, 27, 1.9], 2: [36, 34, 2.5], 3: [38, 48, 1.7], 4: [67, 20, 1.7] };                                  // the first five corridors: longitude, latitude, zoom
+  const LOOK = { 0: [-99, 38, 1.45], 1: [61, 27, 1.9], 2: [36, 34, 2.5], 3: [40, 51, 2.5], 4: [67, 20, 1.7] };                                  // the first five corridors: longitude, latitude, zoom
   function lens(i) {
     const list = ctx.compact ? 0 : 250, title1 = head(), k = ctx.phone ? 0.5 : ctx.compact ? 0.72 : 1;
     if (i === 0) { const win = Math.min(b.w / 2 - (ctx.phone ? 40 : 74), (b.h - title1 * 0.4) / 2 - (ctx.phone ? 26 : 40)); return { win, cx: b.cx, cy: b.b - win - 4, k }; }
@@ -250,7 +250,7 @@ export default async function (ctx) {
   /** turns the shorter way round */
   function turn(lon, lat, zoom, o) { const now = v.target('lon'), to = now + ((((lon - now) % 360) + 540) % 360) - 180; v.to({ lon: to, lat, zoom }, o); }
   function follow(j, dur = 1500) { const p = TEN[j]; st.path = j; let q = LOOK[j]; if (!q) { const m = unit(slerp(AT[p[0]], AT[p[1]], 0.5)), w = angle(AT[p[0]], AT[p[1]]) / RAD; q = [Math.atan2(m[1], m[0]) / RAD, clamp(Math.asin(m[2]) / RAD, -30, 45), clamp(38 / w, 1, 2.6)]; if (w > 90) q[1] = 38; }
-    turn(...q, { dur }); v.set({ line: 0 }); v.to({ line: 1 }, { dur: 900, delay: dur * 0.75 }); mark(lists.ten, j); say(`${mio(p[2])} million`, `born in ${C[p[0]].the}, living in ${C[p[1]].the}`); ctx.describe(`Globe with the path from ${C[p[0]].name} to ${C[p[1]].name}: ${mio(p[2])} million people in 2024.`); }
+    turn(...q, { dur }); v.set({ line: 0 }); v.to({ line: 1 }, { dur: dur && 900, delay: dur * 0.75 }); v.set({ was: 0 }); if (p[3] > p[2] * 1.1) v.to({ was: 1 }, { dur: dur && 600, delay: dur * 0.75 + 800 }); mark(lists.ten, j); say(`${mio(p[2])} million`, `born in ${C[p[0]].the}, living in ${C[p[1]].the}`); ctx.describe(`Globe with the path from ${C[p[0]].name} to ${C[p[1]].name}: ${mio(p[2])} million people in 2024.`); }
 
   // ---------------------------------------------------------------- lists beside the globe; in the narrow layout they stand in the text
   function mark(l, j) { l?.querySelectorAll('button').forEach((e, i) => { e.classList.toggle('now', i === j); e.setAttribute('aria-pressed', i === j); }); }
@@ -299,44 +299,48 @@ export default async function (ctx) {
     : { caption: 'The largest migrant stocks by country of birth and country of residence. United Nations; borders of today in both years', head: ['Born in', 'Living in', '1990', '2024'], rows: M.pairs.slice(0, 25).map(p => [C[p[0]].name, C[p[1]].name, p[3] == null ? 'not known' : fmt.int(p[3]), fmt.int(p[2])]) });
 
   // ---------------------------------------------------------------- steps
-  const SAYS = ['Twenty-seven people stand on the rim of a globe. One of them has left the row and stands apart.', 'A world map with 3,040 dots, 100,000 people each, that have gone from where they were born to where they live now. The largest clusters are in the United States, Germany and Saudi Arabia.', '', 'All dots piled up by the distance between the country of birth and the country of residence. Half lie below 2,200 kilometres.', 'The dots in six columns. One column, 51.7 million people who had to flee, stands a little apart.', 'Europe. Between Bulgaria and Germany two strings of dots for the same people: 2,760 left according to Bulgaria, 29,387 arrived according to Germany. Between Norway and Sweden the two strings are almost equal: 2,902 and 2,669.'];
+  const LASTPATH = 3, YEAR = () => ['2023', ctx.compact ? '' : ['now one dot is', '100 people who moved']];             // the tour ends where the border moved
+  const SAYS = ['Twenty-seven people stand on the rim of a globe. One of them has left the row and stands apart.', 'A world map with 3,040 dots, 100,000 people each, that have gone from where they were born to where they live now. The largest clusters are in the United States, Germany and Saudi Arabia.', '', 'All dots piled up by the distance between the country of birth and the country of residence. Half lie below 2,200 kilometres.', 'The dots in six columns. One column, 51.7 million refugees and others in need of protection, stands a little apart.', 'Europe. Between Bulgaria and Germany two strings of dots for the same people: 2,760 left according to Bulgaria, 29,387 arrived according to Germany. Between Norway and Sweden the two strings are almost equal: 2,902 and 2,669.'];
   function step(i, prev) {
-    const jump = prev < 0, dur = jump ? 0 : 1500, first = i === 1 && (jump || prev === 0); cam = lens(i); touring = false; st.hover = -1; ctx.tip.hide(); if (SAYS[i]) ctx.describe(SAYS[i]);
+    const jump = prev < 0, dur = jump ? 0 : 1500, first = i === 1 && (jump || prev === 0); cam = lens(i); touring = false; v.set({ dots: v.dots, zoom: v.zoom, lit: v.lit, lit2: v.lit2 }); homing = i === 5 && prev < i && !jump && !ctx.still && (prev === 3 || prev === 4);   // what an interrupted step had still planned is called off
+    const dark = v.globe < 0.05; st.hover = -1; ctx.tip.hide(); if (SAYS[i]) ctx.describe(SAYS[i]);
     const map = i === 1, hidden = i === 3 || i === 4; if (jump) v.set({ globe: +!hidden });
     if (i === 0) { if (jump || prev === 0) { v.set({ out: 0, bend: 1 }); v.to({ out: 1 }, { dur: 2300, delay: 800, ease: 'linear' }); v.to({ bend: 0 }, { dur: 1700, delay: 1300 }); } else v.set({ out: 1, bend: 0 }); } else v.to({ out: 1, bend: 0 }, { dur: 300 });
-    v.to({ win: cam.win, cx: cam.cx, cy: cam.cy }, { dur: prev === 3 || prev === 4 ? 0 : dur }); v.to({ folk: +(i === 0) }, { dur: 600, delay: i === 0 && prev > 0 ? 1100 : 0 });
-    v.to({ open: +map }, { dur: map ? 2000 : jump ? 0 : 1300, delay: map && !jump ? 250 : 0 }); if (hidden) { v.to({ globe: 0 }, { dur: 900 }); } else v.to({ globe: 1 }, { dur: 800, delay: i === 5 ? 200 : 0 });
-    if (i === 0) turn(11, 22, 1, { dur }); if (map) turn(MID, 0, 1, { dur: 1100 }); if (i === 5) turn(17.8, 51.9, 4.35, { dur: prev === 3 || prev === 4 || jump ? 0 : 1500 });
-    v.to({ dots: +(i >= 1 && i <= 4) }, { dur: 500, delay: first ? 1700 : 0 }); v.to({ ghost: i === 1 ? 0.42 : i === 2 ? 0 : 0 }, { dur: 600, delay: first ? 3600 : 0 }); v.to({ names: +map }, { dur: 500, delay: first ? 2100 : map ? 1300 : 0 });
+    v.to({ win: cam.win, cx: cam.cx, cy: cam.cy }, { dur: (prev === 3 || prev === 4) && dark || (i === 5 && !homing) ? 0 : dur }); v.to({ folk: +(i === 0) }, { dur: 600, delay: i === 0 && prev > 0 ? 1100 : 0 });
+    v.to({ open: +map }, { dur: map ? 2000 : jump ? 0 : 1300, delay: map && !jump ? 250 : 0 }); if (hidden) { v.to({ globe: 0 }, { dur: 900 }); } else v.to({ globe: 1 }, { dur: i === 5 && !homing ? 0 : 800 });
+    if (i === 0) turn(11, 22, 1, { dur }); if (map) turn(MID, 0, 1, { dur: 1100 }); if (i === 5) { const near = [17.8, 51.9, 4.35]; if (homing) { turn(...near.slice(0, 2), 1, { dur: dark ? 0 : 900 }); v.to({ zoom: near[2] }, { dur: 1100, delay: 850 }); } else turn(...near, { dur: 0 }); }
+    v.to({ dots: +(i >= 1 && i <= 4) }, { dur: homing ? 550 : 500, delay: first ? 1700 : homing ? 1250 : 0 }); v.to({ ghost: i === 1 ? 0.42 : i === 2 ? 0 : 0 }, { dur: 600, delay: first ? 3600 : 0 }); v.to({ names: +map }, { dur: 500, delay: first ? 2100 : map ? 1300 : 0 });
     if (first) { v.set({ go: 0 }); v.to({ go: 1 }, { dur: 2500, delay: 3700 }); } else if (i < LAST) v.set({ go: 1 });
     v.to({ pick: +(i === 2) }, { dur: 700, delay: i === 2 ? 900 : 0 }); if (i !== 2 && i !== LAST) v.to({ line: 0 }, { dur: 250 });
-    v.to({ dist: +(i === 3) }, { dur: i === 3 || prev === 3 ? 2300 : 900, ease: 'linear' }); if (i === 4 && prev === 3) v.to({ dist: 1 }, { dur: 0 }); if (i > 4 || i === 2) v.to({ dist: 0 }, { dur: 1300 });
-    v.to({ block: +(i === 4) }, { dur: 1700, ease: 'linear' }); v.to({ apart: +(i === 4) }, { dur: 1500, delay: i === 4 ? 1900 : 0 });
-    v.to({ pair: +(i === 5) }, { dur: i === 5 ? 3000 : 400, delay: i === 5 ? 1000 : 0, ease: 'linear' }); v.to({ pair2: +(i === 5) }, { dur: i === 5 ? 2400 : 400, delay: i === 5 ? 2600 : 0, ease: 'linear' }); v.to({ shade: +(i === LAST), mine: +(i === LAST) }, { dur: 700, delay: i === LAST ? 300 : 0 });
-    if (i === 0) say('1 in 27', ctx.phone ? 'lives in another country' : ['lives in a country', 'they were not born in']); if (map) say('304 million', where()); if (i === 2) { touring = !ctx.still; follow(0, jump ? 0 : 1500); }
-    if (i === 3) say(`${fmt.int(Math.round(HALF / 100) * 100)} km`, ctx.phone ? 'or less for half of all migrants' : 'or less between the two countries, for half of all migrants'); if (i === 4) say('51.7 million', 'had to flee their country'); if (i === 5) say('', ''); if (i === LAST) { title = ['', '']; open(st.id, 1300); }
+    v.to({ dist: +(i === 3) }, { dur: i === 3 || prev === 3 ? 2300 : 900, ease: 'linear' }); if (i === 4 && prev === 3) v.to({ dist: 1 }, { dur: 0 }); if (i > 4 || i === 2) v.to({ dist: 0 }, { dur: homing && prev === 4 ? 500 : 1300 });
+    if (i === 4 && prev > 4) v.set({ dist: 1, block: 1, apart: 1, globe: 0, dots: 1, lit: 0, lit2: 0 }); if (i === LAST) v.set({ dots: 0 }); v.to({ block: +(i === 4) }, { dur: homing ? 1250 : i > 4 ? 0 : 1700, ease: 'linear' }); v.to({ apart: +(i === 4) }, { dur: 1500, delay: i === 4 ? 1900 : 0 });
+    if (i !== 5) v.to({ lit: 0, lit2: 0 }, { dur: 200 }); else if (!homing) v.set({ lit: 1, lit2: 1, pair: 1, wide: 1, pair2: 1 });
+    else { v.set({ lit: 0, lit2: 0, pair: 0, wide: 0, pair2: 0 }); v.to({ lit: 1 }, { dur: 450, delay: 1750 }); v.to({ pair: 1 }, { dur: 1700, delay: 2200, ease: 'linear' }); v.to({ wide: 1 }, { dur: 1900, delay: 3700, ease: 'linear' }); v.to({ lit2: 1 }, { dur: 400, delay: 5500 }); v.to({ pair2: 1 }, { dur: 1800, delay: 5800, ease: 'linear' }); }
+    v.to({ shade: +(i === LAST), mine: +(i === LAST) }, { dur: i === 5 && !homing ? 0 : 700, delay: i === LAST ? 300 : 0 });
+    if (i === 0) say('1 in 27', ctx.phone ? 'lives in another country' : ['lives in a country', 'they were not born in']); if (map) say('304 million', where()); if (i === 2) { touring = !ctx.still && prev < 2 && !jump; follow(touring ? 0 : LASTPATH, touring ? 1500 : 0); }
+    if (i === 3) say(`${fmt.int(Math.round(HALF / 100) * 100)} km`, ctx.phone ? 'or less for half of all migrants' : 'or less between the two countries, for half of all migrants'); if (i === 4) say('51.7 million', 'refugees and others in need of protection abroad'); if (i === 5) homing ? v.to({ told: 0, said: 0 }, { dur: 250 }) : say(...YEAR()); if (i === LAST) { title = ['', '']; open(st.id, 1300); }
   }
-  ctx.tick(() => { if (!touring) return false; const j = clamp(Math.floor((ctx.stepTime - 700) / 4200), 0, 4); if (j === st.path) return false; follow(j); return true; });
+  ctx.tick(() => { if (homing && ctx.stepTime > 1350) say(...YEAR()); if (!touring) return false; const j = [4900, 7900, 10900].filter(t => ctx.stepTime >= t).length; if (j === st.path) return false; follow(j); return true; });
   const where = () => (v.go < 0.5 && !ctx.still ? 'where they were born, in millions' : 'where they live now, in millions');
 
   function frame() {
     const g = ctx.g; g.clearRect(0, 0, W, H); look(); const i = ctx.step;
     if (i === 1) say('304 million', where());
     const p = TEN[st.path], own = v.mine > 0.01 && mine, chosen = own ? mine.all[st.hover >= 0 ? st.hover : st.sel] : null;
-    ground(g, [...(v.pick > 0.01 && !own ? [[p[0], v.pick, INK], [p[1], v.pick, ACC]] : []), ...(v.pair > 0.004 ? FLOW.flatMap(f => [[f.a, smooth(v.pair * 5), INK], [f.z, smooth(v.pair * 5), ACC]]) : []), ...(own ? [[mine.i, v.mine, INK]] : [])]);
+    ground(g, [...(v.pick > 0.01 && !own ? [[p[0], v.pick, INK], [p[1], v.pick, ACC]] : []), ...(v.lit > 0.004 ? FLOW.flatMap((f, q) => [[f.a, q ? v.lit2 : v.lit, INK], [f.z, q ? v.lit2 : v.lit, ACC]]) : []), ...(own ? [[mine.i, v.mine, INK]] : [])]);
     dots(g, W1, v.dots, v.pick > 0.01 ? k => W1.o[k] === p[0] && W1.d[k] === p[1] : null); names(g); folk(g); distance(g); flee(g); books(g);
-    if (v.pick > 0.01 && v.line > 0) { const k = v.pick; road(g, AT[p[0]], AT[p[1]], (p[2] / TEN[0][2]) * 24 * cam.k, v.line, k); for (const e of [0, 1]) { spotOf(AT[p[e]]); const south = C[p[e]].lat < C[p[1 - e]].lat; g.save(); g.globalAlpha *= k * smooth(v.line * 3); label(g, C[p[e]].name, X, Y + (south ? 26 : -18)); g.restore(); } }
+    if (v.pick > 0.01 && v.line > 0) { const k = v.pick; road(g, AT[p[0]], AT[p[1]], (p[2] / TEN[0][2]) * 24 * cam.k, v.line, k, v.was, (p[3] / TEN[0][2]) * 24 * cam.k); if (v.was > 0.01) { const m = unit(slerp(AT[p[0]], AT[p[1]], 0.5)), w = angle(AT[p[0]], AT[p[1]]), f = 1 + 0.05 + 0.16 * w; spotOf(m); label(g, `in 1990: ${mio(p[3])} million`, cx + (X - cx) * f + 14 * cam.k + 4, cy + (Y - cy) * f + (ctx.compact ? 16 : 22), { size: ctx.compact ? 13 : 15, weight: 600, align: 'left', alpha: k * v.was }); } for (const e of [0, 1]) { spotOf(AT[p[e]]); const south = C[p[e]].lat < C[p[1 - e]].lat; g.save(); g.globalAlpha *= k * smooth(v.line * 3); label(g, C[p[e]].name, X, Y + (south ? 26 : -18)); g.restore(); } }
     if (own) {
       g.save(); g.globalAlpha *= v.mine; ghosts(g, mine.S, 0.4 * smooth(v.go * 3 - 0.5)); dots(g, mine.S, 1, k => !chosen || v.line < 0.1 || (mine.S.o[k] === chosen.o && mine.S.d[k] === chosen.d)); g.restore();
       if (chosen) { road(g, AT[chosen.o], AT[chosen.d], clamp((chosen.n / mine.all[0].n) * 12, 1.5, 12) * Math.max(0.6, cam.k), v.line, v.mine); if (spotOf(AT[chosen.other])) label(g, C[chosen.other].short, X, Y + (C[chosen.other].lat < C[mine.i].lat ? 26 : -14), { alpha: v.line * v.mine }); } if (spotOf(AT[mine.i])) label(g, C[mine.i].short, X, Y + (chosen && C[chosen.other].lat < C[mine.i].lat ? -18 : 26), { alpha: v.mine });
       key(g, b.x, ctx.H - (ctx.compact ? 5 : 16), v.mine * +!ctx.compact, fmt.int(mine.size)); if (ctx.compact) scaleOf(g, mine.size, v.mine); if (C[mine.i].share > 0.5) answer(g);
     }
     if (v.pick > 0.01) scaleOf(g, PER, v.pick);
-    if (i === 1) key(g, b.x, b.b - 4, smooth(v.names * 2 - 1)); if (i === 5 || v.pair > 0.5) text(g, 'one dot is 100 people who moved in 2023', b.cx, Math.min(b.b + 24, H - 6), { size: ctx.phone ? 13 : 15, color: theme.ink2, align: 'center', alpha: smooth(v.pair * 5) });
+    if (i === 1) key(g, b.x, b.b - 4, smooth(v.names * 2 - 1)); if (v.lit > 0.004 && ctx.compact) text(g, 'now one dot is 100 people who moved in 2023', b.cx, Math.min(b.b + 24, H - 6), { size: ctx.phone ? 13 : 15, color: theme.ink2, align: 'center', alpha: v.lit });
     show(); heading(g);
   }
   const scaleOf = (g, n, k) => text(g, `one dot is ${fmt.int(n)} people`, ctx.compact ? b.cx : b.x, H - (ctx.compact ? 5 : 16), { size: ctx.phone ? 12.5 : ctx.compact ? 13.5 : 15, color: theme.ink2, align: ctx.compact ? 'center' : 'left', alpha: k });
-  function answer(g) { const q = OVER.map(c => `${c.the.replace('United Arab ', '')} ${fmt.pct(c.share)}`), s = ctx.phone ? 12.5 : 15, y = b.y + (ctx.phone ? 66 : 92); ctx.compact ? text(g, `Found. Over half in ${OVER.map(c => c.short).join(', ')}`, b.x, y, { size: s, weight: 600, color: ACC, alpha: v.mine }) : text(g, `Found. Of the countries with over a million people there are four: ${q.join(', ')}.`, b.x, y, { size: s, weight: 600, color: ACC, alpha: v.mine }); }
+  function answer(g) { const q = OVER.map(c => `${c.the.replace('United Arab ', '')} ${fmt.pct(c.share)}`), s = ctx.phone ? 12.5 : 15, y = b.y + (ctx.phone ? 66 : 92); ctx.compact ? text(g, `Found. Over half in ${OVER.map(c => c.short).join(', ')}`, b.x, y, { size: s, weight: 600, color: ACC, alpha: v.mine }) : ['Found. Of the countries with over a million people there are four:', `${q.join(', ')}.`].forEach((l, j) => text(g, l, b.x, y - 6 + j * 20, { size: s, weight: 600, color: ACC, halo: theme.ground, haloWidth: 5, alpha: v.mine })); }
   function resize() { ({ W, H, box: b } = ctx); piles(); const i = Math.max(0, ctx.step); cam = lens(i); shelve(); v.set({ win: cam.win, cx: cam.cx, cy: cam.cy }); if (ctx.step < 0) { v.set({ out: 0, bend: 1 }); say('1 in 27', ''); } }
   return { step, frame, resize, sleep() { kept.width = 0; have = last = ''; }, you: p => { if (p?.country in ix) { who.set(p.country); st.id = p.country; if (ctx.step === LAST) open(p.country); } } };
 }
