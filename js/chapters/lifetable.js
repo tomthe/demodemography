@@ -149,8 +149,8 @@ export default async function (ctx) {
       for (const [b, , die] of lives) if (b + die < now) { g.fillStyle = theme.age(die); g.beginPath(); g.arc(x(b + die), y(die), ctx.phone ? 1.2 : 2, 0, 6.3); g.fill(); }
       line(g, x(now), y(0), x(now), y(104), ink, 2, null); g.restore();
     }
-    // the calendar, pushed along by the present. It stands between 80 and 100, where the ages of the column leave room
-    text(g, String(Math.min(DE, Math.floor(now))), x(end) + (ctx.phone ? 8 : 18), y(84), { size: ctx.phone ? 34 : Math.min(84, V * 18), weight: 800, face: 'display', color: ink, alpha: 1 - turn });
+    // the calendar, pushed along by the present. It stands between 80 and 100, where the ages of the column leave room, or beside them
+    const z = ctx.phone ? 34 : Math.min(84, V * 18); text(g, String(Math.min(DE, Math.floor(now))), x(end) + (ctx.phone ? 8 : 18) + (V * 20 < z * 0.72 + 14 ? 36 : 0), y(84), { size: z, weight: 800, face: 'display', color: ink, alpha: 1 - turn });
     // the column of 2023: foot at its left end, its ages ride along
     const cut = smooth((t - 1500) / 250); if (cut > 0.01) {
       g.globalAlpha = base * cut; const fx = lerp(x(DE), X(0), turn), len = lerp(100 * V, X(100) - X(0), turn), ang = lerp(-Math.PI / 2, 0, turn), wide = ctx.phone ? 5 : 7;
