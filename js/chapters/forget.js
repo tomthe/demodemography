@@ -58,12 +58,12 @@ export default async function (ctx) {
   function layout() {
     const { box: b, compact, phone } = ctx, sky = phone ? 78 : b.y + (compact ? 58 : 84), top = sky + (phone ? 18 : compact ? 12 : 0), foot = b.b - (phone ? 20 : compact ? 24 : 46), gut = phone ? 22 : compact ? 26 : 34, half = (foot - top - gut) / 2;
     X = linear([0, N], [b.x, b.r]); const floor = b.b - (phone ? 108 : compact ? 124 : 182);
-    G = { top, foot, gut, half, d: X(1) - X(0), mid: top + half, floor, sky, room: floor - sky, ground: b.b - (compact ? 22 : 32), size: phone ? 13.5 : compact ? 15 : 17, small: phone ? 13 : 14 };
+    G = { top, foot, gut, half, d: X(1) - X(0), mid: top + half, floor, sky, room: floor - sky, ground: b.b - (compact ? 22 : 32), size: phone ? 13.5 : compact ? 15 : 17, small: phone ? 13 : 14, low: phone && half < 80 };
     G.strip = { x0: b.x + (phone ? 122 : compact ? 156 : 200), x1: b.r - (phone ? 6 : 12), y0: floor + (phone ? 47 : compact ? 54 : 74), y1: b.b - (phone ? 17 : 26) };
     const x0 = b.x + (compact ? 24 : 32), T = phone ? 120 : LONG, bars = phone ? 34 : 88, under = phone ? 92 : compact ? 110 : 168, roof = sky - (phone ? 14 : 0), s = Math.min((b.r - x0 - bars) / T, (b.b - roof - under) / 100);
     G.lexis = { x0, T, s, bars, base: roof + 100 * s, births: phone ? 54 : compact ? 64 : 104, x: t => x0 + t * s, y: a => roof + (100 - a) * s };
   }
-  const baseOf = i => (i <= 0 ? G.ground : i === LAST ? G.floor : G.mid);
+  const baseOf = i => (i <= 0 ? G.ground : i === LAST ? G.floor : G.mid + (G.low && i === 3 ? 14 : 0)); // on a low stage the words over the first skyline need more room, and the second hangs less deep
 
   // ---------------------------------------------------------------- skylines
   // Column k holds the ages k - 1 + f to k + f, where f is the part of the year that has passed; k = 0 are the babies born so far
@@ -164,11 +164,11 @@ export default async function (ctx) {
   }
   /** the Leslie matrix as a picture of itself: births in the top row, survivors below the diagonal, zeros everywhere else */
   function matrix(g, one, two) {
-    const c = ctx.phone ? 5.4 : ctx.compact ? 7.5 : Math.min(12.6, G.room / 27), x0 = ctx.box.r - SLOTS * c, y0 = G.sky + (ctx.phone ? 6 : 8), { surv, fert } = cells, most = Math.max(...fert), was = g.globalAlpha, size = ctx.phone ? 13 : 14;
+    const c = ctx.phone ? Math.min(5.4, (G.ground - G.sky) / 40) : ctx.compact ? 7.5 : Math.min(12.6, G.room / 27), tiny = c < 5, x0 = ctx.box.r - SLOTS * c, y0 = G.sky + (ctx.phone ? 6 : 8), { surv, fert } = cells, most = Math.max(...fert), was = g.globalAlpha, size = ctx.phone ? 13 : 14, halo = ctx.phone && theme.ground; // on a phone the zeros stand too close for words between them
     g.fillStyle = theme.a('ink3', 0.5); g.beginPath(); for (let i = 0; i < SLOTS; i++) for (let j = 0; j < SLOTS; j++) if (i !== j + 1 && (i || fert[j] < 0.002)) g.rect(x0 + (j + 0.5) * c - 0.7, y0 + (i + 0.5) * c - 0.7, 1.4, 1.4); g.fill();
     const cell = (i, j, part, k) => { const r = c * 0.92 * Math.sqrt(part); g.globalAlpha = was * lerp(0.5, 1, k); g.fillStyle = theme.age(5 * j + 2.5); g.fillRect(x0 + (j + 0.5) * c - r / 2, y0 + (i + 0.5) * c - r / 2, r, r); };
     surv.forEach((s, j) => cell(j + 1, j, s, one)); fert.forEach((f, j) => f > 0.002 && cell(0, j, f / most, two)); g.globalAlpha = was;
-    text(g, 'births', x0 + 10.6 * c, y0 + c * 0.5 + size * 0.36, { size, color: theme.ink, alpha: lerp(0.5, 1, two) }); text(g, 'survivors', x0 + 8.2 * c, y0 + 6.2 * c, { size, color: theme.ink, alpha: lerp(0.5, 1, one) }); if (!ctx.phone) text(g, 'Leslie matrix', x0, y0 + 19.4 * c, { size: 15, weight: 700, color: theme.ink });
+    text(g, 'births', x0 + 10.6 * c, y0 + c * 0.5 + size * 0.36, { size, color: theme.ink, halo, alpha: lerp(0.5, 1, two) }); text(g, 'survivors', x0 + (tiny ? 6.9 : 8.2) * c, y0 + (tiny ? 5.5 : 6.2) * c, { size, color: theme.ink, halo, alpha: lerp(0.5, 1, one) }); if (!ctx.phone) text(g, 'Leslie matrix', x0, y0 + 19.4 * c, { size: 15, weight: 700, color: theme.ink });
   }
 
   // ---------------------------------------------------------------- step 2: the skyline stands up and is pulled through time
@@ -194,9 +194,9 @@ export default async function (ctx) {
     curve(g, Math.max(2, Math.floor(t) + 1), k => (k ? [x(k), yb(k)] : null), theme.age(0), 2.5);
     for (let k = 0; k <= T; k += ctx.phone ? 40 : 25) text(g, k ? String(k) : 'year 0', x(k), b.b, { size: G.small, color: theme.ink2, align: 'center' });
     const o = { size: Math.min(15, G.size), weight: 600, color: theme.ink, halo: theme.ground };
-    ['daughters', 'granddaughters', 'great-granddaughters'].forEach((name, n) => { const c = crests[n], left = !n && ctx.phone; if (n < 2 || s > 4.5) text(g, name, x(c) + (left ? 14 : ctx.phone ? -16 : 0), yb(c) - 9, { ...o, align: left ? 'right' : ctx.phone ? 'left' : 'center', alpha: smooth((t - c - 2) / 5) }); });
+    ['daughters', 'granddaughters', 'great-granddaughters'].forEach((name, n) => { const c = crests[n], left = !n && ctx.phone, close = n && (ctx.phone || s < 2.4); if (n < 2 || s > 4.5) text(g, name, left ? Math.max(x(c) + 14, x(0) + 62) : x(c) - (close ? 16 : 0), yb(c) - 9, { ...o, align: left ? 'right' : close ? 'left' : 'center', alpha: smooth((t - c - 2) / 5) }); });
     text(g, 'the first girls', x(38) - 9, y(38) - 9, { ...o, rotate: -Math.PI / 4, align: 'center', alpha: smooth((t - 58) / 6) });
-    if (s > 1.9) text(g, ctx.phone ? 'births' : 'newborn girls, year by year', x(T), yb(T) - 11, { size: G.small, color: theme.ink2, align: 'right', alpha: smooth((t - T + 8) / 6) });
+    const over = s > (ctx.phone ? 1.9 : 2.4); text(g, ctx.phone ? 'births' : 'newborn girls, year by year', x(T) + (over ? 0 : 8), yb(T) + (over ? -11 : 5), { size: G.small, color: theme.ink2, align: over ? 'right' : 'left', alpha: smooth((t - T + 8) / 6) });
     const [, c, e] = crests, y1 = y0 - 13; if (high > 80) { const alpha = smooth((t - e - 2) / 5), w = 30; g.globalAlpha = on * alpha; for (const [p, q] of [[x(c), x((c + e) / 2) - w], [x((c + e) / 2) + w, x(e)]]) line(g, p, y1, q, y1, theme.ink3, 1.5); for (const p of [c, e]) line(g, x(p), y1 - 5, x(p), y1 + 5, theme.ink3, 1.5); text(g, `${e - c} years`, x((c + e) / 2), y1 + 5, { size: 14, color: theme.ink, align: 'center' }); }
     g.restore();
   }
@@ -272,9 +272,9 @@ export default async function (ctx) {
   /** the line of time under the drawing: how far it is from the final shape in every year to come, past solid, future dotted */
   function strip(g) {
     const { x0, x1, y0, y1 } = G.strip, x = t => lerp(x0, x1, t / T), y = d => lerp(y1, y0, clamp(Math.log(Math.max(d, 1e-6) / 0.015) / Math.log(1 / 0.015))), lim = limit(M), { phone } = ctx;
-    line(g, x0, y1, x1, y1, theme.ink3, 1.5); line(g, x0, y(FORGOTTEN), x1, y(FORGOTTEN), theme.ink3, 1.2, [5, 5]); text(g, '1 in 20', x1, y(FORGOTTEN) - 5, { size: G.small, color: theme.ink2, align: 'right', halo: theme.ground });
+    line(g, x0, y1, x1, y1, theme.ink3, 1.5); line(g, x0, y(FORGOTTEN), x1, y(FORGOTTEN), theme.ink3, 1.2, [5, 5]);
     for (let t = 0; t < T; t += T > 300 ? 100 : 50) if (!t || (phone ? x(t) - x0 > 52 && x(lim) - x(t) > 96 : Math.abs(x(t) - x(lim)) > 90)) text(g, t ? String(t) : 'year 0', x(t), ctx.box.b, { size: G.small, color: theme.ink2, align: t ? 'center' : 'left' });
-    line(g, x(lim), y0, x(lim), y1 + 4, theme.ink2, 1.5); text(g, `${lim}${phone ? '' : ' years'} at most`, x(lim), ctx.box.b, { size: G.small, weight: 700, color: theme.ink, align: phone ? 'right' : 'center' });
+    line(g, x(lim), y0, x(lim), y1 + 4, theme.ink2, 1.5); text(g, '1 in 20', Math.min(ctx.box.r, Math.max(x1, x(lim) + 40)), y(FORGOTTEN) - 5, { size: G.small, color: theme.ink2, align: 'right', halo: theme.ground }); text(g, `${lim}${phone ? '' : ' years'} at most`, x(lim), ctx.box.b, { size: G.small, weight: 700, color: theme.ink, align: phone ? 'right' : 'center' });
     if (film.none) return;
     const at = k => [x(k), y(film.d[k])], now = Math.floor(year), hx = x(year), hy = y(lerp(film.d[now], film.d[Math.min(T, now + 1)], year - now)), pin = x(film.end);
     if (year > 0) { g.beginPath(); g.moveTo(x0, y1); for (let k = 0; k <= now; k++) g.lineTo(...at(k)); g.lineTo(hx, hy); g.lineTo(hx, y1); g.fillStyle = theme.a('ink', 0.16); g.fill(); }
@@ -287,13 +287,14 @@ export default async function (ctx) {
   function result(g) {
     const lim = limit(M), alpha = smooth((year - film.end) / 3), s = ctx.phone ? Math.min(23, ctx.box.w / 14.6) : ctx.compact ? 30 : 44, o = { align: 'right', halo: theme.ground, haloWidth: 8, alpha }; if (!alpha) return;
     const [big, small] = film.dies ? ['Nobody left', 'No one here was young enough to have daughters'] : !film.gone ? ['Nothing to forget', 'This was the final shape already'] : film.gone >= lim ? [`${film.gone} years`, 'Nothing is remembered longer with these rates'] : [`Forgotten after ${film.gone} years`, `The longest possible is ${lim}`];
-    text(g, big, ctx.box.r, G.sky + s, { size: s, weight: 800, face: 'display', color: theme.ink, ...o }); text(g, small, ctx.box.r, G.sky + s + G.size * 1.7, { size: G.size, color: theme.ink2, ...o });
+    const y = G.sky + s - (G.room < 150 ? 10 : 0); text(g, big, ctx.box.r, y, { size: s, weight: 800, face: 'display', color: theme.ink, ...o });
+    if (!G.low || film.dies || film.gone >= lim) text(g, small, ctx.box.r, y + G.size * (G.low ? 1.4 : 1.7), { size: G.size, color: theme.ink2, max: ctx.box.w, ...o }); // on a low stage the strip below says enough about the limit, and the skyline needs the place
   }
   function game(g, i, ms) {
     const on = smooth(v.play * 2 - 1); if (!on) return false; let busy = false; const y0 = v.base, lit = year > 0 && year >= film.gone && !film.dies; if (lit && !v.target('seal')) v.to({ seal: 1 }, { dur: 1200 }); // the final shape: shown when a drawing has reached it, and from then on
     g.save(); g.globalAlpha = on;
     if (fit > 0) trace(g, film.P[0], px(), y0, -1, lerp(0.4, 0.2, lit ? smooth((year - film.gone) / 3) : 0) * fit);
-    const end = a => [X(clamp(a - 0.5, 0, N)), y0 - goal.v[clamp(a - 1, 0, N - 1)]], dash = lit ? [] : [0.1, 7]; if (v.seal > 0) { const n = Math.ceil((N + 2) * v.seal); curve(g, n, end, theme.a('ground', 0.5), 6); curve(g, n, end, theme.ink, 3, { dash }); if (lit) text(g, 'the final shape', X(27), y0 - Math.max(...goal.v.slice(27, 28 + Math.ceil((G.size * 7) / G.d))) - 12, { size: G.size, weight: 700, color: theme.ink, halo: theme.ground, alpha: smooth(v.seal * 4 - 3) }); } strip(g); g.restore(); if (i !== LAST) return false;
+    const end = a => [X(clamp(a - 0.5, 0, N)), y0 - goal.v[clamp(a - 1, 0, N - 1)]], dash = lit ? [] : [0.1, 7]; if (v.seal > 0) { const n = Math.ceil((N + 2) * v.seal); curve(g, n, end, theme.a('ground', 0.5), 6); curve(g, n, end, theme.ink, 3, { dash }); if (lit && !(G.low && film.gone >= limit(M))) text(g, 'the final shape', X(27), y0 - Math.max(...goal.v.slice(27, 28 + Math.ceil((G.size * 7) / G.d))) - 12, { size: G.size, weight: 700, color: theme.ink, halo: theme.ground, alpha: smooth(v.seal * 4 - 3) }); } strip(g); g.restore(); if (i !== LAST) return false;
     if (year === 0 && !ctx.still) for (let a = 0; a < N; a++) { const m = 1 - (ctx.now - wet[a]) / 420; if (m > 0) { g.fillStyle = theme.a('ink', m); g.fillRect(X(a) + 0.5, y0 - shown[0][a + 1] - 1.5, G.d - 1, 3); } } // the last strokes are still wet
     if (year > 0) result(g);
     if (intro < 1) { busy = true; if (ms > 700) { intro = clamp((ms - 700) / 1700); const c = clamp(intro * N, 0, N - 1), y = y0 - next[0][Math.round(c) + 1]; ringY = lerp(ringY || y, y, 0.35); finger(g, X(c + 0.5), ringY); } }
@@ -311,7 +312,7 @@ export default async function (ctx) {
   const pct = d => fmt.pct(d, d < 0.0995 ? 1 : 0);
   function tag(g, up, lines, alpha, inside) {
     const s = G.size, x = ctx.box.r; if (ctx.compact && !inside) lines = [lines.join(', ')];
-    const y = !up ? (ctx.compact ? ctx.box.b - (lines.length - 1) * s * 1.2 - 1 : G.foot + 23) : inside ? G.top + (ctx.compact ? 40 : s) : G.top - (lines.length - 1) * s * 1.3 - (ctx.compact ? 6 : 12);
+    const y = !up ? (ctx.compact ? ctx.box.b - (lines.length - 1) * s * 1.2 - 1 : G.foot + 23) : inside ? G.top + (G.low ? inside : ctx.compact ? 40 : s) : G.top - (lines.length - 1) * s * 1.3 - (ctx.compact ? 6 : 12);
     lines.forEach((t, k) => text(g, t, x, y + k * s * 1.3, { size: k ? s * 0.92 : s, weight: k ? 500 : 700, color: k ? theme.ink2 : theme.ink, align: 'right', halo: theme.ground, haloWidth: 7, alpha }));
   }
   // the reader's country stands on two buttons: as a start, and with its rates if it is not among those before it
@@ -354,10 +355,13 @@ export default async function (ctx) {
       if (i === 2) tell([String(k), later]);
       if (i > 2 && i < LAST && ms < 2300) busy = true; // from below the film is over at once, the outline still has to come
       if (i > 2 && i < LAST) FILM[i].forEach((P, w) => trace(g, P[0], s.scale, v.base + (w ? G.gut : 0), w ? 1 : -1, 0.7 * smooth((ms - 1400) / 600)));
-      if (i > 2 && i < LAST) { const a = i === 3 ? 72 : 60, y = v.base - FILM[i][0][0][a] * s.scale - 9; if (y > G.top + (ctx.compact ? 54 : 24) + G.size) text(g, i === 3 ? (short ? 'start' : 'both began like this') : '1950', X(a), y, { size: ctx.compact ? 14 : 15, color: theme.ink2, halo: theme.ground, alpha: smooth((ms - 1600) / 600) }); }
+      if (i > 2 && i < LAST) { // the name of the outline: over the first skyline or, where the words there need the room, under the second
+        const a = i === 3 ? 72 : 60, y = v.base - FILM[i][0][0][a] * s.scale - 9, over = y > G.top + (!ctx.compact ? 41 : i === 3 ? 54 + G.size : G.low ? 36 : 54), P = FILM[i][1][0];
+        text(g, i === 3 ? (short ? 'start' : 'both began like this') : '1950', X(over ? a : 2), over ? y : v.base + G.gut + Math.max(...P.slice(0, 20)) * s.scale + 16, { size: ctx.compact ? 14 : 15, color: theme.ink2, halo: theme.ground, alpha: smooth((ms - 1600) / 600) });
+      }
       if (i === 3) euler.style.opacity = smooth((s.t - 120) / 30); // the equation waits until both shapes have settled
-      if (i === 3) [NER, KOR].forEach((m, w) => tag(g, !w, [w ? 'With South Korea’s rates' : 'With Niger’s rates', `${w ? 'halves' : 'doubles'} every ${Math.round(Math.LN2 / Math.abs(m.r))} years, ${fmt.pct(sum(m.end.subarray(65)))} aged 65 or over`], on, true));
-      if (i === 4) { tell([String(1950 + k), short ? '' : 'with Nigeria’s birth and death rates'], [pct(D[4][k]), brief ? 'would have to change their age' : 'would have to change their age to match the other population']); tag(g, true, ['Began as Germany’s women of 1950'], on, true); tag(g, false, ['Began as Nigeria’s women of 1950'], on); }
+      if (i === 3) [NER, KOR].forEach((m, w) => tag(g, !w, [w ? 'With South Korea’s rates' : 'With Niger’s rates', `${ctx.box.w < 290 ? '' : `${w ? 'halves' : 'doubles'} every ${Math.round(Math.LN2 / Math.abs(m.r))} years, `}${fmt.pct(sum(m.end.subarray(65)))} aged 65 or over`], on, 35));
+      if (i === 4) { tell([String(1950 + k), short ? '' : 'with Nigeria’s birth and death rates'], [pct(D[4][k]), brief ? 'would have to change their age' : 'would have to change their age to match the other population']); tag(g, true, ['Began as Germany’s women of 1950'], on, 22); tag(g, false, ['Began as Nigeria’s women of 1950'], on); }
       busy = game(g, i, ms) || busy;
       if (i === LAST) { hint.hidden = touched && !film.none || year > 0 || playing; const y = Math.floor(year); const grow = 100 * film.growth[y]; if (film.none) tell(['0', 'women']); else if (film.dies && year > 0) tell([String(y), later], [pct(film.size[y]), 'of the women are left']); else tell([String(y), later], [pct(film.d[y]), `would have to change their age${ctx.compact ? '' : ' to fit the final shape'}`], !ctx.compact && [(Math.abs(grow) < 0.05 ? '0.0' : fmt.signed(grow)) + '%', 'growth this year']); label(y); }
     }

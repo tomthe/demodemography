@@ -3,7 +3,7 @@
 // Below, the same births stand in columns of two years: ten dots for five women. The lever moves births up their own lines, and the columns sink.
 // Then the tops of the columns become the rate of a real country, and each generation of women gets its dot.
 
-import { clamp, lerp, ease, smooth, follow, mix, linear, fmt, text, line, dot, curve, person, ageGradient, h, data } from '../kit/index.js';
+import { clamp, lerp, ease, smooth, follow, mix, linear, fmt, font, text, line, dot, curve, person, ageGradient, h, data } from '../kit/index.js';
 
 const T = 58, BIN = 2, PER = 2.5;            // years in the picture, years to a column, women born per year
 const ON = 8, FIRST = 19, SPAN = 20;         // the year the first woman waits, the youngest mother, how many years of birth wait
@@ -90,9 +90,9 @@ export default async function (ctx) {
     const b = ctx.box, ph = ctx.phone, k = ctx.compact, head = ph ? 82 : k ? 84 : 106, beside = ph && b.h < 350, foot = beside ? 22 : ph ? 66 : 26, gap = ph ? 16 : k ? 26 : 42, lab = ph ? 22 : 32, side = beside ? 78 : ph ? 0 : k ? 150 : 158;
     const a0 = 15, a1 = ph ? 42 : 45, rows = 12.5, room = b.h - head - foot - gap, p = Math.min((b.w - lab - side) / T, room / (a1 - a0 + rows * 1.35)), d = Math.min(2 * p, (room - (a1 - a0) * p) / rows);
     const X0 = b.x + lab, top = b.y + head, low = top + (a1 - a0) * p, base = b.b - foot;
-    L = { p, d, a0, a1, X0, r: X0 + T * p, top, low, base, r1: Math.min(p * (ph ? 0.72 : 0.5), 6.5), r2: d * (ph ? 0.44 : 0.42), sx: X0 + T * p + (ph ? 12 : k ? 16 : 26), ph, k, beside };
+    L = { p, d, a0, a1, X0, r: X0 + T * p, top, low, base, r1: Math.min(p * (ph ? 0.72 : 0.5), 6.5), r2: d * (ph ? 0.44 : 0.42), sx: X0 + T * p + (ph ? 12 : k ? 16 : 26), ph, k, beside, flat: beside && base - 10 * d - 14 < top + 94, slim: b.w < 330 }; // flat: the two sums stand so close that their births have to stand beside the numbers
     x = t => X0 + t * p; yA = a => low - (a - a0) * p;
-    ctx.place(paper, { left: b.x, top: b.y, width: b.w });
+    ctx.place(paper, { left: b.x, top: b.y, width: b.w }); paper.style.setProperty('--fit', `${b.w / 17.4}px`); // beside the text there is room for one line of headline: the longest, "Births rise for the seventh year", is 17.4 em wide
     const hy = b.y + (ph ? 108 : k ? 158 : 188), right = b.r - (ph ? 4 : 12); full = { x: b.x + lab + 4, r: right, y: hy, b: b.b - (ph ? 20 : 26) };
     const mid = (b.x + lab + 4 + right) / 2, my = (b.y + b.b) / 2;
     halves = k ? [{ x: full.x, r: right, y: b.y + (ph ? 44 : 50), b: my - (ph ? 22 : 26) }, { x: full.x, r: right, y: my + (ph ? 52 : 68), b: full.b }] : [{ x: full.x, r: mid - 26, y: b.y + 78, b: full.b }, { x: mid + 26, r: right, y: b.y + 78, b: full.b }];
@@ -141,7 +141,7 @@ export default async function (ctx) {
     if (alpha <= 0.01) return; const ph = L.ph, S = ph ? 25 : L.k ? 38 : 50, w = ph ? 12.5 : 16, lead = w * 1.2; g.save(); g.globalAlpha *= alpha;
     text(g, n, X - 1, Y, { size: S, weight: 800, face: 'display', color: theme.ink }); words.forEach((s, i) => text(g, s, X, Y + (i + 1) * lead + (ph ? 1 : 5), { size: w, color: theme.ink2 }));
     if (k > 0) {
-      const z = clamp((10 * L.d - 68) / 110, 0.5, 1), step = ph ? 10 : L.k ? 14 : 23 * z, r = step * 0.42, H = ph ? 14 : L.k ? 16 : 38 * z, x0 = L.k && !L.beside ? X + 104 : X + r, foot = L.beside ? Y + words.length * lead + 42 : ph ? Y + 12 : L.k ? Y + 3 : Y + words.length * lead + 26 * z + H + 2 * step, kp = smooth(k * 4);
+      const z = clamp((10 * L.d - 68) / 110, 0.5, 1), step = ph ? 10 : L.k ? 14 : 23 * z, r = step * 0.42, H = ph ? 14 : L.k ? 16 : 38 * z, x0 = L.flat ? X + 64 + r : L.k && !L.beside ? X + 104 : X + r, foot = L.flat ? Y + 12 : L.beside ? Y + words.length * lead + 42 : ph ? Y + 12 : L.k ? Y + 3 : Y + words.length * lead + 26 * z + H + 2 * step, kp = smooth(k * 4);
       for (let i = 0; i < 5; i++) person(g, x0 + i * step, foot, H, 30, theme.ink3, { alpha: kp });
       list.forEach((i, j) => { const e = ease.inOut(clamp((k * 1.6 - (j / list.length) * 0.6))); if (e <= 0) return; const b = M.births[i], t = M.t[i], tx = x0 + (j % 5) * step, ty = foot - H - 4 - r - Math.floor(j / 5) * step; dot(g, lerp(x(t), tx, e), lerp(yA(t - b.w), ty, e), lerp(L.r1 * 1.25, r, e), theme.age(t - b.w)); });
     }
@@ -191,24 +191,27 @@ export default async function (ctx) {
   function chart(g, C, D, q, { k = 1, ans = 1, small = false, title = 0, side = 0 } = {}) {
     if (k <= 0.01) return; const S = place(q), ph = L.ph, sz = ph ? 12.5 : 14, bold = { size: ph ? 13 : 16, weight: 600, color: theme.ink, halo: theme.ground }; g.save(); g.globalAlpha *= k;
     for (const t of small && ph ? [1, 2, 3] : [1, 1.5, 2, 2.5, 3]) { if (t < lo() || t > hi()) continue; line(g, q.x, S.y(t), q.r, S.y(t), theme.rule, 1); if (!side || L.k) text(g, t.toFixed(1), q.x - 8, S.y(t) + 5, { size: sz, color: theme.ink2, align: 'right'}); }
-    for (const t of small ? [1960, 1980, 2000, 2020] : [1960, 1970, 1980, 1990, 2000, 2010, 2020]) if (!ph || t % 20 === 0) text(g, String(t), S.x(t), q.b + sz + 6, { size: sz, color: theme.ink2, align: t === 1960 ? 'left' : 'center' });
+    let dip = 10; if (small) for (let i = 10; i < C.nP; i++) if (C.tfr[i] < C.tfr[dip]) dip = i; if (C.id === 'ESP') dip = 38;
+    const said = S.y(C.tfr[dip]) + (L.k ? 18 : 26), wide = ph ? 50 : 58, taken = t => small && said > q.b + sz * 0.3 + 3 && Math.abs(S.x(t) + (t === 1960 ? 14 : 0) - S.x(Y0 + dip) + (dip > 58 ? wide - 13 : 0)) < wide; // in a low picture the words under the lowest point reach down to the years and take the place of one
+    for (const t of small ? [1960, 1980, 2000, 2020] : [1960, 1970, 1980, 1990, 2000, 2010, 2020]) if ((!ph || t % 20 === 0) && !taken(t)) text(g, String(t), S.x(t), q.b + sz + 6, { size: sz, color: theme.ink2, align: t === 1960 ? 'left' : 'center' });
     curve(g, C.nP, i => [S.x(Y0 + i), S.y(D.tfr[i])], theme.ink, ph ? 2.2 : small ? 2.6 : 3);
     for (let j = C.from; j < C.nC; j++) { const e = ease.inOut(clamp(ans * 1.8 - ((j - C.from) / NB) * 0.8)); if (ans <= 0) break; dot(g, S.x(D.x[j]), S.y(lerp(at(D.tfr, D.x[j]), D.y[j], e)), (ph ? 3.4 : small ? 4.6 : 6.5) * clamp(ans * 6), theme.age(D.a[j])); }
     // what the picture says in numbers
     const say = (X, Y, s, o = {}) => text(g, s, X, Y, { ...bold, ...o }), tip = (y, s, dx, dy, o) => { const X = S.x(y), Y = S.y(D.tfr[y - Y0]); dot(g, X, Y, ph ? 3.5 : 5, theme.ink, theme.ground, 2); say(X + dx, Y + dy, s, o); };
     if (small) {
-      let lo = 10; for (let i = 10; i < C.nP; i++) if (C.tfr[i] < C.tfr[lo]) lo = i; if (C.id === 'ESP') lo = 38; const b = Math.max(C.from, 15), e = C.id === 'CZE' ? 35 : C.nC - 1, f = smooth(ans * 2 - 1), low = C.y[e] < 1.75, X = S.x(D.x[e]), Y = S.y(D.y[e]);
-      tip(Y0 + lo, `${C.tfr[lo].toFixed(2)} in ${Y0 + lo}`, lo > 58 ? -6 : 0, L.k ? 18 : 26, { align: lo > 58 ? 'right' : 'center' });
+      const b = Math.max(C.from, 15), e = C.id === 'CZE' ? 35 : C.nC - 1, f = smooth(ans * 2 - 1), low = C.y[e] < 1.75, X = S.x(D.x[e]), Y = S.y(D.y[e]);
+      tip(Y0 + dip, `${C.tfr[dip].toFixed(2)} in ${Y0 + dip}`, dip > 58 ? -6 : 0, L.k ? 18 : 26, { align: dip > 58 ? 'right' : 'center' });
       if (f > 0) { say(low ? q.r : X + (ph ? 6 : 4), low ? Math.min(Y - (ph ? 16 : 34), S.y(Math.max(...C.tfr.slice(48, C.nP))) - 14) : Y - (ph ? 10 : 16), `born in ${B0 + e}: ${C.y[e].toFixed(2)}`, { align: low ? 'right' : 'left', alpha: f }); if (low) say(S.x(D.x[b]) + 6, S.y(D.y[b]) - (ph ? 10 : 16), `born in ${B0 + b}: ${C.y[b].toFixed(2)}`, { alpha: f }); }
     }
-    if (title > 0.01) { const T1 = ph ? 21 : L.k ? 26 : Math.min(34, (q.r - q.x + 10) / 9.3); text(g, NOTE[C.id] || C.name, q.x, q.y - (ph ? 14 : 20), { size: T1, weight: 900, face: 'display', color: theme.ink, alpha: title }); text(g, NOTE[C.id] ? C.name : 'children per woman', q.x + 1, q.y - (ph ? 14 : 20) - T1 * 1.12, { size: ph ? 13 : 16, weight: 600, color: theme.ink2, alpha: title }); }
+    if (title > 0.01) { const T1 = ph ? 21 : L.k ? 26 : Math.min(34, (q.r - q.x + 10) / 9.3), name = NOTE[C.id] || C.name; g.font = font(T1, 900, 'display'); text(g, name, q.x, q.y - (ph ? 14 : 20), { size: T1 * Math.min(1, (q.r - q.x + 26) / g.measureText(name).width), weight: 900, face: 'display', color: theme.ink, alpha: title }); text(g, NOTE[C.id] ? C.name : 'children per woman', q.x + 1, q.y - (ph ? 14 : 20) - T1 * 1.12, { size: ph ? 13 : 16, weight: 600, color: theme.ink2, alpha: title }); }
     g.restore();
   }
   function sweden(g, k) {
     if (k <= 0.01) return; const S = place(full), ph = L.ph, W = { size: ph ? 13 : 16, weight: 600, color: theme.ink, halo: theme.ground }; g.save(); g.globalAlpha *= k;
     const spot = (y, s, dx, dy, align) => { const X = S.x(y), Y = S.y(at(SWE.tfr, y)); dot(g, X, Y, ph ? 3.6 : 5, theme.ink, theme.ground, 2); text(g, s, X + dx, Y + dy, { ...W, align }); };
-    spot(1964, '2.48 in 1964', ph ? 6 : 10, ph ? -7 : -10, 'left'); spot(1999, '1.51 in 1999', 0, ph ? 18 : 28, 'center'); spot(1990, '2.14 in 1990', 0, ph ? Math.min(-8, S.y(SWE.y[20]) - S.y(at(SWE.tfr, 1990)) - 26) : -13, 'center'); spot(2024, '1.43 in 2024', ph ? 2 : 0, ph ? 18 : 28, 'right');
-    text(g, ph ? 'rate of the year' : 'the rate of each year', S.x(ph ? 2011.3 : 2012.5), S.y(1.6), { ...W, weight: 500, color: theme.ink2, align: 'center' });
+    const under = S.y(SWE.tfr[4]) < full.y + (ph ? 20 : 25); // on a low stage the headline of two lines ends right above this point
+    spot(1964, '2.48 in 1964', ph && !under ? 6 : 10, under ? (ph ? 4 : 5) : ph ? -7 : -10, 'left'); spot(1999, '1.51 in 1999', 0, ph ? 18 : 28, 'center'); spot(1990, '2.14 in 1990', 0, ph ? Math.min(-8, S.y(SWE.y[20]) - S.y(at(SWE.tfr, 1990)) - 26) : -13, 'center'); spot(2024, '1.43 in 2024', ph ? 2 : 0, ph ? 18 : 28, 'right');
+    text(g, ph ? 'rate of the year' : 'the rate of each year', S.x(ph ? 2011.3 : 2012.5), S.y(L.beside ? 1.5 : 1.6), { ...W, weight: 500, color: theme.ink2, align: 'center' });
     if (v.guess > 0.01) {
       const m = 1.87, f = v.guess; curve(g, 46, i => [S.x(Y0 + i), S.y(m + v.swing * (SWE.tfr[i] - m))], theme.accent, ph ? 2.6 : 3.4, { alpha: lerp(1, 0.45, v.ans) * f });
       const yl = S.y(m + v.swing * (at(SWE.tfr, 1982) - m)); text(g, 'your line', S.x(1983), yl + (ph ? 17 : 24), { ...W, color: theme.accent, align: 'center', alpha: f * lerp(1, 0.7, v.ans) });
@@ -216,7 +219,8 @@ export default async function (ctx) {
     const f = smooth(v.ans * 2.5 - 1.5); if (f > 0) {
       const e = NB - 1, X = j => S.x(SWE.x[j]), Y = j => S.y(SWE.y[j]);
       const few = L.k || Y(20) - S.y(at(SWE.tfr, 1990)) < 20; // in a low window the long words would reach into those of 1990
-      text(g, few ? 'the generations' : 'children of each generation', X(few ? 14 : 15), Y(20) - (ph ? 11 : 18), { ...W, weight: 700, align: 'center', alpha: f });
+      const name = few ? 'the generations' : 'children of each generation', l = S.x(1967.9), r = S.x(1989.5); g.font = font(W.size, 700); const w = g.measureText(name).width; // the words stand between the fall and the next rise of the rate
+      text(g, name, Math.max(X(few ? 14 : 15), Math.min(l + 6 + w / 2, (l + r) / 2)), Y(20) - (ph ? 11 : 18), { ...W, size: Math.max(12.5, W.size * Math.min(1, (r - l - 7) / w)), weight: 700, align: 'center', alpha: f });
       const y40 = ph ? S.y(at(SWE.tfr, 1973)) + 14 : Y(5) + 46; line(g, X(5), Y(5) + (ph ? 5 : 9), X(5), y40 - (ph ? 12 : 15), theme.a('ink', f), 1.5); // which of the forty dots
       if (ph) ['born in', '1940'].forEach((s, i) => text(g, s, X(5), y40 + 15 * i, { ...W, align: 'center', alpha: f })); else text(g, 'born in 1940', X(5) + 14, y40, { ...W, align: 'right', alpha: f });
       let y74 = Y(e); for (let j = e; X(j) > X(e) - (ph ? 44 : 52); j--) y74 = Math.min(y74, Y(j)); text(g, 'born in 1974', X(e), y74 - (ph ? 8 : 13), { ...W, align: 'center', alpha: f }); // the row rises to the left, under the words
@@ -307,8 +311,8 @@ export default async function (ctx) {
       }
       // the paper
       const real = v.target('real') > 0.5, gone = clamp(v.duo * 3), out = clamp(1 - gone); paper.style.opacity = out; paper.style.visibility = out ? '' : 'hidden'; old.style.setProperty('--struck', v.strike * 100 + '%'); old.style.color = mix(theme.ink, theme.ink3, v.strike);
-      const sweeping = v.sweep < T && i === 0; date.textContent = real ? 'Sweden, 1999' : `An invented country${i === 0 && !sweeping ? '' : `, year ${Math.round(sweeping ? v.sweep : v.cut + 1)}`}`;
-      print(old, real ? 'Births at record low' : M.news(i === 0 ? 0 : v.cut)); const answer = i === 5 || i === 6 ? 'Swedish women have their children later' : ''; print(fresh, answer, 2600); print(reply, won());
+      const sweeping = v.sweep < T && i === 0, said = won(); date.textContent = real ? 'Sweden, 1999' : `An invented country${(i === 0 && !sweeping) || (said && L.slim) ? '' : `, year ${Math.round(sweeping ? v.sweep : v.cut + 1)}`}`;
+      print(old, real ? 'Births at record low' : M.news(i === 0 ? 0 : v.cut)); const answer = i === 5 || i === 6 ? 'Swedish women have their children later' : ''; print(fresh, answer, 2600); print(reply, said);
       return press() || busy;
     },
   };

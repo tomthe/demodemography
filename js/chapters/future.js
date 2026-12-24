@@ -3,7 +3,7 @@
 // into the empty layer at the bottom (down). Then the sum of all machines, 200 runs with random rates, the UN's old projections, and a machine to play with.
 // Filled dots were born before START, rings after it. The machine counts people on 1 January; totals that are quoted are the UN's for 1 July.
 
-import { pause, clamp, lerp, ease, smooth, sum, range, linear, fmt, h, text, line, dot, curve, data, demog } from '../kit/index.js';
+import { pause, clamp, lerp, ease, smooth, sum, range, linear, fmt, h, text, font, line, dot, curve, data, demog } from '../kit/index.js';
 
 const START = 2025, END = 2100, TURNS = 15, SEXES = [['m', -1], ['f', 1]], RUNS = 200;
 const MISS = [[0, 3], [5, 4.8], [30, 17]];            // years ahead and average error in per cent of a projection for a single country (National Research Council 2000)
@@ -117,14 +117,16 @@ export default async function (ctx) {
     const b = ctx.box, ph = ctx.phone, k = ctx.compact, Q = k ? 2 : 3, most = Math.max(...turns.flatMap(t => SEXES.flatMap(([s]) => t[s].map(q => q.end))));
     // the machine: rows of five years, Q dots high, as many people to a dot as the width asks for; beside the text its three moves need room on the right
     const base = b.b - (k ? 22 : 30), row = (base - b.y - (k ? 16 : 24)) / 21, p = (row * 0.91) / Q, gut = ph ? 13 : 24, half = ph ? b.w / 2 - gut - 6 : k ? 200 : Math.min(330, b.w / 2 - 120), per = (k ? nice : step)((most * p) / (half * Q));
-    P = { cx: ph ? b.cx : b.x + (k ? 264 : b.w < 700 ? Math.min(326, b.w / 2) : 390), gut, base, row, p, Q, per, r: p * 0.43, wing: Math.ceil(most / per / Q) * p }; if (D?.per !== per) D = Object.assign(inDots(turns, per), { per }); ctx.out('dot', fmt.int(per));
-    // the plane of years and billions, shared by the columns, the threads and the old projections; the columns stay so low that the word above the line in 2045 (9.55 billion) clears the headline
+    // on a phone the number stands beside the top of the pyramid, which moves to the right as far as its rows there ask for
+    const wing = Math.ceil(most / per / Q) * p, near = range(0, 21).filter(i => base - (i + 1) * row < b.y + 52 && base - i * row > b.y + 34), top = (Math.max(...turns.flatMap(t => near.map(i => t.m[i].end))) / per / Q + 1) * p;
+    P = { cx: ph ? clamp(b.x + 110 + gut + top, b.cx, Math.max(b.cx, b.r - gut - wing)) : b.x + (k ? 264 : b.w < 700 ? Math.min(326, b.w / 2) : 390), gut, base, row, p, Q, per, r: p * 0.43, wing }; if (D?.per !== per) D = Object.assign(inDots(turns, per), { per }); ctx.out('dot', fmt.int(per));
+    // the plane of years and billions, shared by the columns, the threads and the old projections; the columns stay so low that the word above the line in 2045 (9.55 billion) clears the headline, and so does the 12 billion of the threads
     const right = ph ? 54 : k ? 122 : 118; plot = { x: b.x + (ph ? 0 : 6), r: b.r - right, base: b.b - (k ? 24 : 36), y: b.y + (ph ? 64 : k ? 30 : 24) }; plot.w = plot.r - plot.x; plot.h = plot.base - plot.y;
-    const dt = ph ? 10 : 5, unit = ph ? 1e8 : 5e7, pitch = Math.min(((plot.w * dt) / 156) / 3.15, (k ? plot.h / 11e9 : (plot.h - 83) / 9.55e9) * 3 * unit); col = { dt, unit, pitch, views: { all: { xa: 1947, xb: 2103, ya: 0, yb: ((plot.h / pitch) * 3 * unit) / 1e9 }, fan: { xa: 2016, xb: END, ya: 7.6, yb: 13.1 }, past: { xa: 1955, xb: 2020.4, ya: 0, yb: 7 } } };
+    const dt = ph ? 10 : 5, unit = ph ? 1e8 : 5e7, pitch = Math.min(((plot.w * dt) / 156) / 3.15, (k ? plot.h / 11e9 : (plot.h - 102) / 9.55e9) * 3 * unit); col = { dt, unit, pitch, views: { all: { xa: 1947, xb: 2103, ya: 0, yb: ((plot.h / pitch) * 3 * unit) / 1e9 }, fan: { xa: 2016, xb: END, ya: 7.6, yb: 7.6 + Math.max(5.5, (4.4 * plot.h) / (plot.h - (ph ? 28 : 96))) }, past: { xa: 1955, xb: 2020.4, ya: 0, yb: 7 } } };
     columns(); ctx.out('unit', fmt.big(unit, 2)); ctx.out('runs', ph ? RUNS / 2 : RUNS); ctx.out('canada', unit > 5e7 ? 'half a dot' : 'a single dot'); v.set(col.views[view]);
     // the reader's machine: chart, pyramid and, where there is room, the three assumptions below
     const low = !k && b.h > 640, foot = b.b - (low ? 236 : ph ? 38 : k ? 44 : 60), head = b.y + (ph ? 72 : k ? 96 : 132), ptop = b.y + (ph ? 72 : 44), prow = (foot - ptop) / 21, pq = ph || prow < 17 ? 2 : 3, w3 = (b.w - 72) / 3;
-    own = { head, x: b.x + (ph ? 0 : 6), r: b.x + b.w * (ph ? 0.55 : 0.57), y: head, base: foot, pyr: { cx: b.x + b.w * (ph ? 0.8 : 0.805), gut: ph ? 11 : 19, base: foot, row: prow, Q: pq, p: (prow * 0.91) / pq, r: ((prow * 0.91) / pq) * 0.43, half: b.w * (ph ? 0.2 : 0.195) - (ph ? 11 : 19) }, strips: low ? range(0, 3).map(i => ({ x: b.x + 6 + i * (w3 + 36), r: b.x + i * (w3 + 36) + w3 - 66, y: b.b - 104, base: b.b - 24 })) : [] };
+    own = { head, x: b.x + (ph ? 0 : 6), r: b.x + b.w * (ph ? 0.55 : 0.57), y: head, base: foot + (ph && b.h < 280 ? 16 : 0), pyr: { cx: b.x + b.w * (ph ? 0.8 : 0.805), gut: ph ? 11 : 19, base: foot, row: prow, Q: pq, p: (prow * 0.91) / pq, r: ((prow * 0.91) / pq) * 0.43, half: b.w * (ph ? 0.2 : 0.195) - (ph ? 11 : 19) }, strips: low ? range(0, 3).map(i => ({ x: b.x + 6 + i * (w3 + 36), r: b.x + i * (w3 + 36) + w3 - 66, y: b.b - 104, base: b.b - 24 })) : [] };
     ctx.place(big, { left: b.x, top: b.y - (ph ? 2 : 0) }); headroom();
   }
 
@@ -220,7 +222,7 @@ export default async function (ctx) {
     if (a < 0.01) return;
     years(g, ph ? [1950, 2000, 2050, 2100] : [1950, 1975, 2000, 2025, 2050, 2075, 2100], a);
     const mark = (y, lines, dx, align, at0 = y) => { const k = v.stack * smooth((to - at0 - 2) / 10), x = X(y), t = Y(W(y) / 1e9); if (k <= 0.01) return; dot(g, x, t, ph ? 4 : 5.5, theme.a('ink', k), theme.ground, 2); lines.forEach((s, i) => label(g, s, x + dx, t - (ph ? 10 : 16) - (lines.length - 1 - i) * (ph ? 16 : 19), { align, alpha: k, weight: i ? 500 : 700, color: i ? theme.ink2 : theme.ink })); };
-    mark(1950, [`${bn(W(1950))} billion`], ph ? -6 : -10, 'left'); mark(2024, [ph ? '8.2' : `${bn(W(2024))} billion`, '2024'], ph ? -4 : -8, 'right'); mark(PEAK, [ph ? '10.3' : `${bn(W(PEAK))} billion`, String(PEAK)], 0, 'center');
+    mark(1950, [`${bn(W(1950))} billion`], ph ? -6 : -10, 'left'); mark(2024, [ph ? '8.2' : `${bn(W(2024))} billion`, '2024'], ph ? -4 : -8, 'right'); mark(PEAK, ph && ctx.box.w < 290 ? ['10.3'] : [ph ? '10.3' : `${bn(W(PEAK))} billion`, String(PEAK)], 0, 'center'); // on the narrowest phones the caption gives the year
     const me = ctx.you.get()?.born; if (me) { // everybody below the green line is younger than the reader
       const at = y => (y <= to ? [X(y), Y(younger(me, y) / 1e9)] : null); for (const [y0, y1, dash] of [[Math.max(1950, Math.floor(me)), 2023, []], [2023, END, [0.1, 7]]]) { curve(g, y1 - y0 + 1, i => at(y0 + i), theme.ground, 8, { alpha: v.stack }); curve(g, y1 - y0 + 1, i => at(y0 + i), theme.you, 3.5, { dash, alpha: v.stack }); }
       const y = 2026, n = younger(me, y); if (n > 0) label(g, ph ? 'you' : `you: ${bn(n)} billion are younger`, X(y) + (ph ? 10 : 16), Y(n / 1e9) + (ph ? 14 : 18), { color: theme.you, alpha: v.stack * smooth((to - y) / 8) }); }
@@ -244,7 +246,7 @@ export default async function (ctx) {
       line(g, x, Y(U(0, y)), x, Y(U(3, y)), theme.ground, 8); line(g, x, Y(U(1, y)), x, Y(U(2, y)), theme.ink, 5); line(g, x, Y(U(0, y)), x, Y(U(3, y)), theme.ink, 1.8); for (const b of [0, 3]) line(g, x - 6, Y(U(b, y)), x + 6, Y(U(b, y)), theme.ink, 1.8);
       if (end) for (const [b, q] of [[0, 0], [3, 0], [-1, 1]]) label(g, (b < 0 ? bn(W(y)) : fmt.num(U(b, y), 1)) + (ph ? '' : ' billion'), x + (ph ? 8 : 14), Y(b < 0 ? W(y) / 1e9 : U(b, y)) + 5, { weight: q ? 700 : 600 });
       else label(g, `${fmt.num(U(0, y), 1)} to ${fmt.num(U(3, y), 1)}`, x, Y(U(3, y)) - 14, { align: 'center' }); }
-    if (aim != null) { const q = list[aim], y = Y(q.total[END - START] / 1e9), L = [`${fmt.num(q.total[END - START] / 1e9, 1)} billion in 2100`, `${fmt.num(q.kids, 2)} children per woman, life`, `expectancy ${fmt.num(q.life, 0)}, median age ${fmt.num(q.med, 0)}`]; L.forEach((s, i) => label(g, s, X(ph ? 2036 : 2060), Y(ph ? 8.9 : 8.8) + i * 20, { size: i ? 15 : 17, weight: i ? 500 : 700, color: i ? theme.ink2 : theme.ink })); }
+    if (aim != null) { const q = list[aim], y = Y(q.total[END - START] / 1e9), L = [`${fmt.num(q.total[END - START] / 1e9, 1)} billion in 2100`, `${fmt.num(q.kids, 2)} children per woman, life`, `expectancy ${fmt.num(q.life, 0)}, median age ${fmt.num(q.med, 0)}`]; const low = ph && plot.h < 200; L.forEach((s, i) => label(g, s, X(low ? 2045 : ph ? 2044 : 2060), low ? Y(9.05) + 13 + i * 16 : Y(ph ? 8.85 : 8.8) + i * 20, { size: low ? 13.5 - i / 4 : i ? 15 : 17, weight: i ? 500 : 700, color: i ? theme.ink2 : theme.ink })); }
     g.restore();
   }
 
@@ -258,7 +260,9 @@ export default async function (ctx) {
   const E = e => { const lo = lerp(-9, -24, v.wide), hi = lerp(10.5, 63, v.wide); return plot.base - ((e - lo) / (hi - lo)) * plot.h; };
   function past(g) {
     if (v.past <= 0.01) return; const ph = ctx.phone, to = lerp(1957, 2020, v.run), then = lerp(1990, 2020, v.land), sz = ctx.phone ? 13 : 14; g.save(); g.globalAlpha = v.past;
-    for (const [list, a] of [[[-5, 5], 1 - v.wide], [[-20, 20, 40], v.wide]]) if (a > 0.01) for (const e of list) { line(g, plot.x, E(e), plot.r, E(e), theme.rule, 1); text(g, fmt.signedInt(e) + '%', plot.x, E(e) - 6, { size: sz, color: theme.ink2, alpha: a }); }
+    // while the scale changes, its lines come in through the headline and the years: each shows only once it has left them behind. On a flat stage a projection starts where −5% would stand
+    const flat = ph && plot.h < 300, seen = e => smooth((E(e) - ctx.box.y - (ph ? 80 : 104)) / 12) * smooth((plot.base - 3 - E(e)) / 4);
+    for (const [list, a] of [[[-5, 5], 1 - smooth(v.wide * 1.6)], [[-20, 20, 40], v.wide]]) for (const e of list) { const k = a * seen(e); if (k < 0.01) continue; g.globalAlpha = v.past * k; line(g, plot.x, E(e), plot.r, E(e), theme.rule, 1); if (e !== -5 || !flat) text(g, fmt.signedInt(e) + '%', plot.x, E(e) - 6, { size: sz, color: theme.ink2 }); } g.globalAlpha = v.past;
     years(g, ph ? [1960, 1990, 2020] : [1960, 1970, 1980, 1990, 2000, 2010, 2020]);
     // behind everything: how far the average projection for one country is off, by years ahead
     if (v.land > 0) {
@@ -268,10 +272,10 @@ export default async function (ctx) {
     line(g, plot.x, E(0), plot.r, E(0), theme.ink, ph ? 2.5 : 3.2);
     const draw = (l, end, color, width) => { const p = l.pts.filter(q => q[0] <= end), e = errorAt(l, end); if (e === e) p.push([end, e]); curve(g, p.length, i => [X(p[i][0]), E(p[i][1])], color, width); if (p.length) dot(g, X(p[0][0]), E(p[0][1]), width * 1.25, color); };
     LINES.forEach((l, i) => { if (aim === i) return; g.globalAlpha = v.past * (aim == null ? 1 : 0.4) * (l.id ? 1 : lerp(0.9, 0.55, v.wide)); l.id ? v.land > 0 && draw(l, then, theme.accent, ph ? 2 : 2.8) : draw(l, to, theme.ink, ph ? 1.2 : lerp(2, 1.4, v.wide)); }); g.globalAlpha = v.past;
-    label(g, ph ? '0 = today’s estimate' : 'zero is the UN’s estimate of today', plot.x, E(lerp(-9, -20, v.wide)) + (v.wide > 0.5 ? 22 : -12), { size: ph ? 13 : 15, weight: 500, color: theme.ink2, alpha: 1 - v.land });
+    label(g, ph ? '0 = today’s estimate' : 'zero is the UN’s estimate of today', plot.x, E(lerp(-9, -20, v.wide)) + (v.wide > 0.5 ? 22 : -12), { size: ph ? 13 : 15, weight: 500, color: theme.ink2, alpha: 1 - (flat ? smooth(v.wide * 3) : v.land) });
     label(g, ph ? 'the world' : `the world, ${OLDEST} projections`, X(1957), E(0) - (ph ? 10 : 14), { alpha: smooth(v.wide * 3 - 2) });
     if (aim == null) LINES.forEach(l => { if (!NAMED[l.id] || (ph && !['IRN', 'NGA', 'ESP'].includes(l.id))) return; const e = l.pts.at(-1)[1], a = smooth(v.land * 8 - 7), s = fmt.signedInt(e) + '%'; if (ph) { label(g, l.name, X(2020) + 5, E(e) - 2, { alpha: a, color: theme.accent }); label(g, s, X(2020) + 5, E(e) + 13, { alpha: a, weight: 500 }); } else label(g, `${l.name} ${s}`, X(2020) + 10, E(e) + 5, { size: 15, alpha: a, color: theme.accent }); });
-    else { const l = LINES[aim], [y, e] = l.pts.at(-1); draw(l, 2020, theme.ground, 8); draw(l, 2020, l.id ? theme.accent : theme.ink, 4); const L = [`${l.name[0].toUpperCase() + l.name.slice(1)}, projection of ${l.rev}`, `${fmt.signed(e, 1)}% in ${y}`]; L.forEach((s, i) => label(g, s, X(1958), E(ph ? 40 : 34) + i * 20, { size: ph ? 13 : 16, weight: i ? 500 : 700 })); }
+    else { const l = LINES[aim], [y, e] = l.pts.at(-1); draw(l, 2020, theme.ground, 8); draw(l, 2020, l.id ? theme.accent : theme.ink, 4); const L = [`${l.name[0].toUpperCase() + l.name.slice(1)}, projection of ${l.rev}`, `${fmt.signed(e, 1)}% in ${y}`]; L.forEach((s, i) => label(g, s, ph ? plot.x + 44 : X(1958), ph ? E(40) - 6 + i * 18 : E(34) + i * 20, { size: ph ? 13 : 16, weight: i ? 500 : 700 })); }
     g.restore();
   }
 
@@ -346,16 +350,20 @@ export default async function (ctx) {
     if (my.moved.length && !ctx.compact) text(g, 'line: the UN’s projection', o.cx, y0 + 41, { size: 15, color: theme.ink2, align: 'center' });
   }
   function graph(g, a) {
-    const ph = ctx.phone, sz = ctx.phone ? 13 : 14, Yo = n => own.base - (n / v.top) * (own.base - own.y), to = START + a * (END - START), c = my.c, tick = nice(v.top / (ph ? 3 : 5)), T = i => START + i;
+    const ph = ctx.phone, sz = ctx.phone ? 13 : 14, Yo = n => own.base - (n / v.top) * (own.base - own.y), to = START + a * (END - START), c = my.c, tick = nice(v.top / (ph ? 3 : 5)), T = i => START + i, level = Yo(my.size), past = y => [ownX(y), Yo(c.at('pop1', y))];
     for (let n = tick; n < v.top * 0.98; n += tick) { line(g, own.x, Yo(n), own.r, Yo(n), theme.rule, 1); } line(g, own.x, own.base, own.r, own.base, theme.ink3, 1.5);
     for (const y of ph ? [1950, 2100] : [1950, 2000, 2050, 2100]) text(g, String(y), ownX(y), own.base + sz + 9, { size: sz, color: theme.ink2, align: y === 1950 ? 'left' : y === 2100 ? 'right' : 'center' });
+    // a word stands where no line of the chart and no other word is in its way: the size of today over or under its line, left or right of 2025, a number over or under its grid line or, if there is no room, not at all
+    const i = my.year - START, ex = ownX(my.year), ey = Yo(my.P[i].total), er = ph ? 5 : 7, strokes = [range(1950, START + 1).map(past), ...[my.base, my.P].map(d => d.map((p, i) => [ownX(T(i)), Yo(p.total)])), [[ex - er, ey - er], [ex + er, ey + er]]], words = [], wide = (s, size, weight) => { g.font = font(size, weight); return g.measureText(s).width; };
+    const place = (w, spots, last) => { const q = spots.find(([x, y]) => y < own.base - 4 && !strokes.some(l => l.some(([p, q], i) => { const [p0, q0] = l[i ? i - 1 : 0]; return Math.max(p, p0) > x - 4 && Math.min(p, p0) < x + w + 4 && Math.max(q, q0) > y - sz - 1 && Math.min(q, q0) < y + 6; })) && !words.some(([p, q, r]) => p < x + w + 8 && x < p + r + 8 && Math.abs(q - y) < sz + 3)) || last; if (q) words.push([...q, w]); return q; };
+    const now = ph ? fmt.big(my.size) : `${fmt.big(my.size)}, as in 2025`, nowW = wide(now, ph ? 13 : 16, 700), x0 = ownX(START), over = [x0 - 8 - nowW, level - 10], under = level + (ph ? 19 : 24), crest = Math.min(level, ...strokes[0].filter(([p]) => p > over[0] - 6 && p < x0 - 2).map(q => q[1])), spotNow = place(nowW, [over, [over[0], under], [x0 + 12, level - 10], [x0 + 12, under], [x0 + 12, level - 27], [over[0], Math.max(crest, level - 30) - 8]], over);
     const U = b => i => (T(i) <= to ? [ownX(T(i)), Yo(bound(I, my.place, 'pop', b, T(i) - 0.5))] : null), n = END - START + 1, lo = U(0)(Math.floor(to) - START);
-    if (lo?.[1] > 0) { g.beginPath(); for (let i = 0; i < n; i++) { const q = U(3)(i); if (q) g.lineTo(...q); } for (let i = n - 1; i >= 0; i--) { const q = U(0)(i); if (q) g.lineTo(...q); } g.closePath(); g.fillStyle = theme.a('ink', 0.14); g.fill(); const below = lo[1] + (ph ? 16 : 20), above = U(3)(Math.floor(to) - START)[1] - 9, clash = below > own.base - 6 || Math.abs(below - 5 - Yo(my.size)) < 16, free = y => (!ph || y > own.y + 8) && (!my.moved.length || !my.P.some((p, i) => ownX(T(i)) > own.r - (ph ? 62 : 130) && Math.abs(Yo(p.total) - y + 5) < 13)), spot = (clash ? [above] : [below, above]).find(free);
-      if (spot) label(g, ph ? 'UN’s 95%' : 'the UN’s 95% range', own.r, spot, { size: ph ? 13 : 15, weight: 500, color: theme.ink2, align: 'right', alpha: smooth(a * 4 - 3) }); }
-    const now = ph ? fmt.big(my.size) : `${fmt.big(my.size)}, as in 2025`; line(g, ownX(START), Yo(my.size), own.r, Yo(my.size), theme.ink, 2); label(g, now, ownX(START) - 8, Yo(my.size) - 10, { align: 'right', size: ph ? 13 : 16 });
-    const past = y => [ownX(y), Yo(c.at('pop1', y))]; curve(g, 75, i => past(1950 + i), theme.ink, ph ? 2.5 : 3.2); g.font = `600 ${ph ? 13 : 16}px "Familjen Grotesk", sans-serif`; const nowX = ownX(START) - 8 - g.measureText(now).width; for (let n = tick; n < v.top * 0.98; n += tick) if (Math.abs(Yo(n) - Yo(my.size) + 5) > 17 || nowX > own.x + (ph ? 40 : 78)) text(g, ph ? fmt.short(n) : fmt.big(n, 2), own.x, Yo(n) - 5, { size: sz, color: theme.ink2, halo: theme.ground });
+    if (lo?.[1] > 0) { g.beginPath(); for (let i = 0; i < n; i++) { const q = U(3)(i); if (q) g.lineTo(...q); } for (let i = n - 1; i >= 0; i--) { const q = U(0)(i); if (q) g.lineTo(...q); } g.closePath(); g.fillStyle = theme.a('ink', 0.14); g.fill(); const un = ph ? 'UN’s 95%' : 'the UN’s 95% range', w = wide(un, ph ? 13 : 15, 500), spot = place(w, [lo[1] + (ph ? 16 : 20), U(3)(Math.floor(to) - START)[1] - 9].filter((y, i) => (!ph || y > own.y + 8) && Math.abs(y - 5 - level) >= (i ? 11 : 16)).map(y => [own.r - w, y]));
+      if (spot) label(g, un, ...spot, { size: ph ? 13 : 15, weight: 500, color: theme.ink2, alpha: smooth(a * 4 - 3) }); }
+    line(g, x0, level, own.r, level, theme.ink, 2); curve(g, 75, i => past(1950 + i), theme.ink, ph ? 2.5 : 3.2); label(g, now, ...spotNow, { size: ph ? 13 : 16 });
+    for (let n = tick; n < v.top * 0.98; n += tick) { const s = ph ? fmt.short(n) : fmt.big(n, 2), q = place(wide(s, sz, 500), [[own.x, Yo(n) - 5], [own.x, Yo(n) + sz + 2]]); if (q) text(g, s, ...q, { size: sz, color: theme.ink2, halo: theme.ground }); }
     const w0 = ph ? 2.4 : 3, path = (d, color, width) => curve(g, n, i => (T(i) <= to ? [ownX(T(i)), Yo(d[i].total)] : null), color, width, { dash: [0.1, width * 1.9] });
-    path(my.base, theme.ink, w0); if (my.moved.length) path(my.P, theme.accent, w0 + 1.2); const i = my.year - START; if (my.year <= to) { const hue = my.done ? theme.ink : my.moved.length ? theme.accent : theme.ink; if (my.year < END) line(g, ownX(my.year), Yo(my.P[i].total), ownX(my.year), own.base, theme.ink3, 1.5); dot(g, ownX(my.year), Yo(my.P[i].total), ph ? 5 : 7, hue, theme.ground, 2); }
+    path(my.base, theme.ink, w0); if (my.moved.length) path(my.P, theme.accent, w0 + 1.2); if (my.year <= to) { const hue = my.done ? theme.ink : my.moved.length ? theme.accent : theme.ink; if (my.year < END) line(g, ex, ey, ex, own.base, theme.ink3, 1.5); dot(g, ex, ey, er, hue, theme.ground, 2); }
   }
   /** one assumption over time: past, the UN's path with its 95% range, the reader's path, and once the task is done the value that would do it alone */
   function strip(g, o, key, title, a) {

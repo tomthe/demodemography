@@ -55,17 +55,18 @@ export default async function (ctx) {
   const v = ctx.values(rest(0)), ghost = ctx.$('.year'), count = ctx.$('.count'), say = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 
   // ---------------------------------------------------------------- geometry
-  let P, R, G1, G2, GK, Fx, Fy, Rx, U = 100000, big, small, axis, rk;
+  let P, R, G1, G2, GK, Fx, Fy, Rx, U = 100000, big, small, axis, rk, later; // later: where the word 'projection' stands
   /** The present is the right edge. At first the paper only runs to the left; later it is squeezed so that 1750 stays in the picture. */
   const px = () => Math.min((P.x1 - P.x0) / 61.5, (P.x1 - P.x0) / Math.max(1, v.now - 1750)), X = t => P.x1 - (v.now - t) * px();
   function resize() {
     const b = ctx.box, ph = ctx.phone, co = ctx.compact; U = ph ? 250000 : 100000; big = ph ? 14 : co ? 16 : 17; small = ph ? 13 : co ? 14 : 15; axis = ph ? 13 : co ? 14 : 15;
     P = { x0: b.x + (co ? 20 : 26), x1: b.r - (ph ? 50 : co ? 68 : 86), top: b.y + (co ? 4 : 10), base: b.y + b.h * (ph ? 0.55 : co ? 0.56 : 0.62) }; R = linear([0, TOP], [P.base, P.top]);
-    const group = (rows, cols, wide, x1, base) => { const pitch = wide / cols; return { rows, pitch, h: pitch * 2.8, dy: pitch * 2.8 + (ph ? 2 : 3), x1, base }; };
-    G1 = group(ph ? 2 : 3, ph ? 21.5 : 36, P.x1 - P.x0 - (ph ? 62 : co ? 100 : 128), P.x1, b.b - (co ? 18 : 24)); const lowest = b.b - (ph ? 20 : co ? 40 : 46), room = lowest - P.base - axis - (ph ? 12 : 18); GK = group(ph ? 5 : 7, ph ? 45 : 80, Math.min(b.w * 0.75, ph ? 1e9 : (80 * (room / 7 - 3)) / 2.8), b.r, lowest); G2 = { ...GK, x1: b.r - b.w * 0.75 - (ph ? 26 : 52) };
+    const gap = ph ? 2 : 3, group = (rows, cols, wide, x1, base) => { const pitch = Math.min(wide / cols, ((base - P.base - axis - (ph ? 12 : 18)) / rows - gap) / 2.8); return { rows, pitch, h: pitch * 2.8, dy: pitch * 2.8 + gap, x1, base }; }; // the last row stays below the years
+    G1 = group(ph ? 2 : 3, ph ? 21.5 : 36, P.x1 - P.x0 - (ph ? 62 : co ? 100 : 128), P.x1, b.b - (co ? 18 : 24)); const lowest = b.b - (ph ? 20 : co ? 40 : 46), [rows, cols, part] = !ph ? [7, 80, 0.75] : lowest - P.base < 105 ? [4, 56, 0.77] : [5, 45, 0.75]; GK = group(rows, cols, b.w * part, b.r, lowest); G2 = { ...GK, x1: b.r - b.w * part - (ph ? 26 : 52) };
     for (const L of [S, K]) { L.drops = []; for (let j = 1; j < L.grow.length; j++) { const p = L.grow[j - 1] / U, q = L.grow[j] / U; for (let k = Math.floor(p) + 1; k <= q; k++) L.drops[k] = L.y0 + j - 0.5 + (k - p) / (q - p); } L.was = null; L.air.clear(); } rain.length = 0;
-    Fx = linear([0, 9], [b.x + (co ? 22 : 28), b.r]); Fy = linear([10, 100], [b.b - (co ? 34 : 46), b.y + (co ? 17 : 22)]); rk = (ph ? 27 : co ? 36 : Math.min(62, b.h * 0.1)) / Math.sqrt(1.43e9);
+    Fx = linear([0, 9], [b.x + (co ? 22 : 28), b.r]); Fy = linear([10, 100], [b.b - (co ? 34 : 46), b.y + (co ? 17 : 22)]); rk = Math.min(ph ? 27 : co ? 36 : 62, b.h * 0.1) / Math.sqrt(1.43e9); later = [ctx.W - (co ? 26 : 64), Fy(100) + (ph ? -5 : co ? 128 : 226)];
     Rx = linear([0, 95], [b.x + 8, b.r - 8]); const low = b.h < 620, named = co ? SOME : low ? [...SOME, 'TUR', 'MEX'] : NAMED, fat = co ? (b.h < 350 ? 6 : 5) : low ? 5 : 3, space = 5, tall = ph ? 17 : co ? 18 : 20, u = (b.h - (co ? 36 : 48) - 2 * tall) / racers.reduce((s, r) => s + ((r.named = named.includes(r.c.id)) ? (r.from ? fat : 0) : 1), space); let y = b.y; for (const [j, r] of racers.entries()) { if (r.open && !racers[j - 1].open) { y += space * u; Rx.mid = y - (space * u) / 2; }  const w = r.from ? (r.named ? fat : 1) * u : tall; r.y = y + w / 2; r.h = w * (r.from ? (r.named ? 0.66 : 0.6) : 0.88); y += w; } Rx.y = y + 4;
+    let next = 1e9; for (const r of racers.toReversed()) if (r.named) next = r.at = Math.min(r.y, next - 14); // the height of a name: beside its bar, but never on the name below
     ctx.place(ghost, { right: co ? 22 : 60, top: b.y + (co ? 8 : 22) }); ctx.place(count, { right: co ? 22 : 60, bottom: ctx.H - Rx.y + (co ? 14 : 26) });
     film.width = Math.round(ctx.W * ctx.dpr); film.height = Math.round(ctx.H * ctx.dpr); exposed = 1950;
   }
@@ -117,18 +118,20 @@ export default async function (ctx) {
     [[c - half, 'births', at(L, L.b, t), 0], [c + half, 'deaths', at(L, L.d, t), at(L, L.old, t)]].forEach(([y, word, n, age]) => { text(g, fmt.num(n, 1), X1, y + num * 0.28, { size: num, weight: 800, face: 'display', color: theme.age(age) }); text(g, word, X1 + 1, y + num * 0.28 + small * 1.2, { size: small, weight: 600, color: theme.age(age) }); });
     g.restore();
   }
-  /** what the lines cannot say by themselves: two bad years, the age of the dead, and how wide the gaps are */
+  /** what the lines cannot say by themselves: two bad years, 36 years apart, whose words fade before they run into each other; the age of the dead, and how wide the gaps are */
   function notes(g) {
-    const ph = ctx.phone, alone = 1 - v.kin, near = 1 - smooth((v.now - 1840) / 60), T = (s, x, y, o) => text(g, s, x, y, { size: big, weight: 600, color: theme.ink, halo: theme.ground, ...o });
+    const ph = ctx.phone, alone = 1 - v.kin, near = smooth((36 * px() - (ph ? 108 : ctx.compact ? 250 : 190)) / (ph ? 8 : 40)), T = (s, x, y, o) => text(g, s, x, y, { size: big, weight: 600, color: theme.ink, halo: theme.ground, ...o });
     const a73 = alone * smooth((v.now - 1774) / 3), a09 = alone * near * smooth((v.now - 1810) / 1.4), x73 = X(1773.5) + (ph ? 7 : 10);
     if (a73 > 0.01) { T('1773', x73, R(51), { alpha: a73, weight: 700 }); if (!ph || near > 0.5) T(ph ? 'famine' : 'famine and epidemics', x73, R(51) + big * 1.2, { alpha: a73 * near, size: small, color: theme.ink2 }); }
     if (a09 > 0.01) { T('1809', X(1809.5), R(43.5) - big * 1.2, { alpha: a09, align: 'right', weight: 700 }); T(ph ? 'epidemics' : 'war and epidemics', X(1809.5), R(43.5), { alpha: a09, align: 'right', size: small, color: theme.ink2 }); }
     const aged = alone * smooth((v.now - 2010) / 12), o = { size: ph ? 13 : 15 };
     if (aged > 0.01) { const c = theme.age(S.old[23]); T('in 1773 half of the', X(1773.5) - (ph ? 14 : 0), R(17), { ...o, alpha: aged, color: c }); T('dead were under 21', X(1773.5) - (ph ? 14 : 0), R(17) + big * 1.15, { ...o, alpha: aged, color: c }); T('in 2024 half were over 83', P.x1 - 8, R(3), { ...o, alpha: aged, color: theme.age(S.old[274]), align: 'right' }); }
-    const young = v.kin * smooth((v.ken - 1952) / 3); if (young > 0.01 && !ctx.compact) { const x = X(1950) - 12, c = { ...o, alpha: young, color: theme.age(K.old[0]), align: 'right' }, y = Math.max(R(32), R(41.5) + 60); T('in 1950 half of the', x, y, c); T('dead were under 4', x, y + big * 1.15, c); }
+    // what is said about Kenya in 1950 stands right of the words about Sweden and above Sweden's births
+    const young = v.kin * smooth((v.ken - 1952) / 3), thin = X(1950) - X(1863) < 181, words = thin ? ['in 1950 half', 'of the dead', 'were under 4'] : ['in 1950 half of the', 'dead were under 4'], lead = big * 1.15, Yk = Math.min(Math.max(R(32), R(41.5) + 60), R(at(S, S.b, 1950 - (thin ? 100 : 140) / px()) + 1) - 5 - lead * (words.length - 1));
+    if (young > 0.01 && !ctx.compact) words.forEach((s, i) => T(s, X(1950) - 12, Yk + i * lead, { ...o, alpha: young, color: theme.age(K.old[0]), align: 'right' }));
     for (const [L, a] of [[S, v.kin], [K, v.kin * smooth((v.ken - 1973) / 4)]]) {
       if (a < 0.01) continue; const [y0, y1] = L.wide, b = mean(L.b, L, y0, y1), d = mean(L.d, L, y0, y1), x = X((y0 + y1 + 1) / 2), side = L === S ? 1 : -1; g.save(); g.globalAlpha *= a; line(g, x, R(b), x, R(d), theme.ground, 7); line(g, x, R(b), x, R(d), theme.ink, 3); for (const r of [b, d]) line(g, x - 7, R(r), x + 7, R(r), theme.ink, 3);
-      const X0 = L === S ? x : X(1950) - (ph ? 6 : 12), Y0 = L === S ? R(b) - (ph ? 30 : 46) : R(ph ? 40 : 41.5), o = { align: L === S ? 'center' : 'right' }; T(fmt.num(b - d, 0), X0, Y0, { ...o, size: ph ? 26 : 46, weight: 800, face: 'display' }); T(L.c.name, X0, Y0 + (ph ? 15 : 21), { ...o, weight: 700 }); if (!ph) T(`${y0} to ${y1}`, X0, Y0 + 40, { ...o, size: small, color: theme.ink2 }); g.restore();
+      const X0 = L === S ? Math.min(x, X(1950) - 70) : X(1950) - (ph ? 6 : 12), Y0 = L === S ? R(b) - (ph ? 30 : 46) : ctx.compact ? R(ph ? 40 : 41.5) : Math.min(R(41.5), Yk - 60), o = { align: L === S ? 'center' : 'right' }; T(fmt.num(b - d, 0), X0, Y0, { ...o, size: ph ? 26 : 46, weight: 800, face: 'display' }); T(L.c.name, X0, Y0 + (ph ? 15 : 21), { ...o, weight: 700 }); if (!ph) T(`${y0} to ${y1}`, X0, Y0 + 40, { ...o, size: small, color: theme.ink2 }); g.restore();
     }
   }
 
@@ -155,9 +158,9 @@ export default async function (ctx) {
     const F = v.fold; if (F >= FOLD) return; const tS = lerp(v.now, v.ken, v.pack), m = ease.inOut(v.pack), k = 1 - smooth(F / 450);
     drip(S, tS, v.pack === 0 || v.pack === 1); drip(K, v.ken, v.kin > 0.5); crowd(g, S, tS, G1, G2, m, 1); if (v.kin > 0.01) crowd(g, K, v.ken, GK, GK, 1, v.kin);
     const on = fall(g, tS); if (k < 0.01) return on; g.save(); g.globalAlpha = k;
-    const n1 = at(S, S.N, tS), x = G1.x1 - (n1 / U / G1.rows) * G1.pitch - (ctx.phone ? 10 : 18), y = G1.base - G1.dy * (G1.rows - 1) * 0.5, num = ctx.phone ? 28 : ctx.compact ? 38 : 52, a1 = 1 - smooth(v.pack * 2.5), a2 = smooth(v.pack * 2.5 - 1.5);
+    const n1 = at(S, S.N, tS), x = G1.x1 - (n1 / U / G1.rows) * G1.pitch - (ctx.phone ? 10 : 18), yc = b => b + small + (ctx.phone ? 4 : 9), y = Math.min(G1.base - G1.dy * (G1.rows - 1) * 0.5, yc(G1.base) - 14 - small * 1.25), num = ctx.phone ? 28 : ctx.compact ? 38 : 52, a1 = 1 - smooth(v.pack * 2.5), a2 = smooth(v.pack * 2.5 - 1.5);
     text(g, fmt.num(n1 / 1e6, 1), x, y - 2, { size: num, weight: 800, face: 'display', color: theme.ink, align: 'right', alpha: a1 }); text(g, ctx.phone ? 'million' : 'million people', x, y + small * 1.25, { size: small + 1, weight: 600, color: theme.ink2, align: 'right', alpha: a1 });
-    const yc = b => b + small + (ctx.phone ? 4 : 9); text(g, `One figure is ${fmt.int(U)} people`, G1.x1, yc(G1.base), { size: small, color: theme.ink2, align: 'right', alpha: a1 });
+    text(g, `One figure is ${fmt.int(U)} people`, G1.x1, yc(G1.base), { size: small, color: theme.ink2, align: 'right', alpha: a1 });
     for (const [L, G, t, a] of [[S, G2, tS, a2], [K, GK, v.ken, a2 * v.kin]]) { // a line as long as the block was in 1950
       if (a < 0.01) continue; const n0 = at(L, L.N, 1950.5), y = G.base + (ctx.phone ? 4 : 6); g.save(); g.globalAlpha *= a; line(g, G.x1 - (n0 / U / G.rows) * G.pitch, y, G.x1, y, theme.ink, ctx.phone ? 2 : 3);
       const now = fmt.num(at(L, L.N, t) / 1e6, 1), under = (s, dy, o) => { g.font = font(o.size, o.weight); text(g, s, Math.max(G.x1, ctx.box.x + g.measureText(s).width), y + dy, { ...o, align: 'right' }); }; under(ctx.phone ? `${L.c.name} ${now}m` : `${L.c.name} ${now} million`, big + (ctx.phone ? 2 : 5), { size: big, weight: 700, color: theme.ink });
@@ -262,7 +265,7 @@ export default async function (ctx) {
   let far = 0; // how far the words about the average reach
   function lines(g, a) {
     if (a < 0.01) return; const y = Fy(world), ph = ctx.phone, x = Fx(0) + (ph ? 5 : 11), end = s => { g.font = font(small, 600); return x + g.measureText(s).width; }; g.save(); g.globalAlpha = a; line(g, Fx(0), y, Fx(9), y, theme.ink2, 1.3, [2, 4]);
-    const s = `${ph ? '' : 'World average in '}1950: ${fmt.num(world, 0)} years`, t = end(s) < Fx(4.142) - 54 ? s : s.replace(' average', ''); far = end(t); text(g, t, x, y - (ph ? 5 : 8), { size: small, weight: 600, color: theme.ink, halo: theme.ground }); // "Sweden 1891" stands on the same height
+    const s = `${ph ? '' : 'World average in '}1950: ${fmt.num(world, 0)}${ph && Fy(10) - Fy(100) < 260 ? '' : ' years'}`, t = end(s) < Fx(4.142) - 54 ? s : s.replace(' average', ''); far = end(t); text(g, t, x, y - (ph ? 5 : 8), { size: small, weight: 600, color: theme.ink, halo: theme.ground }); // "Sweden 1891" stands on the same height; in a low phone stage South Africa sinks onto the last word
     let floor = 1e9; for (const d of DIVES) {
       if (ph && !d.far) continue; let y = d.y, low = 99; for (let t = d.y - 2; t <= d.y + 4; t++) if (val(by[d.id].e0, t) < low) low = val(by[d.id].e0, (y = t)); const [f, e] = spot(by[d.id], y), Y = Math.min(Fy(e) + (d.below ? 19 : ph ? 15 : 5), d.below || d.far ? 1e9 : floor); if (!d.below) floor = Y - small * 1.2; // in a low window two of them would touch
       const k = v.trace * smooth((v.year - d.y - (d.far ? -4 : 3)) / 4); if (k > 0.01) text(g, ph ? 'Eswatini 2004' : d.t, Fx(f - (d.far ? 0.36 : 0)) - (d.below ? 0 : 9), Y, { size: small, weight: d.far ? 700 : 500, color: d.far ? theme.ink : theme.ink2, halo: theme.ground, align: d.below ? 'center' : 'right', alpha: k });
@@ -288,7 +291,7 @@ export default async function (ctx) {
       for (let j = 0; j < t; j++) { g.fillStyle = theme.age(q.c.med[q.from - 1950 + j]); const x = Math.round(Rx(j)); g.fillRect(x, y, (j + 1 > t ? Rx(t) : Math.round(Rx(j + 1))) - x, q.h); }
       if (q.open && t >= q.n) for (let i = 1; i <= 4; i++) dot(g, Rx(q.n) + i * (q.named ? (ph ? 7 : 12) : ph ? 4 : 6) + (q.named ? 4 : 2), q.y, q.named ? (ph ? 1.6 : 2.6) : ph ? 0.9 : 1.2, theme.age(q.c.med[73], 1 - i * 0.2));
     }
-    const o = { size: ph ? 13 : 15, weight: 600, color: theme.ink, align: 'right', halo: theme.ground }; text(g, `${done.length} came below three`, ctx.box.r, (by.EGY.racer.y + by.BRA.racer.y) / 2 + 5, o); text(g, `${ran.length - done.length} had not by 2023`, ctx.box.r, Rx.mid + (ph ? 13 : 20), o);
+    const o = { size: ph ? 13 : 15, weight: 600, color: theme.ink, align: 'right', halo: theme.ground }; text(g, `${done.length} came below three`, ctx.box.r, (by.EGY.racer.y + by.BRA.racer.y) / 2 + 5, o); text(g, `${ran.length - done.length} had not by 2023`, ctx.box.r, by.KEN.racer.y - Rx.mid < 22 ? by.KEN.racer.y + 21 : Rx.mid + (ph ? 13 : 20), o); // under Kenya's name where there is no room above it
     g.restore();
   }
   function finish(g) { // names stand where the bars have stopped
@@ -296,9 +299,9 @@ export default async function (ctx) {
     for (const [x, y, a, c, w] of [[Rx(HALF), Rx.mid, half, theme.ink, 1.5], [Rx(HALF_ALL), Rx.y, all, theme.accent, 2.5]]) if (a > 0.01) { g.save(); g.globalAlpha = a; line(g, x, ctx.box.y, x, y, c, w); g.restore(); }
     for (const q of racers) {
       if (!q.named) continue; const a = smooth((v.run - q.n) / 2); if (a < 0.01) continue; const size = ph ? 13 : co ? 14 : 16, name = ph && q.c.id === 'GBR' ? 'UK' : ph && q.c.id === 'USA' ? 'USA' : q.c.name, s = `${name} ${q.n}${q.open ? ' so far' : ''}`, long = q.n > 70, x = long ? Rx(q.n) - q.h * 0.5 - 8 : Rx(q.n) + (q.open ? (ph ? 40 : 66) : q.h * 0.5 + 9);
-      g.font = font(size, 700); const w = g.measureText(s).width; text(g, s, x, q.y + size * 0.35, { size, weight: 700, color: long ? theme.ground : theme.ink, align: long ? 'right' : 'left', alpha: a, halo: long ? null : theme.ground }); if (!co && q.from) text(g, q.open ? `since ${q.from}` : `${q.from} to ${q.from + q.n}`, x + w + 9, q.y + size * 0.35, { size: small, color: theme.ink2, alpha: a, halo: theme.ground });
+      g.font = font(size, 700); const w = g.measureText(s).width; q.end = x + w; text(g, s, x, q.at + size * 0.35, { size, weight: 700, color: long ? theme.ground : theme.ink, align: long ? 'right' : 'left', alpha: a, halo: long ? null : theme.ground }); if (!co && q.from) text(g, q.open ? `since ${q.from}` : `${q.from} to ${q.from + q.n}`, x + w + 9, q.at + size * 0.35, { size: small, color: theme.ink2, alpha: a, halo: theme.ground });
     }
-    const o = { size: ph ? 13 : 15, weight: 600, halo: theme.ground }; text(g, `${HALF} years: half of the ${done.length}`, Rx(HALF) + (ph ? 5 : 10), co ? by.CHN.racer.y + 5 : (by[by.THA.racer.named ? 'THA' : 'KOR'].racer.y + by.IRN.racer.y) / 2 + 5, { ...o, color: theme.ink, alpha: half }); text(g, `${HALF_ALL} years: half of all ${ran.length}`, Rx(HALF_ALL) + (ph ? 5 : 10), Rx.y - (ph ? 5 : 9), { ...o, weight: 700, color: theme.accent, alpha: all });
+    const o = { size: ph ? 13 : 15, weight: 600, halo: theme.ground }; text(g, `${HALF} years: half of the ${done.length}`, Rx(ph && by.CHN.racer.end > Rx(HALF) - 1 ? HALF_ALL : HALF) + (ph ? 5 : 10), co ? by.CHN.racer.y + 5 : (by[by.THA.racer.named ? 'THA' : 'KOR'].racer.y + by.IRN.racer.y) / 2 + 5, { ...o, color: theme.ink, alpha: half }); text(g, `${HALF_ALL} years: half of all ${ran.length}`, Rx(HALF_ALL) + (ph ? 5 : 10), Rx.y - (ph ? 5 : 9), { ...o, weight: 700, color: theme.accent, alpha: all });
   }
 
   // ---------------------------------------------------------------- the reader's turn
@@ -307,29 +310,30 @@ export default async function (ctx) {
   const LEAPS = [[1991, 'China'], [2020, 'India']].map(([y, name]) => ({ y, s: `${y}: ${name}, from ${fmt.pct(share(y - 1), 0)} to ${fmt.pct(share(y), 0)}`, found: false })), look = y => { for (const l of LEAPS) if (Math.abs(y - l.y) < 0.6) l.found = true; };
   /** two countries whose dots turn round: the least and the most children per woman since 2000. Written down once the reader has followed one of them so far. */
   const TURNS = [['DZA', 2002, 2015], ['KAZ', 2000, 2021]].map(([id, y0, y1]) => { const n = y => fmt.num(val(by[id].tfr, y), 1), c = by[id].name; return { id, y1, long: `${c}: ${n(y0)} children per woman in ${y0}, ${n(y1)} in ${y1}`, short: `${c}: ${n(y0)} in ${y0}, ${n(y1)} in ${y1}`, found: false }; }), turned = () => TURNS.find(q => q.id === st.id && q.found);
+  const foot = () => Fy(ctx.phone ? (ctx.box.h < 350 ? 30.5 : 26) : 25); // where the share of humanity left of the line stands
   function play(g, total) {
     const a = v.play * (1 - smooth(v.race * 3)); if (a < 0.01) return; const ph = ctx.phone, x = Fx(2.1); let left = 0; for (const q of C) if (q.f < 2.1) left += q.p;
-    g.save(); g.globalAlpha = a; line(g, x, Fy(100), x, Fy(10), theme.accent, 2); const s = left / total, num = ph ? 27 : ctx.compact ? 40 : Math.min(56, (x - Fx(0) - 16) / 2.7), y = Fy(ph ? (ctx.box.h < 350 ? 30.5 : 26) : 25), o = { align: 'right', halo: theme.ground };
-    text(g, fmt.pct(s, s < 0.0095 ? 1 : 0), x - (ph ? 6 : 12), y, { ...o, size: num, weight: 800, face: 'display', color: theme.accent }); (ph ? ['of humanity'] : ['of humanity is', 'left of this line']).forEach((s, i) => text(g, s, x - (ph ? 6 : 12), y + (i + 1) * small * 1.3 + 3, { ...o, size: small, color: theme.ink2 })); text(g, '2.1', x + 6, Fy(100) + axis, { size: axis + 1, weight: 700, color: theme.accent, halo: theme.ground });
-    if (v.year > 2023.5) text(g, 'projection', ctx.W - (ctx.compact ? 26 : 64), Fy(100) + (ph ? 84 : ctx.compact ? 128 : 226), { size: big, weight: 600, color: theme.ink2, align: 'right', alpha: smooth((v.year - 2023) / 2) }); g.restore();
+    g.save(); g.globalAlpha = a; line(g, x, Fy(100), x, Fy(10), theme.accent, 2); const s = left / total, num = ph ? Math.min(27, (x - Fx(0) - 8) / 2.67) : ctx.compact ? 40 : Math.min(56, (x - Fx(0) - 16) / 2.7), y = foot(), o = { align: 'right', halo: theme.ground };
+    text(g, fmt.pct(s, s < 0.0095 ? 1 : 0), x - (ph ? 6 : 12), y, { ...o, size: num, weight: 800, face: 'display', color: theme.accent }); (!ph ? ['of humanity is', 'left of this line'] : x - Fx(0) < 64 ? ['of', 'humanity'] : ['of humanity']).forEach((s, i) => text(g, s, x - (ph ? 6 : 12), y + (i + 1) * small * 1.3 + 3, { ...o, size: small, color: theme.ink2 })); text(g, '2.1', x + 6, Fy(100) + axis, { size: axis + 1, weight: 700, color: theme.accent, halo: theme.ground });
+    if (v.year > 2023.5) text(g, 'projection', ...later, { size: big, weight: 600, color: theme.ink2, align: 'right', alpha: smooth((v.year - 2023) / 2) }); g.restore();
   }
   let said = []; // where these lines stand
-  /** what the reader has found: above the path of the followed country, which would cut the words, and below its dot. On a phone the lines go to the top while that dot is down where they stand. */
-  function answers(g, c) {
-    const ph = ctx.phone, size = ph ? small : big, x = ph ? Fx(9) : Fx(2.1) + 14, y = ph ? (c.x > x - 200 && c.y > Fy(13) - 72 ? Fy(100) + 52 : Fy(13)) - 36 : Fy(25), wide = s => { g.font = font(size, 700); return g.measureText(s).width; };
+  /** what the reader has found: above the path of the followed country, which would cut the words, and below its dot. On a phone the lines go to the top while that dot, or the year in which the reader was born, is down where they stand. */
+  function answers(g, c, own) {
+    const ph = ctx.phone, size = ph ? small : big, x = ph ? Fx(9) : Fx(2.1) + 14, y = ph ? ([[c.x, c.y], own].some(q => q && q[0] > x - 200 && q[1] > Fy(13) - 72) ? Fy(100) + 52 : Fy(13)) - 36 : Fy(25), wide = s => { g.font = font(size, 700); return g.measureText(s).width; };
     const write = (s, y) => { const w = wide(s), X = ph ? x - w : x; text(g, s, X, y, { size, weight: 700, color: theme.accent, halo: theme.ground }); said.push([X - 4, y - size, X + w + 4, y + 5]); };
     LEAPS.filter(l => l.found).forEach((l, i) => write(l.s, y + i * (ph ? 18 : big * 1.5))); const t = turned(); if (t) write(t[wide(t.long) < Fx(9) - Fx(2.1) - 14 ? 'long' : 'short'], y + (ph ? 36 : -big * 1.6));
   }
   /** the followed country lies on top of everything: its rail, the year the reader was born, and the dot to pull */
   let mark = null, trail = []; // where the words of the reader stand: no country's name may lie on them; and the way of the followed dot, point by point
   function follow(g) {
-    mark = null; said = []; trail = []; const a = v.play * (1 - smooth(v.race * 3)); if (a < 0.01) return; const c = by[st.id], ph = ctx.phone, me = ctx.you.get(), hollow = v.year > 2023.5; g.save(); g.globalAlpha = a; path(g, c, c.past ? 1891 : 1950, 2100, { w: ph ? 1.8 : 2.4, bead: ph ? 1.7 : 2.5, rim: true }).forEach(([x, y], i, L) => { const [X, Y] = L[i - 1] || [x, y], n = Math.ceil(Math.hypot(x - X, y - Y) / 5) || 1; for (let j = 1; j <= n; j++) trail.push([lerp(X, x, j / n), lerp(Y, y, j / n)]); }); answers(g, c);
+    mark = null; said = []; trail = []; const a = v.play * (1 - smooth(v.race * 3)); if (a < 0.01) return; const c = by[st.id], ph = ctx.phone, me = ctx.you.get(), born = me && me.born >= 1950 && me.born <= 2023 ? spot(c, me.born) : null, own = born && [Fx(born[0]), Fy(born[1])], hollow = v.year > 2023.5; g.save(); g.globalAlpha = a; path(g, c, c.past ? 1891 : 1950, 2100, { w: ph ? 1.8 : 2.4, bead: ph ? 1.7 : 2.5, rim: true }).forEach(([x, y], i, L) => { const [X, Y] = L[i - 1] || [x, y], n = Math.ceil(Math.hypot(x - X, y - Y) / 5) || 1; for (let j = 1; j <= n; j++) trail.push([lerp(X, x, j / n), lerp(Y, y, j / n)]); }); answers(g, c, own);
     const r = Math.max(c.r, ph ? 6 : 8); const ring = (R, w, color) => { g.beginPath(); g.arc(c.x, c.y, R, 0, 6.2832); g.strokeStyle = color; g.lineWidth = w; g.stroke(); };
     if (waits() && !ctx.still) { const k = (ctx.now / 2200) % 1; ring(r + 3 + 20 * ease.out(k), 2.5, theme.a('accent', 1 - k)); }
     dot(g, c.x, c.y, r, hollow ? theme.a('ground', 0.72) : theme.age(c.m)); ring(r + 4, 2, theme.ground); ring(r + 1.5, 3, theme.ink); if (hollow) ring(r - 1.5, 3, theme.age(c.m));
-    if (me && me.born >= 1950 && me.born <= 2023) { // on top of the followed dot; the words start outside its ring
-      const [f, e] = spot(c, me.born), X = Fx(f), Y = Fy(e), s = `you, ${me.born}`, size = small + 1, R = r + 6; dot(g, X, Y, ph ? 5 : 6.5, theme.you, theme.ground); g.font = font(size, 700); const w = g.measureText(s).width, near = Math.hypot(X - c.x, Y - c.y) < R + 6, [x0, y0, d] = near ? [c.x, c.y, R + 4] : [X, Y, 11];
-      const free = ([x, y]) => x + w < ctx.W - 26 && x > Fx(0) && Math.hypot(clamp(c.x, x, x + w) - c.x, clamp(c.y, y - size, y + 4) - c.y) > R, at = [...(near && f < 2.1 ? [[x0 - d - w, y0 + 5]] : []), [x0 + d, y0 - 6], [x0 + d, y0 - 14], [x0 - d - w, y0 + 16], [x0 - d - w, y0 - 6], [x0 + d, y0 + 16], [x0 - w / 2, y0 - d - 4], [x0 - w / 2, y0 + d + 15]], [x, y] = at.find(free) || at[2];
+    if (own) { // on top of the followed dot; the words start outside its ring
+      const [X, Y] = own, s = `you, ${me.born}`, size = small + 1, R = r + 6; dot(g, X, Y, ph ? 5 : 6.5, theme.you, theme.ground); g.font = font(size, 700); const w = g.measureText(s).width, near = Math.hypot(X - c.x, Y - c.y) < R + 6, [x0, y0, d] = near ? [c.x, c.y, R + 4] : [X, Y, 11];
+      const free = ([x, y]) => x + w < ctx.W - 26 && x > Fx(0) && Math.hypot(clamp(c.x, x, x + w) - c.x, clamp(c.y, y - size, y + 4) - c.y) > R, at = [...(near && born[0] < 2.1 ? [[x0 - d - w, y0 + 5]] : []), [x0 + d, y0 - 6], [x0 + d, y0 - 14], [x0 - d - w, y0 + 16], [x0 - d - w, y0 - 6], [x0 + d, y0 + 16], [x0 - w / 2, y0 - d - 4], [x0 - w / 2, y0 + d + 15]], [x, y] = at.find(free) || at[2];
       text(g, s, x, y, { size, weight: 700, color: theme.you, halo: theme.ground }); mark = [x - 3, y - size, x + w + 3, y + 5];
     }
     g.restore();
@@ -401,7 +405,7 @@ export default async function (ctx) {
       const guide = smooth((v.fold - 2100) / 500) * (1 - smooth(v.arrive * 5)); if (guide > 0.01) for (const c of [by.SWE, by.KEN]) { g.save(); g.globalAlpha = guide; line(g, c.x, c.y, c.x, Fy(10), theme.ink2, 1.2, [2, 4]); line(g, c.x, c.y, Fx(0), c.y, theme.ink2, 1.2, [2, 4]); g.restore(); }
       sunk(g, flat); dots(g); sunk(g, flat, true); follow(g); if (over) { g.beginPath(); g.arc(over.x, over.y, over.r + 2.5, 0, 6.2832); g.strokeStyle = theme.ink; g.lineWidth = 2.5; g.stroke(); }
       if (v.race < 0.3) {
-        const ph = ctx.phone, taken = [], w = ph ? 76 : ctx.compact ? 215 : 236, h = ph ? 46 : ctx.compact ? 84 : 112; if (v.corner > 0.5) taken.push([Fx(9) - w, Fy(10) - h, Fx(9), Fy(10)], caption, [Fx(0), Fy(world) - 22, far + 4, Fy(world)], [Fx(4.142) - (ph ? 18 : 48), Fy(51) + 2, Fx(4.142) + (ph ? 18 : 48), Fy(51) + 23]); if (v.trace > 0.5) taken.push([Fx(3.4) - (ph ? 100 : 200), Fy(43.9) - (ph ? 2 : 14), Fx(3.8), Fy(43.9) + (ph ? 20 : 8)]); if (v.play > 0.5) taken.push([Fx(0), Fy(ph ? 26 : 25) - (ph ? 24 : 48), Fx(2.1), Fy(10)], [Fx(2.1), Fy(100) - 20, Fx(2.1) + 32, Fy(100) + axis + 6]);
+        const ph = ctx.phone, taken = [], w = ph ? 76 : ctx.compact ? 215 : 236, h = ph ? 46 : ctx.compact ? 84 : 112; if (v.corner > 0.5) taken.push([Fx(9) - w, Fy(10) - h, Fx(9), Fy(10)], caption, [Fx(0), Fy(world) - 22, far + 4, Fy(world)], [Fx(4.142) - (ph ? 18 : 48), Fy(51) + 2, Fx(4.142) + (ph ? 18 : 48), Fy(51) + 23]); if (v.trace > 0.5) taken.push([Fx(3.4) - (ph ? 100 : 200), Fy(43.9) - (ph ? 2 : 14), Fx(3.8), Fy(43.9) + (ph ? 20 : 8)]); if (v.play > 0.5) taken.push([Fx(0), foot() - (ph ? 24 : 48), Fx(2.1), Fy(10)], [Fx(2.1), Fy(100) - 20, Fx(2.1) + 32, Fy(100) + axis + 6], ...(v.year > 2023.5 ? [[later[0] - big * 5, later[1] - big, later[0], later[1] + 4]] : []));
         taken.push(...said); if (mark) taken.push(mark); const me = by[ctx.you.get()?.country] ? [ctx.home] : [], main = ph ? FEW : BIG; busy = label(g, dt, v.arrive < 0.5 ? ['SWE', 'KEN'] : [...new Set([...(i === LAST ? [st.id] : v.trace > 0.5 && v.year > 2022.5 ? ['SWZ'] : []), ...me, ...main])], taken) || busy;
       }
       finish(g);

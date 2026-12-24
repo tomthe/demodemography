@@ -2,7 +2,7 @@
 // whoever dies lies down where the walk ended, and the floor turns out to be a beam that balances at life expectancy.
 // A crowd is 1,000 ages at death at even quantiles of the table, so its average is the table's life expectancy without any noise.
 
-import { clamp, lerp, ease, smooth, follow, linear, fmt, text, line, dot, person, curve, ageGradient, ageStrip, data, demog, TODAY, outlook } from '../kit/index.js';
+import { clamp, lerp, ease, smooth, follow, linear, fmt, font, text, line, dot, person, curve, ageGradient, ageStrip, data, demog, TODAY, outlook } from '../kit/index.js';
 
 const N = 1000, DEEP = 7, LANES = Math.ceil(N / DEEP), RIBBONS = 100, TICKS = [0, 20, 40, 60, 80, 100];
 const GRAUNT = [[0, 100], [6, 64], [16, 40], [26, 25], [36, 16], [46, 10], [56, 6], [66, 3], [76, 1], [80, 0]];
@@ -63,7 +63,7 @@ export default async function (ctx) {
 
   function layout() {
     const b = ctx.box, small = ctx.phone, place = (floor, H) => { const sp = H / LANES, x0 = b.x + 4 * sp + 4, X = linear([0, 104], [x0, b.r]); return { X, floor, H, sp, far: 104, ppy: X(1) - X(0) }; };
-    const foot = small ? 76 : 118; P = place(b.b - foot, b.h - foot - (small ? 12 : 26)); P.f = small ? 13 : 15; P.big = small ? Math.min(24, P.H * 0.08) : clamp(b.w * 0.052, 30, 44);
+    const foot = small ? 76 : 118; P = place(b.b - foot, b.h - foot - (small ? 12 : 26)); P.f = small ? 13 : 15; P.big = small ? clamp(P.H * 0.08, 14, 24) : clamp(b.w * 0.052, 30, 44);
     const h = b.h / 2, low = small ? 50 : 88; U = place(b.y + h - low, h - low - (small ? 4 : 14)); D = place(b.b - low, h - low - (small ? 4 : 14));
     P.V = (P.floor - b.y - (small ? 18 : 30)) / 104; P.x = b.x + (small ? 26 : 34); // the upright picture: pixels per year, and its left edge
     came = false; if (my.c) heap(0);
@@ -107,7 +107,7 @@ export default async function (ctx) {
   function wedge(g, P, a, alpha, { num, label, size = ctx.phone ? 24 : 38, color = ink } = {}) {
     if (alpha < 0.01) return; const x = P.X(a), y = P.floor + (ctx.phone ? 6 : 8), h = ctx.phone ? 22 : 34, w = h * 0.62; g.save(); g.globalAlpha *= alpha;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y + h); g.lineTo(x - w, y + h); g.closePath(); g.fillStyle = color; g.fill();
-    if (num) { text(g, num, x, y + h + size * 0.92, { size, weight: 800, face: 'display', color, align: 'center' }); }
+    if (num) { g.font = font(size, 800, 'display'); text(g, num, Math.min(x, (ctx.compact ? ctx.W - (ctx.phone ? 16 : 26) : ctx.box.r + 20) - g.measureText(num).width / 2), y + h + size * 0.92, { size, weight: 800, face: 'display', color, align: 'center' }); } // at age 100 it would reach the rail
     if (label) text(g, label, clamp(x, P.X(0) + 70, P.X(104) - 60), y + h + size * 0.92 + 18, { size: P === U || P === D || ctx.phone ? 13 : 15, color: ink2, align: 'center' });
     g.restore();
   }
@@ -119,15 +119,15 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- step 0: Graunt
   function graunt(g, k) {
-    if (k < 0.01) return; g.save(); g.globalAlpha *= k; const { x: x0 } = P, base = ctx.box.b - (ctx.phone ? 6 : 14), V = (base - ctx.box.y - (ctx.phone ? 28 : 50)) / 80, y = a => base - a * V, gap = Math.min(8.6, (ctx.box.r - x0 - (ctx.phone ? 30 : 66)) / 100), t = ctx.step <= 0 ? (ctx.step < 0 && !ctx.still ? 0 : T()) : 1e9, tall = Math.min(28, gap * 3.6), tight = V * 4 < 27;
+    if (k < 0.01) return; g.save(); g.globalAlpha *= k; const { x: x0 } = P, base = ctx.box.b - (ctx.phone ? 6 : 14), V = (base - ctx.box.y - (ctx.phone ? 28 : 50)) / 80, y = a => base - a * V, gap = Math.min(8.6, (ctx.box.r - x0 - (ctx.phone ? 30 : 66)) / 100), t = ctx.step <= 0 ? (ctx.step < 0 && !ctx.still ? 0 : T()) : 1e9, tall = Math.min(28, gap * 3.6), tight = V * 4 < 27, apart = Math.max(0, 14 - V * 4); // apart: 80 makes room for 76 on a low stage
     line(g, x0 - 8, y(0), ctx.box.r, y(0), theme.rule, 1.5);
     GRAUNT.forEach(([a, n], r) => {
       const p = r ? ease.inOut(clamp((t - 100 - r * 280) / 700)) : 1, [a0] = GRAUNT[Math.max(0, r - 1)], now = lerp(a0, a, p), yy = y(now); if (r && t < 100 + r * 280) return;
       for (let i = 0; i < n; i++) person(g, x0 + (i + 0.5) * gap, yy, tall, now, theme.age(now));
-      text(g, String(a), x0 - 14, y(a) + 1, { size: P.f, weight: 600, color: ink2, align: 'right', alpha: p }); if (r && n) line(g, x0 - 8, y(a), x0 + n * gap, y(a), theme.rule, 1);
-      text(g, n ? String(n) : 'nobody', x0 + n * gap + (n ? 10 : tight ? gap + (ctx.phone ? 26 : 34) : 0), y(a) + 1, { size: (ctx.phone ? 17 : 27) * (n ? 1 : 0.8), weight: 800, face: 'display', color: ink, alpha: smooth((p - 0.7) / 0.3) });
+      text(g, String(a), x0 - 14, y(a) + 1 - (n ? 0 : apart), { size: P.f, weight: 600, color: ink2, align: 'right', alpha: p }); if (r && n) line(g, x0 - 8, y(a), x0 + n * gap, y(a), theme.rule, 1);
+      text(g, n ? String(n) : 'nobody', x0 + n * gap + (n ? 10 : tight ? gap + (ctx.phone ? 26 : 34) : 0), y(a) + 1 - (n ? 0 : apart), { size: (ctx.phone ? 17 : 27) * (n ? 1 : 0.8), weight: 800, face: 'display', color: ink, alpha: smooth((p - 0.7) / 0.3) });
     });
-    text(g, 'age', x0 - 14, y(80) - (ctx.phone ? 15 : 22), { size: P.f, weight: 600, color: ink3, align: 'right' });
+    text(g, 'age', x0 - 14, y(80) - apart - (ctx.phone ? 15 : 22), { size: P.f, weight: 600, color: ink3, align: 'right' });
     const q = smooth((t - 3000) / 500), bx = x0 + (ctx.phone ? 56 : 53) * gap; // what he guessed and what he calculated
     for (const [lo, hi, s] of [[13, 69, ['ages 16 to 66:', 'filled in by', 'arithmetic']], [73, 82, ['a guess']], [2.5, 9.5, ['a guess']]]) { const xx = lo === 2.5 ? x0 + 64 * gap + (ctx.phone ? 40 : 66) : bx; g.save(); g.globalAlpha *= q; g.beginPath(); g.moveTo(xx - 6, y(lo)); g.lineTo(xx, y(lo)); g.lineTo(xx, y(hi)); g.lineTo(xx - 6, y(hi)); g.strokeStyle = ink; g.lineWidth = 1.5; g.stroke(); s.forEach((w, i) => text(g, w, xx + 11, (y(lo) + y(hi)) / 2 + 5 + (i - (s.length - 1) / 2) * (P.f + 5), { size: P.f, weight: 600, color: ink })); g.restore(); }
     g.restore();
@@ -160,10 +160,10 @@ export default async function (ctx) {
     // what the year does to people of each age, and the crowd that is about to meet it
     const up = ease.out(clamp((t - 3100) / 800)) * (ctx.step === 1 ? 1 : 0); if (up > 0.01) {
       const m = G.lt.qx, h = (P.H * 0.86) / 0.4, w = P.ppy * 0.8; for (let a = 0; a < 100; a++) { const s = m[a] * h * up; if (s > 0.4) { g.fillStyle = theme.age(a); g.fillRect(X(a) + P.ppy * 0.1, floor - s, w, s); } }
-      const show = smooth((t - 3500) / 500), L = ctx.phone ? [[40, 26], [70, 40], [90, 0]] : [[20, 30], [40, 30], [60, 40], [80, 50], [90, 0]];
+      const show = smooth((t - 3500) / 500), y0 = floor - Math.max(P.H * 0.56, 110), L = ctx.phone ? [[40, 26], [70, 40], [90, 0]] : [[20, 30], [40, 30], [60, 40], [80, 50], [90, 0]];
       for (const [a, up2] of L) { const n = 1000 * m[a], yy = floor - m[a] * h - (up2 || 12), xx = X(a + 0.5); if (up2) line(g, xx, floor - m[a] * h - 4, xx, yy + 4, ink3, 1.2); text(g, n < 1 && a < 30 ? 'fewer than 1' : fmt.int(n), xx + (up2 ? 0 : -8), yy - 16, { size: ctx.phone ? 18 : 24, weight: 800, face: 'display', color: ink, align: up2 ? 'center' : 'right', alpha: show, halo: ground }); text(g, `at ${a}`, xx + (up2 ? 0 : -8), yy, { size: P.f, color: ink2, align: up2 ? 'center' : 'right', alpha: show, halo: ground }); }
-      text(g, 'Of 1,000 people of each age,', X(ctx.phone ? 9 : 7), P.floor - P.H * 0.56 + (ctx.phone ? 17 : 30), { size: P.f, color: ink2, alpha: show }); text(g, `so many die within the year${ctx.phone ? '' : ' (UN estimate)'}`, X(ctx.phone ? 9 : 7), P.floor - P.H * 0.56 + (ctx.phone ? 34 : 50), { size: P.f, color: ink2, alpha: show });
-      text(g, 'Germany, 2023', X(ctx.phone ? 9 : 7), P.floor - P.H * 0.56, { size: P.big, weight: 800, face: 'display', color: ink, alpha: show });
+      text(g, 'Of 1,000 people of each age,', X(ctx.phone ? 9 : 7), y0 + (ctx.phone ? 17 : 30), { size: P.f, color: ink2, alpha: show }); text(g, `so many die within the year${ctx.phone ? '' : ' (UN estimate)'}`, X(ctx.phone ? 9 : 7), y0 + (ctx.phone ? 34 : 50), { size: P.f, color: ink2, alpha: show });
+      text(g, 'Germany, 2023', X(ctx.phone ? 9 : 7), y0, { size: P.big, weight: 800, face: 'display', color: ink, alpha: show });
     }
     g.restore();
   }
@@ -201,7 +201,7 @@ export default async function (ctx) {
     g.save(); g.globalAlpha *= k; march(g, G, P, WG, t, roomG()); edge(g, G, P, f, ink, 2.5, 1, true);
     const x = X(f) + 4 * sp + 14, push = 1 - smooth((x - (ctx.box.r - (ctx.phone ? 92 : 170))) / 30), alive = f < 1 ? 1000 - (f > 0 ? 3 * smooth(f) : 0) : 1000 * demog.lxAt(G.lt, f), big = ctx.phone ? 30 : 60;
     text(g, fmt.int(alive), x, floor - H + big * 0.95, { size: big, weight: 800, face: 'display', color: ink, alpha: push }); text(g, `alive at ${Math.floor(f)}`, x + 2, floor - H + big * 0.95 + P.f + 7, { size: P.f + 1, weight: 600, color: ink2, alpha: push });
-    for (const [a, dx, dy, al] of ctx.phone ? [[65, -10, 30, 'right'], [80, 11, -20, 'left']] : [[65, -14, 42, 'right'], [80, 16, -28, 'left']]) { const s = smooth((t - WG.at(a) - (a > 70 ? 900 : 200)) / 400), yy = floor - H * demog.lxAt(G.lt, a); if (s < 0.01) continue; dot(g, X(a), yy, 5, ink, ground, 2); text(g, fmt.int(1000 * demog.lxAt(G.lt, a)), X(a) + dx, yy + dy, { size: ctx.phone ? 19 : 28, weight: 800, face: 'display', color: ink, align: al, alpha: s, halo: ground }); text(g, `reach ${a}`, X(a) + dx, yy + dy + P.f + 3, { size: P.f, weight: 600, color: ink2, align: al, alpha: s, halo: ground }); }
+    for (const [a, dx, dy, al] of ctx.phone ? [[65, -10, 30, 'right'], [80, 11, -20, 'left']] : [[65, -14, 42, 'right'], [80, 16, -28, 'left']]) { const s = smooth((t - WG.at(a) - (a > 70 ? 900 : 200)) / 400), yy = floor - H * demog.lxAt(G.lt, a), ly = a > 70 ? Math.min(yy + dy, floor - pile(G, P, roomG()).top - P.f - 11) : yy + dy; if (s < 0.01) continue; dot(g, X(a), yy, 5, ink, ground, 2); text(g, fmt.int(1000 * demog.lxAt(G.lt, a)), X(a) + dx, ly, { size: ctx.phone ? 19 : 28, weight: 800, face: 'display', color: ink, align: al, alpha: s, halo: ground }); text(g, `reach ${a}`, X(a) + dx, ly + P.f + 3, { size: P.f, weight: 600, color: ink2, align: al, alpha: s, halo: ground }); }
     g.restore(); return t < WG.at(112);
   }
   function beamGermany(g) {
@@ -209,7 +209,7 @@ export default async function (ctx) {
     g.save(); g.globalAlpha *= k; sky(g, 'Germany, 2023', ok && s > 0.5 ? [] : ['UN estimate. Drag the wedge', 'until the beam lies level.'], 1 - s);
     onBeam(g, P, v.wedge, tilt, () => { strip(g, P, 1, v.wedge); march(g, G, P, WG, 1e9, roomG()); });
     wedge(g, P, v.wedge, v.beam, { num: fmt.num(v.wedge, 1), label: ok ? 'the beam is level' : touched ? '' : 'drag me' });
-    if (s > 0) { const x = P.X(ctx.phone ? 8 : 6), y = P.floor - P.H * 0.5, z = ctx.phone ? 60 : 128; text(g, fmt.num(G.e0, 1), x, y, { size: z, weight: 800, face: 'display', color: ink, alpha: s }); text(g, 'years: life expectancy at birth,', x + 4, y + z * 0.3, { size: P.f + 2, weight: 600, color: ink, alpha: s }); text(g, 'Germany, 2023 (UN estimate)', x + 4, y + z * 0.3 + P.f + 8, { size: P.f + 2, color: ink2, alpha: s }); }
+    if (s > 0) { const x = P.X(ctx.phone ? 8 : 6), y = P.floor - Math.max(P.H * 0.5, 88), z = ctx.phone ? 60 : 128; text(g, fmt.num(G.e0, 1), x, y, { size: z, weight: 800, face: 'display', color: ink, alpha: s }); text(g, 'years: life expectancy at birth,', x + 4, y + z * 0.3, { size: P.f + 2, weight: 600, color: ink, alpha: s }); text(g, 'Germany, 2023 (UN estimate)', x + 4, y + z * 0.3 + P.f + 8, { size: P.f + 2, color: ink2, alpha: s }); }
     g.restore();
   }
   const answer = ctx.$('.answer'), solved = () => { if (found && !answer.classList.contains('wait')) return; found = true; answer.classList.remove('wait'); if (ctx.step === 3) ctx.describe((told = LEVEL)); };
@@ -218,8 +218,8 @@ export default async function (ctx) {
   function sweden(g) {
     const k = v.one, t = ctx.step === 5 ? T() : 1e9, six = ctx.step === 6, t6 = six ? T() : 0, { X, floor, H } = P, f = WS.age(t); if (k < 0.01) return false;
     WS.gathered = false; g.save(); g.globalAlpha *= k; const c20 = six ? smooth((t6 - 200) / 500) : 0, h = pile(S, P, roomS());
-    onBeam(g, P, v.wedge, tilt, () => { strip(g, P, 1, v.beam > 0.5 ? v.wedge : null); march(g, S, P, WS, t, roomS(), { dim: c20 > 0 ? n => (n < 20 ? lerp(1, 0.16, c20) : 1) : null }); });
-    const fin = smooth((t - WS.at(96)) / 600), a = v.wedge, bx = X(a), most = Math.min(ctx.phone ? 96 : 210, H * 0.34), room = ctx.phone ? 1e3 : h.top - 58; // room: up to the words beside the tower
+    if (six) wedge(g, P, S.e0, 0.22 * smooth((t6 - 1200) / 500)); onBeam(g, P, v.wedge, tilt, () => { strip(g, P, 1, v.beam > 0.5 ? v.wedge : null); march(g, S, P, WS, t, roomS(), { dim: c20 > 0 ? n => (n < 20 ? lerp(1, 0.16, c20) : 1) : null }); });
+    const fin = smooth((t - WS.at(96)) / 600), a = v.wedge, bx = X(a), most = Math.min(ctx.phone ? 96 : 210, H * 0.34), room = h.top + (ctx.phone ? 2 : -58); // room: up to the words beside the tower
     const up = Math.max(ctx.phone ? 86 : h.s * 7 + 76, Math.min(H * 0.3, room - most * 0.77)), big = lerp(Math.min(most, (room - up) / 0.77), most, c20), by = floor - lerp(up, Math.max(H * 0.36, 106), c20);
     if (!six) {
       const s1 = smooth((t - WS.at(1) - 500) / 400), ty = floor - h.top, tx = X(1) + (ctx.phone ? 10 : 16); // the number first, then the text pauses
@@ -233,7 +233,7 @@ export default async function (ctx) {
       const lab = six ? (ctx.phone ? ['average age at death', 'from age 20 on'] : ['average age at death of those who reached 20']) : ['life expectancy at birth']; const show = six ? smooth((t6 - 2200) / 400) : 1; lab.forEach((w, i) => text(g, w, bx, by + (ctx.phone ? 20 : 34) + i * (P.f + 4), { size: P.f + 2, weight: 600, color: ink2, align: 'center', alpha: fin * show, halo: ground }));
       text(g, 'Sweden, 1751 to 1800', six ? X(ctx.phone ? 1 : 0) : X(104), ctx.box.y + (ctx.phone ? 14 : 26), { size: ctx.phone ? 17 : 30, weight: 800, face: 'display', color: ink, align: six ? 'left' : 'right', alpha: fin });
     }
-    if (six) { const s = smooth((t6 - 2300) / 500), y0 = floor - h.s * 7 - 14, x0 = X(20), x1 = lerp(x0, X(reach20), ease.inOut(clamp((t6 - 2200) / 700))); g.save(); g.globalAlpha *= s; line(g, x0, y0, x1, y0, ink, 2); for (const x of [x0, x1]) line(g, x, y0 - 6, x, y0 + 6, ink, 2); text(g, '39 more years on average', (x0 + X(reach20)) / 2, y0 - 10, { size: P.f + 1, weight: 700, color: ink, align: 'center', halo: ground }); g.restore(); wedge(g, P, S.e0, 0.22 * smooth((t6 - 1200) / 500), {}); }
+    if (six) { const s = smooth((t6 - 2300) / 500), y0 = floor - h.s * 7 - 14, x0 = X(20), x1 = lerp(x0, X(reach20), ease.inOut(clamp((t6 - 2200) / 700))); g.save(); g.globalAlpha *= s; line(g, x0, y0, x1, y0, ink, 2); for (const x of [x0, x1]) line(g, x, y0 - 6, x, y0 + 6, ink, 2); text(g, '39 more years on average', (x0 + X(reach20)) / 2, y0 - 10, { size: P.f + 1, weight: 700, color: ink, align: 'center', halo: ground }); g.restore(); }
     wedge(g, P, a, v.beam, { num: six && a > 36.5 ? fmt.num(a, 1) : '35.9', label: six && a > 50 ? '' : six ? '' : 'few lie here' });
     g.restore(); return ctx.step === 5 ? t < WS.at(120) : t6 < 3200;
   }
@@ -242,7 +242,7 @@ export default async function (ctx) {
   function two(g, k) {
     if (k < 0.01) return false; const out = came && ctx.step === LAST, t = ctx.step === 7 ? (seen = T()) : out ? seen : 1e9; W18.gathered = false; g.save(); g.globalAlpha *= k;
     for (const [Q, c, name, sub] of [[U, flu, 'The table of 1918', ctx.phone ? 'its death rates for ever' : 'the death rates of that year, for ever'], [D, born18, 'The children of 1918', ctx.phone ? 'the lives they had' : 'the rates they really met, up to today']]) {
-      const f = W18.age(t), s = smooth((t - W18.at(clamp(c.e0 + 12, 0, 100))) / 500), z = ctx.phone ? 19 : 30, high = Q === U, side = high ? 'right' : 'left', x = high ? Q.X(100) : Q.X(ctx.phone ? 6 : 5), y = Q.floor - Q.H * (high ? 0.82 : ctx.phone ? 0.54 : 0.48); // the first name stands above its curve, the second below
+      const f = W18.age(t), s = smooth((t - W18.at(clamp(c.e0 + 12, 0, 100))) / 500), low = Q.H < 100, z = low ? 16 : ctx.phone ? 19 : 30, high = Q === U, side = high ? 'right' : 'left', x = high ? Q.X(100) : Q.X(ctx.phone ? 6 : 5), y = Q.floor - Q.H * (high ? (low ? 0.88 : 0.82) : ctx.phone ? 0.43 : 0.48); // the first name stands above its curve, the second below
       const goes = out && !high; if (!goes) strip(g, Q, 1, s > 0.5 ? c.e0 : null, 13); edge(g, c, Q, f, ink3, 1.5); if (!goes) march(g, c, Q, W18, t, Q.H * 0.62); // the lower thousand go on to the last step
       const fade = clamp((Q.X(f) - Q.X(44)) / 60); text(g, name, x, y, { size: z, weight: 800, face: 'display', color: ink, alpha: fade, halo: ground, align: side }); text(g, sub, x + (high ? 0 : 1), y + z * 0.75 + 2, { size: ctx.phone ? 13 : 15, color: ink2, alpha: fade, halo: ground, align: side });
       if (!goes) wedge(g, Q, c.e0, s, { num: fmt.num(c.e0, 0), size: ctx.phone ? 24 : 40 });
@@ -251,16 +251,16 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- step 8: any table, and the chance to live n more years
-  const TOP = () => (ctx.phone ? 0.72 : Math.min(0.84, (P.floor - ctx.box.y - 108) / P.H)); // where the grips of the two markers are: below the line that names the table
+  const TOP = () => Math.min(ctx.phone ? 0.72 : 0.84, (P.floor - ctx.box.y - (ctx.phone ? 64 : 108)) / P.H); // where the grips of the two markers are: below the line that names the table
   /** the same floor with an axis that ends at another age */
   const sight = (far = v.far) => { const X = linear([0, far], [P.X(0), P.X(104)]); return { ...P, X, far, ppy: X(1) - X(0) }; };
-  function heap(dur = 700) { const far = Math.max(104, my.c.A[N - 1] - 3), h = pile(my.c, sight(far), P.H * (ctx.phone ? 0.64 : TOP() - 0.06)), y = Float64Array.from(h.R, r => r * h.sy); my.r = h.r; v.to({ far }, { dur }); if (dur) { hx.to(h.X, { dur }); hy.to(y, { dur }); } else { hx.set(h.X); hy.set(y); } } // a few dots may stand past the end of the axis, three years are free in every window
+  function heap(dur = 700) { const far = Math.max(104, my.c.A[N - 1] - 3), h = pile(my.c, sight(far), P.H * (TOP() - (ctx.phone ? 0.08 : 0.06))), y = Float64Array.from(h.R, r => r * h.sy); my.r = h.r; v.to({ far }, { dur }); if (dur) { hx.to(h.X, { dur }); hy.to(y, { dur }); } else { hx.set(h.X); hy.set(y); } } // a few dots may stand past the end of the axis, three years are free in every window
   let asked = 0;
   async function table(dur = 700) {
     came = false; const n = ++asked, src = my.id === 'SWE' ? swe : my.id === 'FRA' ? await data.france() : await data.country(my.id), place = await data.country(my.id); if (n !== asked) return;
     const from = src.years?.[0] ?? data.FIRST; my.est = src.est ?? data.EST; my.name = place.name; my.year = clamp(my.year, from, 2100); if (yearCtl) { yearCtl.bounds(from, 2100); yearCtl.set(my.year); }
     const of = s => demog.lifeTable(src.mx(my.year, s), { sex: s, ax0: src.years ? undefined : place.at(s === 'b' ? 'a0' : 'a0' + s, my.year) }), first = !my.c;
-    my.c = crowd(of(my.sex)); my.even = Object.fromEntries(['f', 'm', 'b'].map(s => { const c = s === my.sex ? my.c : crowd(of(s)); let best = 0; for (let a = 20; a < 100; a++) if (Math.abs(chance(c, a, 10) - 0.5) < Math.abs(chance(c, best, 10) - 0.5)) best = a; return [s, best]; }));
+    my.c = crowd(of(my.sex)); my.even = Object.fromEntries(['f', 'm', 'b'].map(s => { const c = s === my.sex ? my.c : crowd(of(s)), p = a => chance(c, a, 10); let a = 98; while (a && p(a) < 0.5) a--; if (0.5 - p(a + 1) < p(a) - 0.5) a++; return [s, Math.abs(p(a) - 0.5) < 0.05 ? a : null]; })); // the last age at which half live on; the men of Cambodia in 1977 had none
     if (P) heap(first ? 0 : dur); ctx.invalidate();
   }
   let told = ''; const youAge = () => { const a = ctx.you.age(); return a != null && a >= 0 && a < 100 ? Math.floor(a) : null; };
@@ -278,13 +278,21 @@ export default async function (ctx) {
       let x = X(hx.v[i]), y = floor - hy.v[i], q = future ? r * 0.8 : r; if (was) { x = lerp(was.x, x, q0); y = lerp(was.y, y, q0); q = lerp(was.r, q, q0); } g.moveTo(x + q, y); g.arc(x, y, q, 0, 6.2832);
     }
     open(); g.globalAlpha = base;
-    const mine = youAge() === a0, c0 = mine ? theme.you : ink;
-    for (const [second, a, c, s] of [[false, a0, c0, mine ? `you, ${a0}` : String(a0)], [true, reach, ink, String(Math.round(reach))]]) { const k2 = second ? clamp(pull * 12 - 0.6) : down; if (a > v.far || k2 <= 0) continue; const x = X(a); g.save(); g.globalAlpha = base * k2; g.translate(0, second ? 0 : (down - 1) * 60); line(g, x, floor, x, top, c, 2); dot(g, x, top, small ? 8 : 9, c, ground, 2); const over = second && x + (small ? 50 : 60) > ctx.W - 26; text(g, s, over ? ctx.W - 30 : x + (second ? 14 : -14), over ? top - 14 : top + 6, { size: small ? 17 : 22, weight: 800, face: 'display', color: c, align: !second || over ? 'right' : 'left', halo: ground }); g.restore(); }
+    const mine = youAge() === a0, c0 = mine ? theme.you : ink, big = small ? 17 : 22, lim = ctx.compact ? ctx.W - 30 : ctx.box.r + 12, wide = (s, ...f) => { g.font = font(...f); return g.measureText(s).width; };
+    let before = 0, after = lim, above = lim; // what the two numbers leave free for words: up to the first, from the second on, over them
+    for (const [second, a, c] of [[false, a0, c0], [true, reach, ink]]) {
+      const k2 = second ? clamp(pull * 12 - 0.6) : down; if (a > v.far || k2 <= 0) continue; const x = X(a), you = `you, ${a}`, s = !second && mine && wide(you, big, 800, 'display') < x - 18 ? you : String(Math.round(a)), w = wide(s, big, 800, 'display'), over = second && x + 14 + w > lim, end = Math.min(lim, x + w / 2);
+      if (over) above = end - w - 8; else if (second) after = x + w + 24; else before = x - w - 24; g.save(); g.globalAlpha = base * k2; g.translate(0, second ? 0 : (down - 1) * 60); line(g, x, floor, x, top, c, 2); dot(g, x, top, small ? 8 : 9, c, ground, 2); text(g, s, over ? end : x + (second ? 14 : -14), over ? top - 14 : top + 6, { size: big, weight: 800, face: 'display', color: c, align: !second || over ? 'right' : 'left', halo: ground }); g.restore();
+    }
     const z = small ? 30 : 66, x = X(0) - 2, y = ctx.box.y + z * 0.78, w = WHO[my.sex], n = Math.round(100 * p), even = my.more === 10 && my.age === my.even[my.sex];
     g.globalAlpha = base * calm; const wn = text(g, String(n), x, y, { size: z, weight: 800, face: 'display', color: ink }); text(g, `of 100 ${w[0]} aged ${a0}`, x + wn + 10, y - z * 0.4, { size: small ? 15 : 20, weight: 700, color: ink }); text(g, `live ${my.more === 1 ? 'one more year' : (my.more === 10 ? 'ten' : my.more) + ' more years'}`, x + wn + 10, y - z * 0.4 + (small ? 18 : 25), { size: small ? 15 : 20, weight: 700, color: ink }); g.globalAlpha = base;
     if (ctx.step === LAST) { const s = `Ages at death in the life table of ${my.name}, ${my.year}. ${n} of 100 ${w[0]} aged ${a0} live ${my.more} more ${my.more === 1 ? 'year' : 'years'}.`; if (s !== told) ctx.describe((told = s)); }
-    const who = `${my.name}, ${my.year}, ${my.sex === 'b' ? 'both sexes' : w[0]}`, src = my.id === 'SWE' || my.id === 'FRA' ? '' : ', UN estimate'; text(g, who + (future ? ', projection' : src), x + 1, y + (small ? 23 : 34), { size: P.f, color: ink2, alpha: smooth((t - 900) / 300) });
-    if (even && calm > 0) { g.globalAlpha = base * calm; const o = my.sex === 'f' ? `For men it is ${my.even.m}.` : my.sex === 'm' ? `For women it is ${my.even.f}.` : ''; text(g, `At ${a0}, ten more years are an even bet.`, x + 1, y + (small ? 43 : 66), { size: small ? 14 : 20, weight: 700, color: ink }); if (!small) text(g, o, x + 1, y + 92, { size: 20, weight: 700, color: ink }); g.globalAlpha = base; }
+    const name = `${my.name}, ${my.year}`, src = future ? ', projection' : my.id === 'SWE' || my.id === 'FRA' ? '' : ', UN estimate', who = [`${name}, ${my.sex === 'b' ? 'both sexes' : w[0]}${src}`, name + src].find(s => x + 1 + wide(s, P.f) < above) ?? name; text(g, who, x + 1, y + (small ? 23 : 34), { size: P.f, color: ink2, alpha: smooth((t - 900) / 300) }); // beside a long name there is no room for the sex, which the sentence above names too
+    if (even && calm > 0) { // in one line or in two, before the first marker or behind the second
+      const size = small ? 14 : 20, y1 = y + (small ? 43 : 66), A = `At ${a0}, ten more years`, B = 'are an even bet.', O = { f: 'm', m: 'f' }[my.sex], o = small || my.even[O] == null ? '' : `For ${WHO[O][0]} it is ${my.even[O]}.`;
+      const at = [[x + 1, y1 + 14 < top ? lim : before], [after, lim]].flatMap(([l, r]) => [[`${A} ${B}`], [A, B]].map(L => [L, l, r])).find(([L, l, r]) => l + wide(L[0], size, 700) < r);
+      g.globalAlpha = base * calm; if (at) [...at[0], o].forEach((s, i) => text(g, s, at[1], y1 + i * (small ? 18 : 26), { size, weight: 700, color: ink })); g.globalAlpha = base;
+    }
     wedge(g, Q, mean, 1, { num: fmt.num(mean, way ? 0 : 1), label: way ? '' : 'life expectancy at birth' }); g.restore(); if (came && t > 2600) came = false; return came;
   }
 

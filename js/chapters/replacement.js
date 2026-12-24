@@ -66,7 +66,7 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- small helpers
-  const cap = (g, big, sub, k = 1) => { const ph = ctx.phone, co = ctx.compact; text(g, big, b.x, b.y + (ph ? 8 : co ? 12 : 16), { size: ph ? 20 : co ? 24 : 32, weight: 800, face: 'display', color: theme.ink, alpha: k, halo: theme.ground }); if (sub) text(g, sub, b.x, b.y + (ph ? 26 : co ? 32 : 42), { size: ph ? 13.5 : co ? 14 : 16, color: theme.ink2, alpha: k, halo: theme.ground }); };
+  const cap = (g, big, sub, k = 1) => { const ph = ctx.phone, co = ctx.compact, size = ph ? 20 : co ? 24 : 32; g.font = font(size, 800, 'display'); text(g, big, b.x, b.y + (ph ? 8 : co ? 12 : 16), { size: size * Math.min(1, b.w / g.measureText(big).width), weight: 800, face: 'display', color: theme.ink, alpha: k, halo: theme.ground }); if (sub) text(g, sub, b.x, b.y + (ph ? 26 : co ? 32 : 42), { size: ph ? 13.5 : co ? 14 : 16, color: theme.ink2, alpha: k, halo: theme.ground }); };
   /** an empty place: the outline of a woman, drawn once for each size */
   let mould = null;
   function outline(g, x, y, h, age = 30) {
@@ -127,8 +127,8 @@ export default async function (ctx) {
   function ruler(g) {
     const k = Math.max(v.tow, v.bar); if (k <= 0.01) return; const ph = ctx.phone, co = ctx.compact, x0 = T.x - (ph ? 8 : 14), x1 = ph ? b.r + 6 : b.r, room = ph ? 47 : co ? 52 : 70; g.save(); g.globalAlpha = k; // room: what the number on the tower takes up; with less than that below the line of replacement it stands above the line
     for (let c = 0; c <= v.umax + 0.02; c++) { line(g, x0, uy(c), x1, uy(c), c ? theme.rule : theme.ink3, c ? 1 : 1.5); if (c) text(g, String(c), x0 - 7, uy(c) + 5, { size: ph ? 14 : 16, weight: 700, color: theme.ink2, align: 'right' }); }
-    // step 1: one child stands on the first line, two on the second
-    const few = ctx.step === 1 ? v.tow : 0; if (few > 0.01) for (let c = 1; c <= 2; c++) for (let i = 0; i < c; i++) person(g, T.x + T.w + (ph ? 7 : 24) + i * (ph ? 9 : 26), uy(c), ph ? 26 : 64, KID, theme.age(1), { alpha: few });
+    // step 1: one child stands on the first line, two on the second, unless on a low stage the number on the full tower takes their place
+    const few = ctx.step === 1 ? v.tow : 0, full = uy(sum(now)); if (few > 0.01) for (let c = 1; c <= 2; c++) if (uy(c) > full || uy(c) < full - room) for (let i = 0; i < c; i++) person(g, T.x + T.w + (ph ? 7 : 24) + i * (ph ? 9 : 26), uy(c), ph ? 26 : 64, KID, theme.age(1), { alpha: few });
     g.restore();
     if (v.tow > 0.01) {
       let c = 0, sat = 0; for (let a = 0; a < 101; a++) { const r = rate.v[a]; if (r < 2e-5) continue; const p = land(a), y1 = uy(c + r), h1 = r * U, h0 = r * hs; c += r; if (p <= 0) continue; sat += r * smooth((p - 0.6) / 0.4);
@@ -166,7 +166,7 @@ export default async function (ctx) {
       if (k.dies) { const age = lerp(KID, k.age, smooth(fall)); lying(g, x, y, Math.min(G.kid, (G.p * 0.95) / stature(age)), age, theme.age(lerp(1, k.age, fall)), ease.out(fall), a * (1 - 0.25 * fall)); continue; }
       const u = climb(k), [px, py] = G.place(k.slot); person(g, lerp(x, px, u), lerp(y, py, u), lerp(G.kid, h, u), lerp(KID, 30, u), theme.age(lerp(1, 30, u)), { alpha: a });
     }
-    const n1 = st.acts && q2 <= 1200, girls = n1 ? P.g1 : P.girls, boys = n1 ? P.first - P.g1 : P.boys, said = st.acts && more ? 1 : part(q, 3200, 400), died = part(q2, 4300, 400), sz = ph || G.bx - b.x < 170 ? 14 : 16, ly = G.ktop - (ph ? 1 : 4);
+    const n1 = st.acts && q2 <= 1200, girls = n1 ? P.g1 : P.girls, boys = n1 ? P.first - P.g1 : P.boys, said = st.acts && more ? 1 : part(q, 3200, 400), died = part(q2, 4300, 400), sz = ph || G.bx - b.x < 170 ? 14 : 16, ly = G.ktop - (ph && G.p >= 10 ? 1 : 4);
     cap(g, P.name, q < 1900 ? '100 women' : q < 6300 ? '100 women leave 100 places' : st.acts && q2 < 6300 ? `${P.g1} places filled, ${100 - P.g1} empty` : `100 places, filled by 100 daughters`);
     const n = text(g, `${girls} girls`, b.x, ly, { size: sz, weight: 700, color: theme.ink, alpha: said, halo: theme.ground }); text(g, `${P.dead} die${P.dead === 1 ? 's' : ''} by ${ctx.compact || G.bx - b.x < 240 ? '' : 'about '}${P.by}`, b.x + n + 9, ly, { size: sz, weight: 600, color: theme.accent, alpha: died, halo: theme.ground }); text(g, `${boys} boys`, G.bx, ly, { size: sz, weight: 700, color: theme.ink, alpha: said, halo: theme.ground });
     if (ph) { const e = parts(), c = Math.max(e.two + e.more + e.lost, st.acts ? P.tfr : 0); text(g, fmt.num(c, 2), b.r, b.y + 8, { size: 26, weight: 800, face: 'display', color: theme.ink, align: 'right' }); text(g, `2 + ${fmt.num(P.say[0], 2)} + ${fmt.num(P.say[1], 2)}`, b.r, b.y + 26, { size: 13.5, weight: 600, color: theme.ink2, align: 'right', alpha: died }); }

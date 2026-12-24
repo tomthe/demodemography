@@ -86,20 +86,26 @@ export default async function (ctx) {
     g.setLineDash([]);
     if (me != null) {
       const y1 = Y(hi(me, t)), h = Y(lo(me, t)) - y1; g.globalAlpha = v.you * s.v.a; g.fillStyle = theme.you; g.fillRect(cx - gut, y1 - 1, -s.m.v[me] * half - 5, h + 1); g.fillRect(cx + gut, y1 - 1, s.f.v[me] * half + 5, h + 1);
-      const str = `You, born ${born(me, t)}`, size = ctx.phone ? 15 : 17; g.font = font(size, 700); text(g, str, Math.min(cx + gut + s.f.v[me] * half + 12, ctx.W - (ctx.compact ? 18 : 34) - g.measureText(str).width), y1 + h / 2 + 5, { size, weight: 700, color: theme.you, halo: theme.ground, haloWidth: 6 });
     }
     if (hover?.s === s && !v.dots) { const k = hover.k, y1 = Y(hi(k, t)), h = Y(lo(k, t)) - y1; g.globalAlpha = 1; g.strokeStyle = theme.ink; g.lineWidth = 2; g.strokeRect(cx - gut - s.m.v[k] * half - 1, y1 - 1, s.m.v[k] * half + 2, h + 1); g.strokeRect(cx + gut - 1, y1 - 1, s.f.v[k] * half + 2, h + 1); }
     g.restore();
   }
+  /** the reader's words at the end of their bar: on the men's side if the women's side has other words, the name of a second country (p) or, close to a child's bar, those for the layers not born yet */
+  function reader(g, p) {
+    const s = S[0], k = youIn(s); if (k == null || !s.id) return; const { cx, half, gut } = geo(s), t = s.t, side = p || (BORN + 1 - born(k, t)) * row < 48 ? -1 : 1, size = ctx.phone ? 15 : 17, str = `You, born ${born(k, t)}`, near = Math.ceil(9 / row);
+    let len = side > 0 ? s.f.v[k] : 0; if (side < 0) for (let j = Math.max(0, k - near); j <= Math.min(N - 1, k + near); j++) len = Math.max(len, s.m.v[j], p ? p.m[j] / s.unit : 0);
+    g.save(); g.globalAlpha = v.you * s.v.a; g.font = font(size, 700); const w = g.measureText(str).width, x = cx + side * (gut + len * half + 12);
+    text(g, str, side > 0 ? Math.min(x, ctx.W - (ctx.compact ? 18 : 34) - w) : Math.max(x - w, ctx.box.x - 11), (Y(lo(k, t)) + Y(hi(k, t))) / 2 + 5, { size, weight: 700, color: theme.you, halo: theme.ground, haloWidth: 6 }); g.restore();
+  }
   const youIn = s => { const p = ctx.you.get(); if (!p || v.you < 0.02 || s !== S[0]) return null; const k = Math.floor(s.t) - p.born; return k >= (s.t % 1 ? 0 : 1) && k < 100 ? k : null; };
 
   function frameOf(g, s, k) { // names, ages, scale
-    if (s.v.a <= 0.01 || !s.id) return; const { cx, half, gut } = geo(s), solo = s.v.solo > 0.5; g.save(); g.globalAlpha = s.v.a * k * Math.abs(s.v.solo * 2 - 1);
+    if (s.v.a <= 0.01 || !s.id) return; const { cx, half, gut } = geo(s), solo = s.v.solo > 0.5; g.save(); g.globalAlpha = s.v.a * k * (solo ? s.v.solo * 2 - 1 : clamp(1 - 3 * S[0].v.solo));
     if (solo) {
-      for (let a = 0; a <= 100; a += 10) text(g, String(a), cx, Y(a) + 5, { size: ctx.compact ? 13 : 14, color: theme.ink2, align: 'center' });
+      for (let a = 0; a <= 100; a += row > 1.5 ? 10 : 20) text(g, String(a), cx, Y(a) + 5, { size: ctx.compact ? 13 : 14, color: theme.ink2, align: 'center' });
       const size = ctx.compact ? 16 : 18; text(g, 'Men', cx - gut, Y(103) - 2, { size, weight: 700, color: theme.ink, align: 'right' }); text(g, 'Women', cx + gut, Y(103) - 2, { size, weight: 700, color: theme.ink });
-      const m = s.unit, sc = linear([0, m], [0, half]), tk = sc.ticks(ctx.compact ? 2 : 3).filter(t => t > 0), f = s.abs ? t => fmt.short(t) : t => fmt.pct(t, 1);
-      for (const t of [0, ...tk]) for (const d of [-1, 1]) { const x = cx + d * (gut + sc(t)); line(g, x, Y(0) + 3, x, Y(0) + 8, theme.ink3, 1.5); if (t) text(g, f(t), x, Y(0) + 24, { size: 14, color: theme.ink2, align: 'center' }); }
+      const m = s.unit, sc = linear([0, m], [0, half]), tk = sc.ticks(ctx.compact ? 2 : 3).filter(t => t > 0), f = s.abs ? t => fmt.short(t) : t => fmt.pct(t, 1); g.font = font(14); const each = tk.length > 1 && sc(tk[0]) < g.measureText(f(tk[1])).width + 5 ? 2 : 1; // two numbers that would touch: the outer one stays
+      for (const [i, t] of [0, ...tk].entries()) for (const d of [-1, 1]) { const x = cx + d * (gut + sc(t)); line(g, x, Y(0) + 3, x, Y(0) + 8, theme.ink3, 1.5); if (t && (tk.length - i) % each === 0) text(g, f(t), x, Y(0) + 24, { size: 14, color: theme.ink2, align: 'center' }); }
     } else {
       const size = ctx.phone ? 13 : ctx.compact ? 15 : 16, tight = +!(ctx.phone && s.id === 'ITA'); text(g, 'Men', cx - gut, Y(103) - 2, { size, weight: 600, color: theme.ink, align: 'right', alpha: tight }); text(g, 'Women', cx + gut, Y(103) - 2, { size, weight: 600, color: theme.ink, alpha: tight });
       text(g, s.name, cx, Y(0) + 26, { size: ctx.phone ? 15 : 19, weight: 700, color: theme.ink, align: 'center' }); text(g, String(NOW), cx, Y(0) + 45, { size: 14, color: theme.ink2, align: 'center' });
@@ -113,17 +119,19 @@ export default async function (ctx) {
     for (let a = 0; a <= 100; a += 20) { line(g, x + (a > 99 ? 26 : 20), Y(a), r, Y(a), theme.rule, 1); text(g, String(a), x + 16, Y(a) + 5, { size, color: theme.ink2, align: 'right' }); } g.restore();
   }
 
-  function marks(g, s) {
-    if (s.v.a < 0.5 || !s.id) return; const { cx, half, gut } = geo(s), solo = s.v.solo > 0.5, t = s.t, list = v.marks > 0.01 || ctx.step === 1 ? [...(MARKS[s.id] || [])] : []; if (solo && t > UNBORN.from) list.push(UNBORN);
+  function marks(g, s, p) { // p: the shares of the second country, whose contour the words of the last step keep clear of
+    if (s.v.a < 0.5 || !s.id) return; const { cx, half, gut } = geo(s), solo = s.v.solo > 0.5, t = s.t, list = ctx.step < LAST && (v.marks > 0.01 || ctx.step === 1) ? [...(MARKS[s.id] || [])] : []; if (solo && t > UNBORN.from) list.push(UNBORN);
     const L = []; for (const m of list) {
       const a0 = Math.max(0, t - m.b[1] - 1), a1 = Math.min(100, t - m.b[0]); if (t - m.b[1] - 1 > 97 || a1 < 0.4) continue;
       const k = smooth(clamp((t - (m.from ?? 1950)) / 2 + (m.from ? 0 : 1))) * smooth(((m.to ?? 2300) - t) / 4) * smooth((98 - a0) / 5) * (m === UNBORN ? 1 : m.seq == null ? v.marks : v['s' + m.seq]); if (k <= 0.01) continue;
-      const arr = (m.side > 0 ? s.f : s.m).v; let len = 0; for (let j = Math.floor(t) - m.b[1]; j <= Math.floor(t) - m.b[0]; j++) if (j >= 0 && j < N) len = Math.max(len, arr[j]);
+      const arr = (m.side > 0 ? s.f : s.m).v; let len = 0; for (let j = Math.floor(t) - m.b[1]; j <= Math.floor(t) - m.b[0]; j++) if (j >= 0 && j < N) len = Math.max(len, arr[j], m === UNBORN && p ? p.f[j] / s.unit : 0);
       L.push({ ...m, k, a0, a1, y: Y((a0 + a1) / 2), on: m.at ? Y(m.at[ctx.phone ? 1 : 0]) : null, x: cx + m.side * (gut + len * half + 5), t: ctx.phone ? m.s : m.t });
     }
     const size = ctx.compact ? 14 : 16, lead = size * 1.22, gap = size * 0.75;
     g.font = font(size, 600); const wide = t => Math.max(...t.map(s => g.measureText(s).width)), right = ctx.W - (ctx.compact ? 26 : 34), left = Math.max(8, ctx.box.x - 20); for (const l of L) { if (cx + gut + l.out * half + 15 > right - wide(l.t)) l.t = l.s; l.w = wide(l.t); }
-    for (const side of [-1, 1]) { const q = L.filter(l => l.side === side).sort((p, r) => p.y - r.y); let last = -1e9; for (const l of q) { const hgt = l.t.length * lead; l.ty = Math.max((l.on ?? l.y) - (l.up || 0) - hgt / 2 + size * 0.8, last + gap + size * 0.8); last = l.ty + hgt - size * 0.8; } }
+    for (const side of [-1, 1]) { const q = L.filter(l => l.side === side).sort((p, r) => p.y - r.y); let last = solo ? Y(103) - 2 - gap / 2 : -1e9, low = Y(0) + size;
+      for (const l of q) { const hgt = l.t.length * lead; l.ty = Math.max((l.on ?? l.y) - (l.up || 0) - hgt / 2 + size * 0.8, last + gap + size * 0.8); if (l.over) l.ty = Math.min(l.ty, Y(l.a1) - 8 - hgt + lead); last = l.ty + hgt - size * 0.8; }
+      for (const l of q.reverse()) { l.ty = Math.min(l.ty, low - l.t.length * lead + size * 0.8); low = l.ty - size * 0.8 - gap; } } // where the pile would reach the scale it moves up
     for (const l of L) {
       const free = l.side > 0 ? right - l.w : left + l.w, stay = x => (l.side > 0 ? Math.min(x, free) : Math.max(x, free)), edge = solo ? cx + l.side * (gut + half + (ctx.phone ? -2 : 0)) : cx + l.side * half * 0.62, reach = ctx.phone ? 22 : ctx.compact ? 90 : 130, far = stay(l.side > 0 ? Math.max(l.x + (ctx.phone ? 16 : 26), Math.min(edge, l.x + reach)) : Math.min(l.x - (ctx.phone ? 16 : 26), Math.max(edge, l.x - reach)));
       if (l.over) { // the bracket grows over its layers and runs on to the words above it, which keep clear of the bars beside them
@@ -151,11 +159,12 @@ export default async function (ctx) {
   /** the word that belongs to every picture after 2023; it stands under the big year */
   function projected(g) { const k = ctx.step === LAST ? smooth((st.year - 2023) * 2) : 0; if (k < 0.01) return; g.save(); g.globalAlpha = k; text(g, 'projection', ctx.W - (ctx.compact ? 26 : 54), ctx.H - (ctx.compact ? 14 : 28), { size: ctx.compact ? 14 : 17, weight: 600, color: theme.ink2, align: 'right', halo: theme.ground }); g.restore(); }
 
-  function outline(g) { // second country as an ink contour
-    if (!st.vs || ctx.step !== LAST || !C[st.vs]) return; const s = S[0], t = st.year, { cx, half, gut } = geo(s), p = share(st.vs, t), u = half / s.unit;
+  function outline(g, p) { // second country as an ink contour
+    if (!p) return; const s = S[0], t = st.year, { cx, half, gut } = geo(s), u = half / s.unit;
     for (const [d, arr] of [[-1, p.m], [1, p.f]]) { g.beginPath(); g.moveTo(cx + d * gut, Y(0)); for (let k = 0; k < N; k++) { const x = cx + d * (gut + arr[k] * u); g.lineTo(x, Y(lo(k, t))); g.lineTo(x, Y(hi(k, t))); } g.strokeStyle = theme.ground; g.lineWidth = 4.5; g.stroke(); g.strokeStyle = theme.ink; g.lineWidth = 2; g.stroke(); }
-    const k = 63, x = cx + gut + p.f[k] * u; const size = ctx.phone ? 15 : 17, lines = C[st.vs].name.split(' ').reduce((l, w) => { const s = l[l.length - 1]; if (s && (s + ' ' + w).length <= 16) l[l.length - 1] = s + ' ' + w; else l.push(w); return l; }, []); g.font = font(size, 600); const wide = Math.max(...lines.map(s => g.measureText(s).width));
-    callout(g, { x, y: Y(k - 0.5), tx: Math.min(ctx.W - (ctx.compact ? 24 : 36) - wide, x + (ctx.phone ? 40 : 60)), ty: Y(k) - 40 - (lines.length - 1) * size, lines, color: theme.ink, halo: theme.ground, size, align: 'left' });
+    const size = ctx.phone ? 15 : 17, lines = C[st.vs].name.split(/ |(?<=-)/).reduce((l, w) => { const i = l.length - 1, s = l[i] && l[i] + (l[i].endsWith('-') ? '' : ' ') + w; if (s && s.length <= 16) l[i] = s; else l.push(w); return l; }, []); g.font = font(size, 600); const wide = Math.max(...lines.map(s => g.measureText(s).width)), more = lines.length - 1;
+    const ty = Math.max(Y(63) - 40 - more * size, Y(103) + size * (1 + 1.25 * more)), k = Math.min(63, Math.floor((Y(0) - ty) / row - 30 / row)), x = cx + gut + p.f[k] * u; // on a low stage a long name begins under the word for the women and points at a younger age
+    callout(g, { x, y: Y(k - 0.5), tx: Math.min(ctx.W - (ctx.compact ? 24 : 36) - wide, x + (ctx.phone ? 40 : 60)), ty, lines, color: theme.ink, halo: theme.ground, size, align: 'left' });
   }
 
   // ---------------------------------------------------------------- controls
@@ -173,7 +182,7 @@ export default async function (ctx) {
     const c = C[st.id], t = st.year, y = ctx.you.get(), all = c.cohorts(t - 0.5).n, total = sum(all), med = c.median(t - 0.5), old = c.count(65, Infinity, t - 0.5) / total;
     fill(0, st.id, t, st.abs ? { abs: true, dur } : { abs: false, max: Math.max(0.0125, longest(st.id, share), st.vs ? longest(st.vs, share) : 0), dur });
     R[0].set(fmt.big(total), ctx.phone ? 'people' : `people in ${placeName(st.id)}`); R[1].set(fmt.num(med, 1), 'median age'); R[2].set(fmt.pct(old), ctx.phone ? 'aged 65+' : 'aged 65 or over');
-    const k = y ? Math.floor(t) - y.born : -1; if (k > 0 && k < 100) { const q = sum(all.slice(0, k)) / total; R[3].set(fmt.pct(q, q > 0.99 ? 1 : 0), ctx.phone ? 'younger' : 'born after you'); } R[3].el.hidden = !(k > 0 && k < 100);
+    const k = y ? Math.floor(t) - y.born : -1; if (k > 0 && k < 100) { const q = sum(all.slice(0, k)) / total; R[3].set(fmt.pct(Math.min(q, 0.999), q > 0.99 ? 1 : 0), ctx.phone ? 'younger' : 'born after you'); /* never all of them: there are older people */ } R[3].el.hidden = !(k > 0 && k < 100);
     setYear(t); ctx.describe(`Population pyramid of ${placeName(st.id)} on 1 January ${Math.floor(t)}: median age ${fmt.num(med, 1)}, ${fmt.pct(old)} aged 65 or over.`); ctx.invalidate();
   }
   ctx.numbers(() => { const s = S[0], t = Math.floor(s.t), f = C[s.id].pop1(t, 'f'), m = C[s.id].pop1(t, 'm'), rows = []; for (let a = 0; a < 100; a += 5) rows.push([`${a} to ${a + 4}`, fmt.int(sum(m.slice(a, a + 5))), fmt.int(sum(f.slice(a, a + 5)))]); rows.push(['100 and over', fmt.int(m[100]), fmt.int(f[100])]); return { caption: `${C[s.id].name}, 1 January ${t}`, head: ['Age', 'Men', 'Women'], rows }; });
@@ -211,7 +220,8 @@ export default async function (ctx) {
     if (id && year !== shown) { shown = year; fill(0, id, year, { max: scale(id), dur: 0 }); S[0].f._update(0); S[0].m._update(0); setYear(year); }
     if (hover && (hover.t !== hover.s.t || hover.id !== hover.s.id)) point(at); // the note follows the years, and another country
     const said = ctx.step === 0 ? smooth((ctx.stepTime - 1500) / 700) : 1;
-    shared(g); const on = drawDots(g); for (const s of S) { pyramid(g, s); frameOf(g, s, said); marks(g, s); } outline(g); projected(g);
+    const p = ctx.step === LAST && C[st.vs] ? share(st.vs, st.year) : null;
+    shared(g); const on = drawDots(g); for (const s of S) { pyramid(g, s); frameOf(g, s, said); } outline(g, p); for (const s of S) marks(g, s, p); reader(g, p); projected(g);
     return on || (ctx.step === 0 && ctx.stepTime < 2300);
   }
   function resize() {

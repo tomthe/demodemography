@@ -20,7 +20,7 @@
   #line .step.hero-step { visibility: visible; min-height: 48svh; padding: 26px 0 40px; }
   #line .hero-step .hero-sub { grid-template-columns: minmax(0, 1fr); margin: 0; }
 }
-@media (max-width: 600px) { #line .hero h1 { font-size: 13.6vw; } #line .hero-step .hero-sub p { font-size: 18px; } }
+@media (max-width: 600px) { #line .hero { top: clamp(20px, 30.8% - 67.6px, 74px); } #line .hero h1 { font-size: 13.6vw; } #line .hero-step .hero-sub p { font-size: 18px; } }
 @media (min-width: 560px) and (max-width: 999px) and (min-aspect-ratio: 9/10) {
   #line .hero { top: 16px; left: 12px; right: 34px; } #line .hero h1 { font-size: min(7.5vw, 78px); max-width: 5.6em; line-height: 1.04; }
   #line .step.hero-step { min-height: 100svh; padding: 0; } #line .hero-step .hero-sub p { font-size: 18px; }

@@ -67,7 +67,7 @@ export default async function (ctx) {
     const was = e.p.stay.at(-1), room = e.k === e.p.p.length - 1 ? 2 : e.k % 2; if (was.room === 1) { free.push(was.slot); free.sort((x, y) => x - y); }
     e.p.stay.push({ a: e.a, room, slot: room === 2 ? dead++ : room ? free.shift() : e.p.stay[0].slot });
   }
-  let G; // the rooms; under, wide: the lower edge and half the width of the large age between them
+  let G; // the rooms; under, wide: the lower edge and half the width of the large age between them; low: a phone where the words beside the curves have little room
   const slotAt = s => (s.room === 0 ? [G.x0 + ((s.slot % 10) + 0.5) * G.cw, G.y0 + (Math.floor(s.slot / 10) + 1) * G.ch] : s.room === 1 ? [G.x1 + ((s.slot % 6) + 0.5) * G.cw, G.y0 + (Math.floor(s.slot / 6) + 1) * G.ch] : [G.x0 + ((s.slot % 25) + 0.5) * G.dw, G.y2 + (Math.floor(s.slot / 25) + 0.5) * G.dh]);
   function whereabouts(p, a) {
     let k = p.stay.length - 1; while (p.stay[k].a > a) k--; const s = p.stay[k], to = slotAt(s); if (!k) return { x: to[0], y: to[1], dead: 0, room: 0 };
@@ -89,7 +89,7 @@ export default async function (ctx) {
     fat(l, y, r, y, Math.max(1, S.onset[x] * 100 * u)); fat(r, back, l, back, Math.max(1, S.recovery[x] * 100 * u));
     const say = (rows, X, Y, align) => rows.forEach((t, k) => text(g, t, X, Y + k * s * 1.2, { size: k ? (ph ? 13 : 15) : s, weight: k ? 500 : 700, color: k ? theme.ink2 : theme.ink, align }));
     say(['fall ill', per(S.onset[x])], mid, y + under(S.onset[x]), 'center'); say(['recover', per(S.recovery[x])], mid, back + under(S.recovery[x]), 'center');
-    const yd = G.y0 + 10 * G.ch + (ph ? 5 : 12), ye = G.y2 - (ph ? 5 : 14); for (const [at, m] of [[G.x0 + 6.6 * G.cw, S.mortH[x]], [G.x1 + 1.5 * G.cw, S.mortI[x]]]) { const X = at - Math.max(0, half(m) - (ph ? 10 : 20)); fat(X, yd, X, ye, Math.max(1, m * 100 * u)); say(['die', per(m)], X + Math.max(ph ? 9 : 18, half(m) + 4), (yd + ye) / 2 + (ph ? -1 : -2), 'left'); }
+    const yd = G.y0 + 10 * G.ch + (ph ? 5 : 12), ye = G.y2 - (ph ? 5 : 14); for (const [at, m] of [[G.x0 + (G.ch < 12 && ctx.box.w > 290 ? 5.6 : 6.6) * G.cw, S.mortH[x]], [G.x1 + 1.5 * G.cw, S.mortI[x]]]) { const X = at - Math.max(0, half(m) - (ph ? 10 : 20)); fat(X, yd, X, ye, Math.max(1, m * 100 * u)); say(['die', per(m)], X + Math.max(ph ? 9 : 18, half(m) + 4), (yd + ye) / 2 + (ph ? -1 : -2), 'left'); }
     g.restore();
   }
 
@@ -131,7 +131,7 @@ export default async function (ctx) {
   const sample = (g, x, y, thin, w = 30) => { const gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, theme.age(20)); gr.addColorStop(1, theme.age(75)); line(g, x, y, x + w, y, gr, thin ? 2 : 6); };
   function corner(g, F, rows, alpha) { // right-aligned in the empty corner above the curve
     if (alpha <= 0.01) return; const ph = ctx.phone, x = ctx.box.r; let y = F.y - F.h + (ph ? 4 : 10); g.save(); g.globalAlpha *= alpha;
-    for (const [n, what, kind] of rows) { const s = ph ? 22 : 38, k = ph ? 13 : 16; if (n) y += s * 0.8; const w = text(g, n, x, y, { size: s, weight: 800, face: 'display', color: theme.ink, align: 'right', halo: theme.ground }); if (kind != null) sample(g, x - w - (ph ? 26 : 42), y - s * 0.32, kind, ph ? 20 : 32); y += k * 1.15; text(g, what, x, y, { size: k, weight: 600, color: theme.ink2, align: 'right', halo: theme.ground }); y += ph ? 6 : 16; }
+    for (const [n, what, kind] of rows) { const s = ph ? 22 : 38, k = ph ? 13 : 16; if (!n && G.low) { text(g, what, x, F.y - F.h - 5, { size: k, weight: 600, color: theme.ink2, align: 'right' }); continue; } if (n) y += s * 0.8; const w = text(g, n, x, y, { size: s, weight: 800, face: 'display', color: theme.ink, align: 'right', halo: theme.ground }); if (kind != null) sample(g, x - w - (ph ? 26 : 42), y - s * 0.32, kind, ph ? 20 : 32); y += k * 1.15; text(g, what, x, y, { size: k, weight: 600, color: theme.ink2, align: 'right', halo: theme.ground }); y += ph ? 6 : 16; }
     g.restore();
   }
   /** the two inks by name, in the middle of their areas */
@@ -157,7 +157,7 @@ export default async function (ctx) {
   }
   function worldWords(g, T, F, k) {
     const alpha = v.two * (k ? v.p1 : 1); if (alpha <= 0.01) return; const ph = ctx.phone, M = T.M, [name, S] = k ? ['Many short illnesses', W.short] : ['Few long illnesses', W.long], n = M.LH.reduce((s, L, x) => s + L * S.onset[x], 0), open = smooth((0.5 - v.loose) * 3), y = F.y - F.h;
-    g.save(); g.globalAlpha *= alpha; const title = ph ? 16 : 24;
+    g.save(); g.globalAlpha *= alpha; const title = ctx.box.w < 290 ? 15 : ph ? 16 : 24;
     text(g, open > 0.5 ? name : k ? 'World two' : 'World one', F.x, y - (ph ? 8 : 40), { size: title, weight: 800, face: 'display', color: theme.ink, alpha: Math.abs(open * 2 - 1) });
     const sub = ph && ctx.box.w < 330 ? `${fmt.num(n, 1)} × ${fmt.num(M.unhealthyYears / n, n > 3 ? 1 : 0)} years` : `${fmt.num(n, 1)} per life, ${fmt.num(M.unhealthyYears / n, n > 3 ? 1 : 0)} years each`; ph ? text(g, sub, ctx.box.r, y - 8, { size: 13, color: theme.ink2, align: 'right', alpha: open }) : text(g, sub, F.x, y - 15, { size: 17, color: theme.ink2, alpha: open });
     const ax = F.X(80), p = share(M.ill, 80) / (share(M.ill, 80) + share(M.healthy, 80)); line(g, ax, F.y + (ph ? 4 : 7), ax, F.Y(share(M.ill, 80) + share(M.healthy, 80)) - (ph ? 6 : 12), theme.ink, ph ? 1.5 : 2);
@@ -167,7 +167,7 @@ export default async function (ctx) {
   const NAMES = [['Illness starts', '5 years later'], ['The ill live as', 'long as the well'], ['Both, illness', '8 years later']];
   function futureWords(g, T, F, k) {
     if (v.three <= 0.01) return; const ph = ctx.compact || ctx.box.h < 500, f = v['f' + k], s = ctx.phone ? 13.5 : ph ? 15 : 18, y = F.y - F.h + (ph ? 8 : 16); g.save(); g.globalAlpha *= v.three; const al = ph ? 'right' : 'left', X = ph ? ctx.box.r : ctx.box.r - 176;
-    const foot = ctx.box.w < 290; if (k === (foot ? 2 : 0)) text(g, ph ? 'thin: today' : 'thin lines: today', ctx.box.r - (ph ? 0 : 14), foot ? F.y + 21 : y + (ctx.phone ? 71 : ph ? 78 : 134), { size: ph ? 13 : 15, color: theme.ink2, align: 'right', halo: theme.ground });
+    const foot = G.low; if (k === (foot ? 2 : 0)) text(g, ph ? 'thin: today' : 'thin lines: today', ctx.box.r - (ph ? 0 : 14), foot ? F.y + 21 : y + (ctx.phone ? 71 : ph ? 78 : 134), { size: ph ? 13 : 15, color: theme.ink2, align: 'right', halo: theme.ground });
     NAMES[k].forEach((t, n) => text(g, t, X, y + n * s * 1.2, { size: s, weight: 700, color: theme.ink, align: al, halo: theme.ground }));
     [[T.M.e0 - M0.e0, 'life'], [T.M.unhealthyYears - M0.unhealthyYears, 'ill']].forEach(([d, what], n) => { const yy = y + s * 1.2 + (ph ? 21 : 42) + n * (ph ? 20 : 36), big = ph ? 17 : 32; if (ph) { const w = text(g, what, X, yy, { size: 13, color: theme.ink2, align: 'right', alpha: f, halo: theme.ground }); text(g, signed(d), X - w - 5, yy, { size: big, weight: 800, face: 'display', color: theme.ink, align: 'right', alpha: f, halo: theme.ground }); } else { const w = text(g, signed(d), X, yy, { size: big, weight: 800, face: 'display', color: theme.ink, alpha: f }); text(g, n ? 'years ill' : 'years of life', X + Math.max(w, 78) + 8, yy, { size: 15, color: theme.ink2, alpha: f }); } });
     g.restore();
@@ -194,7 +194,7 @@ export default async function (ctx) {
     rooms(g);
     const F0 = rect(0), few = ctx.phone ? 4 : 2, three = v.three > 0.02 && i === 4 || i === 4 && v.w < 0.5;
     const T0 = v.w > 0.5 ? cloth(0, 'long', () => W.long, 'long', ctx.compact ? 2 : 1) : i === 4 ? future(0, mixed(0), few) : i === LAST ? future(0, { later: v.later, heal: v.heal, die: v.die }, 1) : TODAY;
-    const upright = 1 - ease.inOut(v.lay), k = lerp(1, Math.min(1, F0.h / F0.w), upright) * (1 - 0.16 * Math.sin(Math.PI * upright)), turn = (-Math.PI / 2) * upright, px = F0.x + upright * F0.h * k, py = F0.y;
+    const upright = 1 - ease.inOut(v.lay), k = lerp(1, Math.min(1, F0.h / F0.w, (F0.w - 4) / (F0.h + 8)), upright) * (1 - 0.16 * Math.sin(Math.PI * upright)), turn = (-Math.PI / 2) * upright, px = F0.x + upright * F0.h * k, py = F0.y;
     const grown = v.a * v.out, fall = i >= 3 ? v.loose : v.fall;
     if (v.out > 0.001) {
       g.save(); g.translate(px, py); g.rotate(turn); g.scale(k, k); g.translate(-F0.x, -F0.y);
@@ -207,17 +207,17 @@ export default async function (ctx) {
         if (small < 0.5) person(g, x, y, tall * (1 - small * 1.6), a, col); else dot(g, x, y, lerp(ph ? 1.4 : 3, lerp(G.r, ph ? 1.6 : 3.4, e), smooth(small * 2 - 1)), col);
       }
     }
-    const labels = v.lay * (1 - v.two) * (1 - v.three) * v.out; if (labels > 0.01) axis(g, F0, labels);
+    const labels = v.lay * (1 - v.two) * (1 - v.three) * (1 - v.p2) * v.out; if (labels > 0.01) axis(g, F0, labels);
     // the cut that runs through the ages, one survey after the other
     const a = v.fall * (END + SPAN) - 2; if (i < 3 && a > 0 && a < 101) { const x = F0.X(a); line(g, x, F0.y, x, F0.y - F0.h, theme.ink, 2); text(g, String(Math.floor(a)), x, F0.y - F0.h - 7, { size: ph ? 14 : 18, weight: 700, color: theme.ink, align: 'center' }); }
-    if (v.sum > 0.01) { edges(g, M0, F0, theme.ink, ph ? 1.6 : 2.5, v.sum); names(g, F0, v.sum); corner(g, F0, [[fmt.num(M0.healthyYears, 1), 'years well', 0], [fmt.num(M0.unhealthyYears, 1), 'years ill', 1], [fmt.num(M0.e0, 1), 'years of life']], v.sum); }
-    if (v.tell > 0.01) { const s = ph ? 13 : 16, x = ctx.box.r; g.save(); g.globalAlpha = v.tell; ['well', 'ill', 'death'].forEach((t, n) => { const y = F0.y - F0.h + (ctx.box.w < 290 ? 5 + n * 17 : (n + 0.6) * s * 1.7), w = text(g, t, x, y, { size: s, weight: 600, color: theme.ink2, align: 'right' }); n < 2 ? sample(g, x - (ph ? 62 : 82), y - s * 0.32, n, ph ? 22 : 32) : dot(g, x - (ph ? 51 : 66), y - s * 0.32, ph ? 2.5 : 4, theme.age(75)); }); g.restore(); tellHero(g, F0); }
+    if (v.sum > 0.01) { edges(g, M0, F0, theme.ink, ph ? 1.6 : 2.5, v.sum); names(g, F0, v.sum); corner(g, F0, [[fmt.num(M0.healthyYears, 1), 'years well', 0], [fmt.num(M0.unhealthyYears, 1), 'years ill', 1], [fmt.num(M0.e0, 1), G.low ? 'in all' : 'years of life']], v.sum); }
+    if (v.tell > 0.01) { const s = ph ? 13 : 16, x = ctx.box.r; g.save(); g.globalAlpha = v.tell; ['well', 'ill', 'death'].forEach((t, n) => { const y = F0.y - F0.h + (G.low ? 5 + n * 15.5 : (n + 0.6) * s * 1.7), w = text(g, t, x, y, { size: s, weight: 600, color: theme.ink2, align: 'right' }); n < 2 ? sample(g, x - (ph ? 62 : 82), y - s * 0.32, n, ph ? 22 : 32) : dot(g, x - (ph ? 51 : 66), y - s * 0.32, ph ? 2.5 : 4, theme.age(75)); }); g.restore(); tellHero(g, F0); }
     // two worlds
     if (v.w > 0.5) { const T1 = cloth(1, 'short', () => W.short, 'short', ctx.compact ? 2 : 1), F1 = rect(1); tapestry(g, T1, F1, 1, { fall: v.loose, alpha: v.p1, tips: true });
       [[T0, F0], [T1, F1]].forEach(([T, F], n) => { const on = n ? v.p1 : 1; axis(g, F, v.two * on, ph ? [0, 40] : ctx.compact ? [0, 20, 40] : [0, 20, 40, 60]); if (n) ageStrip(g, F.X(0), F.X(100), F.y + (ph ? 4 : 7), theme, { height: ph ? 4 : 6, alpha: on }); edges(g, T.M, F, theme.ink, ph ? 1.4 : 2, smooth((v.loose - 0.6) * 4) * v.two); worldWords(g, T, F, n); }); }
     // three futures
     if (i === 4) for (const n of [0, 1, 2]) { const T = n ? future(n, mixed(n), few) : T0, F = rect(n); if (v.w > 0.5) continue; if (n) tapestry(g, T, F, n, { fall: 1, alpha: v['p' + n], tips: true }); const on = n ? v['p' + n] : 1; edges(g, T.M, F, theme.ink, ph ? 1.4 : 2.2, on * v.three); edges(g, M0, F, theme.ink, ph ? 0.8 : 1.1, 0.75 * on * v.three); ageStrip(g, F.X(0), F.X(100), F.y + (ph ? 2 : 4), theme, { height: ph ? 3 : 5, alpha: on, ticks: n === 2 ? [0, 20, 40, 60, 80, 100] : null, size: ph ? 13 : 14 }); futureWords(g, T, F, n); }
-    if (i === LAST) { const M = T0.M; edges(g, M, F0, theme.ink, ph ? 1.6 : 2.5, v.play); edges(g, M0, F0, theme.ink, ph ? 0.9 : 1.2, 0.8 * v.play); corner(g, F0, [[fmt.num(M.healthyYears, 1), 'years well', 0], [fmt.num(M.unhealthyYears, 1), 'years ill', 1], [fmt.num(M.e0, 1), 'years of life'], ['', ctx.compact ? 'thin: today' : 'thin lines: today']], v.play); say(g, verdict(M), F0.x); }
+    if (i === LAST) { const M = T0.M; edges(g, M, F0, theme.ink, ph ? 1.6 : 2.5, v.play); edges(g, M0, F0, theme.ink, ph ? 0.9 : 1.2, 0.8 * v.play); corner(g, F0, [[fmt.num(M.healthyYears, 1), 'years well', 0], [fmt.num(M.unhealthyYears, 1), 'years ill', 1], [fmt.num(M.e0, 1), G.low ? 'in all' : 'years of life'], ['', ctx.compact || ctx.box.w < 640 || ctx.box.h < 560 ? 'thin: today' : 'thin lines: today']], v.play); say(g, verdict(M), F0.x); }
     return st.film || clock.playing;
   }
   const mixed = n => { const p = FUTURES[n], f = v['f' + n]; return { later: p.later * f, heal: 1, die: lerp(1, p.die, f) }; };
@@ -262,7 +262,7 @@ export default async function (ctx) {
   }
   function resize() {
     const b = ctx.box, ph = ctx.phone, head = ph ? 26 : 50, cw = Math.min((b.w * (ph ? 0.49 : 0.46)) / 10, 46), low = ph ? 54 : 112, gap = ph ? 52 : 92, ch = (b.h - head - low - gap) / 10;
-    G = { cw, ch, x0: b.x, x1: b.r - 6 * cw, y0: b.y + head, y2: b.b - low, dw: b.w / 25, dh: low / 4, r: ph ? 4.2 : 8.5 }; Object.assign(G, { mid: (G.x0 + 10 * cw + G.x1) / 2, under: G.y0 + (ph ? 26 : 22), wide: ph ? 24 : 52 }); R.set(layout(Math.max(0, ctx.step)));
+    G = { cw, ch, x0: b.x, x1: b.r - 6 * cw, y0: b.y + head, y2: b.b - low, dw: b.w / 25, dh: low / 4, r: ph ? 4.2 : 8.5 }; Object.assign(G, { mid: (G.x0 + 10 * cw + G.x1) / 2, under: G.y0 + (ph ? 26 : 22), wide: ph ? 24 : 52, low: ph && (b.h < 345 || b.w < 290) }); R.set(layout(Math.max(0, ctx.step)));
     const up = ctx.compact; ctx.out('one', up ? 'Above,' : 'On the left'); ctx.out('two', up ? 'Below,' : 'On the right');
     SAY[3] = `Two worlds with the same share of ill people at every age. ${up ? 'Above' : 'On the left'} few long illnesses, ${up ? 'below' : 'on the right'} many short ones.`; if (ctx.step === 3) ctx.describe(SAY[3]);
   }

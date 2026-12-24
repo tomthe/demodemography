@@ -101,12 +101,13 @@ export default async function (ctx) {
     g.strokeStyle = ageGradient(g, theme, yb + A * u, yb - (100 - A) * u); g.lineWidth = Math.max(0.5, u * 0.045); g.stroke(); g.restore();
   }
 
+  const named = () => smooth((v.sq - 0.7) / 0.3) * smooth(1 - v.shrink * 2); // the words at the large squares
   /** the frame of a square and what is written around it */
   function drawSquare(g, i) {
     const k = clamp(1 - v.any * 2.5) * (1 - v.play); if (k <= 0.01 || v.sq <= 0.01) return; const q = SQ[i], r = square(i), ph = ctx.phone, near = 1 - v.shrink;
     g.save(); g.globalAlpha = k * clamp(v.sq * 3); g.fillStyle = theme.ground; g.fillRect(r.x, r.y, r.S, r.S);
     if (v.tip > 0.01) hatch(g, i, r, 0.22 * v.tip);
-    const lab = smooth((v.sq - 0.7) / 0.3) * smooth(near * 2 - 1), yb = r.y + r.S;
+    const lab = named(), yb = r.y + r.S;
     if (lab > 0.01) {
       g.globalAlpha = k * lab; text(g, q.name, r.x, r.y - (ph ? 7 : 11), { size: ph ? 15 : 18, weight: 700, color: theme.ink });
       if (G.big[i].S < 290) text(g, `${fmt.int(q.D)} deaths`, r.x, yb + (ph ? 16 : 19), { size: 15, weight: 600, color: theme.ink });
@@ -116,7 +117,6 @@ export default async function (ctx) {
         text(g, `${fmt.int(Math.round(q.years / 1e4) * 1000)} people at any time`, r.x + r.S / 2, yb + 20, { size: 15, weight: 600, color: theme.ink, align: 'center', alpha: smooth(v.lines * 3 - 2) });
       }
     }
-    if (st.pick === i && lab > 0.01) text(g, 'your pick', r.x + (ph ? 9 : 14), r.y + (ph ? 20 : 27), { size: ph ? 14 : 17, weight: 700, color: theme.ink, halo: theme.ground, haloWidth: 7 });
     if (near < 0.5) text(g, ph ? `${q.a} to ${q.a + 9}` : q.name, r.x, r.y - (ph ? 7 : 11), { size: ph ? 14 : 17, weight: 700, color: theme.ink, alpha: (0.5 - near) * 2 });
     g.restore();
   }
@@ -142,7 +142,9 @@ export default async function (ctx) {
         g.globalAlpha = k * lerp(0.9, SOFT, f); g.strokeStyle = c; g.lineWidth = lerp(thin, band, f); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); ua = ub;
       }
     }
-    g.globalAlpha = k; for (const p of q.P) if (p.dies) {
+    // the reader's choice is written on the lines and beneath the dots; in a small square one word above the other, left of the first dot, and where that is not possible either the thick edge has to do
+    g.globalAlpha = k; if (st.pick === i && named() > 0.01) { const ph = ctx.phone; (G.S < 90 ? [] : G.S < (ph ? 170 : 220) ? ['your', 'pick'] : ['your pick']).forEach((t, j) => text(g, t, r.x + (ph ? 7 : 14), r.y + (ph ? 19 : 27) + j * (ph ? 15 : 19), { size: ph ? 14 : 17, weight: 700, color: theme.ink, halo: theme.ground, haloWidth: 7, alpha: named() })); }
+    for (const p of q.P) if (p.dies) {
       const f = ease.inOut(clamp(v.fly * (1 + FLIGHT) - FLIGHT * p.o)), [xd, yd] = place(lerp(p.u0 + p.len, (p.j + 1) * per, even) - 1e-4);
       dot(g, lerp(r.x + (p.t0 + p.len) * u, xd, f), lerp(yb - (p.a0 + p.len * up) * u, yd, f), lerp(lerp(G.m.s * 0.32, ctx.phone ? 4 : 6.5, v.sq), band * 0.56, f), theme.age(q.a + p.a0 + p.len), theme.ground, ctx.phone ? 1.4 : 2);
     }
@@ -150,16 +152,16 @@ export default async function (ctx) {
   }
   function sayRibbon(g) {
     const k = clamp(1 - v.any * 2.5) * (1 - v.play) * v.shrink; if (k <= 0.01) return; const { rx, y, k: px, p, band } = G, ph = ctx.phone, c = ctx.compact, r = ctx.box.r;
-    g.save(); g.globalAlpha = k; const set = smooth((v.fly - 0.9) * 10), done = smooth((v.wrap - 0.985) * 66), rows = set * (1 - smooth(v.even * 3)), big = ph ? 30 : c ? 40 : 62, tight = 100 * px < 280; // rows so short that the words beside and above them need a second line
+    g.save(); g.globalAlpha = k; const set = smooth((v.fly - 0.9) * 10), done = smooth((v.wrap - 0.985) * 66), rows = set * (1 - smooth(v.even * 3)) * (1 - smooth(v.wrap * 12)), big = ph ? 30 : c ? 40 : 62, tight = 100 * px < 290, narrow = ctx.box.w < 315; // tight: rows so short that the words beside and above them need a second line
     SQ.forEach((q, i) => {
-      const n = q.years * ease.out(clamp(v.fly)); if (v.fly > 0.01) { const w = text(g, fmt.int(set >= 1 ? q.years : n), rx, y[i] - (ph ? 16 : 26), { size: ph ? 17 : 24, weight: 800, face: 'display', color: theme.ink }); text(g, 'years lived', rx + w + 7, y[i] - (ph ? 16 : 26), { size: ph ? 14 : 16, weight: 600, color: theme.ink2 }); }
-      // the ruler above the first row
-      const span = i ? lerp(100, LONG, v.wrap) : 0, k2 = i ? Math.max(rows, done) : 0; if (k2 > 0.01) { const yy = y[1] - (ph ? 5 : 9), x1 = rx + span * px; g.save(); g.globalAlpha *= k2; line(g, rx, yy, x1, yy, theme.ink, 1.5); for (const x of [rx, x1]) line(g, x, yy - 4, x, yy + 4, theme.ink, 1.5); const side = tight && done < 0.5; text(g, done > 0.5 ? '157 years' : '100 years', x1 + (side ? 7 : -8), yy + (side ? 4 : -6), { size: ph ? 13 : 15, weight: 600, color: theme.ink, align: side ? 'left' : 'right' }); g.restore(); }
+      let end = 0; const n = q.years * ease.out(clamp(v.fly)); if (v.fly > 0.01) { const w = text(g, fmt.int(set >= 1 ? q.years : n), rx, y[i] - (ph ? 16 : 26), { size: ph ? 17 : 24, weight: 800, face: 'display', color: theme.ink }); end = rx + w + 7 + text(g, 'years lived', rx + w + 7, y[i] - (ph ? 16 : 26), { size: ph ? 14 : 16, weight: 600, color: theme.ink2 }); }
+      // the ruler above the first row, with its length where that does not run into the words before it
+      const span = i ? lerp(100, LONG, v.wrap) : 0, k2 = i ? Math.max(rows, done) : 0; if (k2 > 0.01) { const yy = y[1] - (ph ? 5 : 9), x1 = rx + span * px; g.save(); g.globalAlpha *= k2; line(g, rx, yy, x1, yy, theme.ink, 1.5); for (const x of [rx, x1]) line(g, x, yy - 4, x, yy + 4, theme.ink, 1.5); const side = tight && done < 0.5; if (side || x1 - (ph ? 56 : 70) > end + 6) text(g, done > 0.5 ? '157 years' : '100 years', x1 + (side ? 7 : ph ? -1 : -8), yy + (side ? 4 : -6), { size: ph ? 13 : 15, weight: 600, color: theme.ink, align: side ? 'left' : 'right' }); g.restore(); }
     });
     if (rows > 0.01) { const x = rx + 100 * px + (ph ? 8 : 22), yy = Math.min(y[1] + (ph ? 44 : 100), ctx.box.b - 40); text(g, String(Math.round(TIMES)), x, yy, { size: ph ? 36 : c ? 48 : 84, weight: 800, face: 'display', color: theme.ink, alpha: rows }); (tight ? ['times as', 'much life'] : ['times as much life']).forEach((t, j) => text(g, t, x, yy + (ph ? 18 : 26) + j * (ph ? 16 : 21), { size: ph ? 14 : c ? 15 : 18, weight: 600, color: theme.ink, alpha: rows })); }
     if (done > 0.01) SQ.forEach((q, i) => {
       const x = i ? rx : rx + (q.E / 10) * px + (ph ? 14 : 34), yy = i ? y[1] + 10 * p + big * 0.86 : y[0] + 5 * p - (ph ? 4 : 12), w = text(g, fmt.int(q.n), x, yy, { size: big, weight: 800, face: 'display', color: theme.ink, alpha: done }), L = ph && i ? ['years lived for every death'] : ['years lived', 'for every death'];
-      if (!ph || i) L.forEach((t, j) => text(g, t, x + w + 12, yy - (L.length - 1 - j) * (c ? 18 : 24), { size: ph ? 15 : c ? 16 : 20, weight: 700, color: theme.ink, alpha: done })); else text(g, 'years lived for every death', x + w + 8, yy, { size: 15, weight: 700, color: theme.ink, alpha: done });
+      if (!ph || i) L.forEach((t, j) => text(g, t, x + w + (narrow ? 8 : 12), yy - (L.length - 1 - j) * (c ? 18 : 24), { size: narrow ? 14 : ph ? 15 : c ? 16 : 20, weight: 700, color: theme.ink, alpha: done })); else text(g, 'years lived for every death', x + w + 8, yy, { size: narrow ? 14 : 15, weight: 700, color: theme.ink, alpha: done });
       const rate = fmt.num(1000 / q.n, q.n > 50 ? 1 : 0), way = ph ? [`${rate} deaths per 1,000 years`] : [`${fmt.int(q.D)} deaths ÷ ${fmt.int(q.years)} years`, `= ${rate} per 1,000 years`];
       (tight && !i ? way : [way.join(' ')]).forEach((t, j) => text(g, t, x, yy + (ph ? 20 : 32) + j * 21, { size: ph ? 13 : 16, color: theme.ink2, alpha: done }));
     });
@@ -169,7 +171,7 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- the same length of life, other events
   function drawAny(g) {
     const k = clamp(v.any * 2), landed = +(v.land >= 1); if (k <= 0.01 || (v.rest <= 0.01 && landed >= 1)) return; const b = ctx.box, ph = ctx.phone, c = G.low, e = ease.inOut(v.any), h = (b.h - (ph ? 24 : 40)) / 3, band = ph ? 20 : c ? 26 : 52, px = b.w / LONG;
-    g.save(); g.globalAlpha = k; const Y = j => b.y + h * j + (ph ? 0.72 : 0.7) * h, told = smooth((v.any - 0.75) * 4), h1 = G.wp * 0.72, kr = k * v.rest;
+    g.save(); g.globalAlpha = k; const Y = j => b.y + h * j + (ph ? 0.72 : 0.7) * h, told = smooth((v.any - 0.75) * 4), h1 = G.wp * 0.72, kr = k * v.rest * told; // on the way back the first row flies alone, without the other rows and their words
     // the first row of the young, taken out of its block; in the last step it lands as the beginning of the wall
     if (landed < 1) { const q = SQ[1], l = v.land, k1 = k * (moved() ? v.rest : 1 - landed), x0 = lerp(G.rx, b.x, e), kk = lerp(lerp(G.k, px, e), b.w / ROW, l) * (LONG / (q.E / 10)), y = lerp(lerp(G.y[1] + G.band / 2, Y(0), e), G.wy + h1 / 2, l), t = lerp(lerp(G.band, band, e), h1, l); for (const p of q.P) { if (p.u0 >= q.E / 10) break; const u1 = Math.min(p.u0 + p.len, q.E / 10); g.globalAlpha = k1 * lerp(SOFT, 0.3, l); g.fillStyle = theme.age(q.a + p.a0 + p.len / 2); g.fillRect(x0 + p.u0 * kk + 0.5, y - t / 2, Math.max(0.6, (u1 - p.u0) * kk - 1.1), t); } g.globalAlpha = moved() ? k1 : k; const P = q.P.find(p => p.j === 0); dot(g, x0 + (q.E / 10) * kk - (ph ? 3 : 6) * e * (1 - l), y, lerp(lerp(G.band * 0.56, ph ? 7 : 14, e), h1 * 0.62, l) * (1 + 0.4 * Math.sin(Math.PI * v.beat)), theme.age(q.a + P.a0 + P.len), theme.ground, ph ? 1.6 : 2.5); }
     if (kr <= 0.01) { g.restore(); return; }
@@ -179,8 +181,8 @@ export default async function (ctx) {
     // people of 23: at a move the line goes on at another address
     { const y = Y(2), t = band * 0.4, off = band * 0.44, upto = up2; g.globalAlpha = kr * SOFT; g.fillStyle = theme.age(23.5); moves.concat(LONG).forEach((u1, j) => { const u0 = j ? moves[j - 1] : 0; if (u0 < upto) g.fillRect(b.x + u0 * px, y + track[j] * off - t / 2, (Math.min(u1, upto) - u0) * px, t); }); g.globalAlpha = kr; moves.forEach((u, j) => { if (u < upto) dot(g, b.x + u * px, y + track[j + 1] * off, ph ? 2.4 : 4.6, theme.ground, theme.age(23.5), ph ? 0.8 : 1.4); }); }
     const rows = [['People in their twenties, 1860 to 1869', 1, 'death'], ['Women aged 30, in 2023', births.length, 'births'], ['People turning 23, in 2024', moves.length, 'moves']];
-    rows.forEach(([name, n, what], j) => { const y = b.y + h * j + (ph ? 24 : c ? 32 : 48), a = j ? smooth((j > 1 ? v.moved : v.born) * 4) : told; text(g, name, b.x, y, { size: ph ? 14 : c ? 16 : 19, weight: 700, color: theme.ink, alpha: a }); const w = text(g, what, b.r, y, { size: ph ? 14 : 19, weight: 700, color: theme.ink, align: 'right', alpha: a }); const m = j === 1 ? births.filter(u => u <= up1).length : j ? moves.filter(u => u <= up2).length : n; text(g, String(m), b.r - w - (ph ? 5 : 9), y + (ph ? 1 : 3), { size: ph ? 24 : 46, weight: 800, face: 'display', color: theme.ink, align: 'right', alpha: a }); });
-    const y = b.b - (ph ? 12 : 14), mid = b.cx, tw = ph ? 62 : 72; g.globalAlpha = kr * told; arrow(g, mid - tw, y, b.x, y, theme.ink2, 1.5, 7); arrow(g, mid + tw, y, b.r, y, theme.ink2, 1.5, 7); text(g, '157 years lived', mid, y + 5, { size: ph ? 14 : 16, weight: 600, color: theme.ink, align: 'center' });
+    rows.forEach(([name, n, what], j) => { const y = b.y + h * j + (ph ? 24 : c ? 32 : 48), a = j ? smooth((j > 1 ? v.moved : v.born) * 4) : 1; text(g, name, b.x, y, { size: ph ? 14 : c ? 16 : 19, weight: 700, color: theme.ink, alpha: a }); const w = text(g, what, b.r, y, { size: ph ? 14 : 19, weight: 700, color: theme.ink, align: 'right', alpha: a }); const m = j === 1 ? births.filter(u => u <= up1).length : j ? moves.filter(u => u <= up2).length : n; text(g, String(m), b.r - w - (ph ? 5 : 9), y + (ph ? 1 : 3), { size: ph ? 24 : 46, weight: 800, face: 'display', color: theme.ink, align: 'right', alpha: a }); });
+    const y = b.b - (ph ? 12 : 14), mid = b.cx, tw = ph ? 62 : 72; g.globalAlpha = kr; arrow(g, mid - tw, y, b.x, y, theme.ink2, 1.5, 7); arrow(g, mid + tw, y, b.r, y, theme.ink2, 1.5, 7); text(g, '157 years lived', mid, y + 5, { size: ph ? 14 : 16, weight: 600, color: theme.ink, align: 'center' });
     g.restore();
   }
 
@@ -193,11 +195,16 @@ export default async function (ctx) {
     for (let a = 0; a <= 100; a += ph ? 50 : 20) { line(g, w.x, w.Y(a), w.r, w.Y(a), theme.rule, 1); text(g, String(a), w.x - 7, w.Y(a) + 5, { size, color: theme.ink2, align: 'right' }); }
     g.save(); g.beginPath(); g.rect(0, 0, w.X(Y0 + NY * v.sweep), ctx.H); g.clip(); stamp(g, WALLMAP); g.restore();
     for (let t = w.s < 1 ? 1900 : 1800; t <= (ph ? 1900 : w.s < 2 ? 1950 : 2000); t += ph ? 100 : 50) { line(g, w.X(t), w.b, w.X(t), w.b + 5, theme.ink3, 1.5); text(g, String(t), w.X(t), w.b + 19, { size, color: theme.ink2, align: 'center' }); } text(g, String(Y0), w.x, w.b + 19, { size, color: theme.ink2 }); text(g, '2024', w.r, w.b + 19, { size, color: theme.ink2, align: 'right' });
-    const you = ctx.you.get(); g.globalAlpha = shown * smooth(v.sweep * 10 - 9); if (you && you.born < 2024) { const t = you.born + 0.5, e = Math.min(2025 - t, 101); line(g, w.X(t), w.Y(0), w.X(t + e), w.Y(e), theme.you, 3); text(g, 'you', w.X(t) - 6, w.Y(0) - 6, { size: 15, weight: 700, color: theme.you, align: 'right', halo: theme.ground }); }
+    const you = ctx.you.get(), f = frameOf(), t = you && you.born < 2024 ? you.born + 0.5 : 0, e = Math.min(2025 - t, 101); g.globalAlpha = shown * smooth(v.sweep * 10 - 9); if (t) line(g, w.X(t), w.Y(0), w.X(t + e), w.Y(e), theme.you, 3);
 
     // the box is set down on the map
-    const f = frameOf(), set = shown * smooth(v.drop * 2.5), z = lerp(1.6, 1, v.drop), cx = f.x + f.W / 2, cy = f.y + f.H / 2; g.save(); g.translate(cx, cy); g.scale(z, z); g.translate(-cx, -cy); g.fillStyle = theme.ground; g.globalAlpha = set * 0.25; g.fillRect(f.x, f.y, f.W, f.H); g.globalAlpha = set;
-    g.strokeStyle = theme.ground; g.lineWidth = 6; g.strokeRect(f.x, f.y, f.W, f.H); g.strokeStyle = theme.ink; g.lineWidth = 2.5; g.strokeRect(f.x, f.y, f.W, f.H); if (f.off) line(g, f.x + f.W, f.y, f.hx, f.hy, theme.ink, 2); dot(g, f.hx, f.hy, ph ? 6 : 7, theme.ink, theme.ground, 2); g.restore(); g.globalAlpha = shown * v.say;
+    const set = shown * smooth(v.drop * 2.5), z = lerp(1.6, 1, v.drop), cx = f.x + f.W / 2, cy = f.y + f.H / 2; g.save(); g.translate(cx, cy); g.scale(z, z); g.translate(-cx, -cy); g.fillStyle = theme.ground; g.globalAlpha = set * 0.25; g.fillRect(f.x, f.y, f.W, f.H); g.globalAlpha = set;
+    g.strokeStyle = theme.ground; g.lineWidth = 6; g.strokeRect(f.x, f.y, f.W, f.H); g.strokeStyle = theme.ink; g.lineWidth = 2.5; g.strokeRect(f.x, f.y, f.W, f.H); if (f.off) line(g, f.x + f.W, f.y, f.hx, f.hy, theme.ink, 2); dot(g, f.hx, f.hy, ph ? 6 : 7, theme.ink, theme.ground, 2); g.restore();
+    if (t) { // the word beside the reader's line is left out while the edge of the box or its handle lies on it
+      const x = w.X(t) - 6, y = w.Y(0) - 6, r = f.x + f.W, low = f.y + f.H, apart = x + 4 < f.x || x - 30 > r || low < y - 15, inside = x - 30 > f.x && x + 4 < r && f.y < y - 15 && low > y + 3;
+      if ((apart || inside) && Math.hypot(f.hx - clamp(f.hx, x - 26, x), f.hy - clamp(f.hy, y - 11, y + 4)) > 12) text(g, 'you', x, y, { size: 15, weight: 700, color: theme.you, align: 'right', halo: theme.ground });
+    }
+    g.globalAlpha = shown * v.say;
 
     // one death's worth of life
     const q = count(st.y, st.ny, st.a, st.na), few = q.D < 29.5, big = ph ? 34 : c ? 46 : b.w < 640 ? 54 : 62, n = few ? 0 : Math.exp(v.ln), today = count(2015, 10, st.a, st.na), ty = num + big * 0.8; let x = b.x;

@@ -129,6 +129,8 @@ export default async function (ctx) {
     g.restore();
   }
 
+  const called = a => (me.mine ? `You, ${Math.floor(a)}` : `Born in ${me.born}, ${Math.floor(a)}`), large = () => (ctx.box.w < 290 ? 15 : 18);
+  const say = told => (told ? smooth((told.t - 150) / 250) : 1) * (ctx.step === 4 && z >= NAMES ? 0 : smooth((ctx.now - named - 1500) / 300)); // on the way back Anna is named first
   /** the reader's line, drawn as in chapter 1; far away it is a point with a number */
   function mine(g, th, c, foot, k = 1, front = NOW, dots = 1, rightLabel, told) {
     const col = me.mine ? th.you : th.ink, a = clamp(front - me.b, 0, me.age), s = c.s, x0 = foot[0], y0 = foot[1], x = x0 + a * s, y = y0 - a * s, far = smooth((z - 0.35) / 0.25);
@@ -137,28 +139,30 @@ export default async function (ctx) {
     // the future thins out like the people born in the same year; it has no end
     if (me.left && dots > 0.01 && front >= NOW) { const da = Math.max(0.2, 7 / s / Math.SQRT2), k0 = g.globalAlpha, end = told ? a + ((ctx.W - x) / s) * clamp((told.t - DOTS[0]) / DOTS[1]) : 112; for (let e = a + da; e < Math.min(112, end); e += da) { const l = me.left(e); if (l < 0.02) break; g.globalAlpha = k0 * l * dots; dot(g, x0 + e * s, y0 - e * s, 1.7, col); } g.globalAlpha = k0; }
     if (a * s > 5) dot(g, x0, y0, 5, col, th.ground, 2); dot(g, x, y, lerp(8, ctx.phone ? 5 : 7, far) * (told ? ease.out(clamp(told.t / 300)) : 1), col, th.ground, 3);
-    const name = me.mine ? `You, ${Math.floor(a)}` : `Born in ${me.born}, ${Math.floor(a)}`, o = { size: ctx.box.w < 290 ? 15 : 18, weight: 700, color: col, halo: th.ground, haloWidth: 7 };
-    const say = (told ? smooth((told.t - 150) / 250) : 1) * (ctx.step === 4 && z >= NAMES ? 0 : smooth((ctx.now - named - 1500) / 300)); // on the way back Anna is named first
-    if (rightLabel) { const young = me.age < 22, dx = young ? 11 : 15; text(g, name, x + dx, rightLabel(dx + wide(g, name, o.size, 700), y + (young ? (ctx.phone ? -26 : -14) : 6)), o); }
-    else if (front >= NOW || told) text(g, name, x - 14, y - 10, { ...o, align: 'right', alpha: (1 - far) * say });
-    if (far > 0) { const n = `about number ${Math.min(Math.floor(ALL), Math.round(me.e))} billion`; text(g, me.mine ? 'You,' : `Born in ${me.born},`, x - 16, y - 5, { ...o, size: ctx.phone ? 15 : 18, align: 'right', alpha: far }); text(g, n, x - 16, y + (ctx.phone ? 12 : 16), { ...o, size: ctx.phone ? 15 : 18, align: 'right', alpha: far }); }
+    const name = called(a), o = { size: large(), weight: 700, color: col, halo: th.ground, haloWidth: 7 };
+    if (rightLabel) { // a long name that would end up far above its point takes two lines beside it
+      const young = me.age < 22, dx = young ? 11 : 15, y1 = y + (young ? (ctx.phone ? -26 : -14) : 6), room = s => dx + wide(g, s, o.size, 700), lines = me.mine || y1 - rightLabel(room(name), y1, 1) < 30 ? [name] : name.split(/ (?=\d{4})/), yy = rightLabel(Math.max(...lines.map(room)), y1);
+      lines.forEach((s, i) => text(g, s, x + dx, yy - (lines.length - 1 - i) * o.size * 1.15, o));
+    } else if (front >= NOW || told) text(g, name, x - 14, y - 10, { ...o, align: 'right', alpha: clamp(1 - 2 * far) * say(told) });
+    if (far > 0.5) { const n = `about number ${Math.min(Math.floor(ALL), Math.round(me.e))} billion`, p = { ...o, size: ctx.phone ? 15 : 18, align: 'right', alpha: 2 * far - 1 }; text(g, me.mine ? 'You,' : `Born in ${me.born},`, x - 16, y - 5, p); text(g, n, x - 16, y + (ctx.phone ? 12 : 16), p); }
     g.restore();
   }
 
   /** Anna of the first chapter: a thin line in ink */
   const NAMES = 0.36; // the zoom at which a life is long enough again to have a name
-  function anna(g, th, c, foot, k) {
+  function anna(g, th, c, foot, k, [xm, ym, am]) { // (xm, ym, am: the reader's point, and how strong the name beside it is)
     k *= z >= NAMES ? 0 : smooth((ctx.now - named) / 250); if (k <= 0.01) return; const [x0, y0] = foot, x = x0 + ANNA.end * c.s, y = y0 - ANNA.end * c.s, left = ctx.box.x + (ctx.compact ? 25 : -2);
+    const push = am * smooth((21 - Math.abs(y - ym + 6)) / 6), xn = lerp(x - 11, Math.min(x - 11, xm - 22 - wide(g, called(me.age), large(), 700)), push); // beside a reader of her age her name makes room
     g.save(); g.beginPath(); g.rect(left, 0, ctx.W, ctx.H); g.clip(); g.globalAlpha *= k; const w = lerp(1.5, 2.5, smooth(z / 0.1)); line(g, x0, y0, x, y, th.ground, w + 3.5); line(g, x0, y0, x, y, th.ink, w); if (x0 > left) dot(g, x0, y0, 3, th.ink); dot(g, x, y, 4, th.ink, th.ground, 2); // (a little stronger in the crowd)
-    text(g, 'Anna, 1900 to 1984', x - 11, y - 4, { size: ctx.phone ? 14 : 16, weight: 600, color: th.ink, align: 'right', halo: th.ground }); g.restore();
+    text(g, 'Anna, 1900 to 1984', xn, y - 4, { alpha: clamp((y - 15) / 6), size: ctx.phone ? 14 : 16, weight: 600, color: th.ink, align: 'right', halo: th.ground }); g.restore();
   }
 
   /** the grid of chapter 1 */
   function grid(g, th, c, k, room = 0, told) { // room: 1 takes away the years that stand too close to “today” and to 2100
-    if (k <= 0.01) return; const { W, H, box: b } = ctx, { x: xn, y: y0, s } = c, x0 = b.x + (ctx.compact ? 24 : 0), dT = s > 7.5 ? 10 : b.w < 290 && s < 1.85 ? 40 : 20, dA = s > 5 ? 10 : 20, go = (v, dense, end) => (!told || end || v % 20 === 0 ? 1 : clamp((s - dense) * 0.7)), tx = told ? xn - (NOW - told.front) * s : 0, year = told ? smooth((told.t - 150) / 250) * (1 - smooth((told.t - LIVED - 200) / 300)) : 0; // the tens go when the view gets wide
+    if (k <= 0.01) return; const { W, H, box: b } = ctx, { x: xn, y: y0, s } = c, x0 = b.x + (ctx.compact ? 24 : 0), dT = s > 7.5 ? 10 : s > 1.7 ? 20 : 40, dA = s > 5 ? 10 : 20, go = (v, dense, end) => (!told || end || v % 20 === 0 ? 1 : clamp((s - dense) * 0.7)), tx = told ? xn - (NOW - told.front) * s : 0, year = told ? smooth((told.t - 150) / 250) * (1 - smooth((told.t - LIVED - 200) / 300)) : 0; // the tens go when the view gets wide
     g.save(); g.globalAlpha *= k;
     for (let a = 0; a <= Math.min(110, y0 / s); a += dA) { const y = y0 - a * s, q = go(a, 5, C0.s > 5) * clamp((y - 7) / 4); g.save(); g.globalAlpha *= q; line(g, x0, y, W, y, th.rule, 1); text(g, a ? String(a) : 'age 0', x0 - 8, y + 5, { size: 14, color: th.ink2, align: 'right' }); g.restore(); }
-    for (let t = Math.ceil((NOW - (xn - x0) / s) / dT) * dT; xn + (t - NOW) * s < W; t += dT) { const x = xn + (t - NOW) * s, q = go(t, 7.5, C0.s > 7.5); g.save(); g.globalAlpha *= q; line(g, x, y0, x, 0, th.rule, 1); if (x < W - 40) text(g, String(t), x, y0 + 21, { size: 14, color: th.ink2, align: 'center', alpha: (t === 2100 || Math.abs(x - xn) < 44 ? 1 - room : 1) * (1 - year * smooth((56 - Math.abs(x - tx)) / 12)) }); g.restore(); }
+    for (let t = Math.ceil((NOW - (xn - x0) / s) / dT) * dT; xn + (t - NOW) * s < W; t += dT) { const x = xn + (t - NOW) * s, q = go(t, 7.5, C0.s > 7.5) * (t % 40 ? clamp((s - 1.7) * 7) : 1); g.save(); g.globalAlpha *= q; line(g, x, y0, x, 0, th.rule, 1); if (x < W - 40) text(g, String(t), x, y0 + 21, { size: 14, color: th.ink2, align: 'center', alpha: (t === 2100 || Math.abs(x - xn) < 44 ? clamp(1 - room / 0.8) : 1) * (1 - year * smooth((56 - Math.abs(x - tx)) / 12)) }); g.restore(); }
     line(g, x0, y0, W, y0, th.ink3, 1.5);
     if (year > 0) { line(g, tx, y0, tx, y0 - (told.front - me.b) * s, theme.ink3, 1.5, [3, 4]); text(g, String(Math.floor(told.front)), tx, y0 + 22, { size: 18, weight: 800, face: 'display', color: th.ink, align: 'center', alpha: year }); }
     g.restore();
@@ -175,8 +179,9 @@ export default async function (ctx) {
   function numbers(g) { // above the points
     const k = smooth((z - 0.07) / 0.06) * v.crowd; if (k <= 0.01) return; const b = ctx.box, { T, lo, right, X, top, base } = G, tight = !ctx.compact && b.w < 800, big = ctx.phone ? Math.min(30, b.w * 0.1) : clamp(b.w * 0.052, 34, 60), y = b.y + (ctx.phone ? 14 : big * 0.62), sm = ctx.phone ? 13 : 16, n = ALL - lo, yrs = +T.toPrecision(2);
     g.save(); g.globalAlpha *= k; const o = { size: big, weight: 800, face: 'display', color: theme.ink }, c = { size: sm, color: theme.ink2, weight: 500 };
-    text(g, `${Math.floor(n)} billion`, b.x - 2, y, o); text(g, `born in ${b.w < 290 ? '' : 'the last '}${fmt.int(z > 0.995 ? 192000 : yrs)} years,`, b.x, y + sm * 1.35 + 2, c); text(g, tight ? 'a rough estimate.' : 'a rough estimate. One point is ten million people', b.x, y + sm * 2.6 + 2, c); if (tight) text(g, 'One point is ten million people', b.x, y + sm * 3.85 + 2, c);
-    text(g, `${fmt.num(living / 1e9, 1)}${ctx.phone ? ' bn' : ' billion'}`, right, y, { ...o, align: 'right' }); text(g, `alive now, one in ${Math.round((n * 1e9) / living)}`, right, y + sm * 1.35 + 2, { ...c, align: 'right' });
+    const born = `${Math.floor(n)} billion`, since = `born in ${b.w < 290 ? '' : 'the last '}${fmt.int(z > 0.995 ? 192000 : yrs)} years,`; text(g, born, b.x - 2, y, o); text(g, since, b.x, y + sm * 1.35 + 2, c); text(g, tight ? 'a rough estimate.' : 'a rough estimate. One point is ten million people', b.x, y + sm * 2.6 + 2, c); if (tight) text(g, 'One point is ten million people', b.x, y + sm * 3.85 + 2, c);
+    const alive = `${fmt.num(living / 1e9, 1)}${ctx.phone ? ' bn' : ' billion'}`, one = `alive now, one in ${Math.round((n * 1e9) / living)}`, x = Math.max(right, b.x + Math.max(wide(g, born, big, 800, 'display') + wide(g, alive, big, 800, 'display'), wide(g, since, sm, 500) + wide(g, one, sm, 500)) + 14); // on a narrow stage today begins too far left for two numbers side by side
+    text(g, alive, x, y, { ...o, align: 'right' }); text(g, one, x, y + sm * 1.35 + 2, { ...c, align: 'right' });
     const half = smooth((z - 0.93) / 0.07); if (half > 0 && !ctx.compact) { const x = X(when(ALL / 2), ALL / 2), d = tight ? 21 : 0; g.globalAlpha *= half; line(g, x, b.y + 6, x, base, theme.ink, 1.5); text(g, 'half of all people', x + 9, b.y + d + 18, { size: 16, weight: 700, color: theme.ink }); text(g, 'were born by then,', x + 9, b.y + d + 37, c); text(g, 'about the year 200', x + 9, b.y + d + 56, c); }
     g.restore();
   }
@@ -187,22 +192,22 @@ export default async function (ctx) {
     g.save(); g.globalAlpha *= k; line(g, xc, y + 6, xc, y - up * s, theme.ink, 2.5); text(g, String(Math.floor(me.cut)), xc, y - up * s - 9, { size: 18, weight: 800, face: 'display', color: theme.ink, align: 'center', halo: theme.ground });
     const q = ctx.still ? 1 : front < NOW ? 0 : run ? clamp((ctx.stepTime - RUN) / 500) : 1, bx = x + (ctx.phone ? 9 : 14), sz = ctx.phone ? 15 : 17, bn = n => (n >= 9.95e8 ? fmt.num(n / 1e9, 1) + (ctx.phone ? ' bn' : ' billion') : fmt.int(+(n / 1e6).toPrecision(2)) + (ctx.phone ? ' m' : ' million'));
     const here = w.count(late, Infinity, MID);
-    const side = (a0, a1, n, l) => { if (n < 3e7) return; const y0 = y - a0 * s, y1 = y - a1 * s, ym = clamp((y0 + y1) / 2, ctx.box.y + 26, y - 12); line(g, bx, y0 - 1.5, bx, y1 + 1.5, theme.ink, 2); text(g, bn(n), bx + 8, ym - 2, { size: sz, weight: 800, color: theme.ink, halo: theme.ground }); text(g, l, bx + 8, ym + sz, { size: sz - 2, color: theme.ink2, halo: theme.ground }); };
+    const side = (a0, a1, n, l) => { if (n < 3e7) return; const y0 = y - a0 * s, y1 = y - a1 * s, ym = clamp((y0 + y1) / 2, ctx.box.y + 26, y - sz - 5); line(g, bx, y0 - 1.5, bx, y1 + 1.5, theme.ink, 2); text(g, bn(n), bx + 8, ym - 2, { size: sz, weight: 800, color: theme.ink, halo: theme.ground }); text(g, l, bx + 8, ym + sz, { size: sz - 2, color: theme.ink2, halo: theme.ground }); };
     g.globalAlpha *= q; side(late, 101, here, me.born < 1950 ? 'of 1950' : ctx.phone ? 'were here' : 'were here then'); side(0, late, living - here, 'came since'); g.restore();
   }
 
   // ---------------------------------------------------------------- morning
   const probe = ctx.root.appendChild(h('i', { class: 'light p1', hidden: true })), css = getComputedStyle(probe), day = Object.fromEntries([['ground', 'ground'], ['ink', 'ink'], ['ink2', 'ink-2'], ['ink3', 'ink-3'], ['rule', 'rule'], ['you', 'you']].map(([k, n]) => [k, css.getPropertyValue('--' + n).trim()])), sun = ageLUT('light'); probe.remove();
   day.age = a => { const i = clamp(Math.floor(a), 0, 100) * 3; return `rgb(${sun[i]},${sun[i + 1]},${sun[i + 2]})`; };
-  const CLIMB = 13000, START = 5300, reach = 2100 - NOW, wide = (g, s, size, weight) => { g.save(); g.font = font(size, weight); const w = g.measureText(s).width; g.restore(); return w; };
+  const CLIMB = 13000, START = 5300, reach = 2100 - NOW, wide = (g, s, size, weight, face) => { g.save(); g.font = font(size, weight, face); const w = g.measureText(s).width; g.restore(); return w; };
   function morning(g) {
     const b = ctx.box, c = between(C0, C5(me.age), v.pan), at = a => [c.x + a * c.s, c.y - a * c.s], t = ctx.stepTime - START, a = clamp(t / CLIMB) * reach;
     const [x2, y2] = at(reach), size = ctx.phone ? 14 : 17, off = ctx.phone ? 14 : 22, rows = ctx.phone ? ['expected here, UN projection', 'expected here (UN)'] : ['are expected to see this year', 'are expected here'], here = rows.find(r => x2 - off - wide(g, r, size, 500) > c.x + 4) || rows[1];
     /** the height of the reader's name: above the dots of the new line, which will rise at 45 degrees, and clear of the words at 2100. It glides there while the camera comes to rest */
-    const free = (w, y) => { const up = y2 - (ctx.phone ? 45 : 52), low = y2 + 9; let to = Math.min(y, c.y - w - 14); if (to > up && to < low && c.x + w + 8 > x2 - off - wide(g, here, size, 500)) to = to - up < low - to ? up : low; return lerp(y, to, smooth((v.pan - 0.6) / 0.4)); };
+    const free = (w, y, k = smooth((v.pan - 0.6) / 0.4)) => { const up = y2 - (ctx.phone ? 45 : 52), low = y2 + 9; let to = Math.min(y, c.y - w - 14); if (to > up && to < low && c.x + w + 8 > x2 - off - wide(g, here, size, 500)) to = to - up < low - to ? up : low; return lerp(y, to, k); };
     const k = clamp((v.pan - 0.8) / 0.2); g.fillStyle = day.ground; g.fillRect(0, 0, ctx.W, ctx.H); grid(g, day, c, 1, v.pan);
     g.save(); g.globalAlpha = k; line(g, c.x, c.y + 6, c.x, c.y - 100 * c.s, day.ink3, 1.5, [3, 4]); g.restore();
-    g.save(); g.beginPath(); if (ctx.compact && v.pan > 0.9) { g.arc(c.x, c.y - me.age * c.s, 9, 0, 6.284); g.rect(c.x, 0, ctx.W, ctx.H); } else g.rect(ctx.compact ? b.x + 24 : b.x - 2, 0, ctx.W, ctx.H); g.clip(); anna(g, day, c, [c.x + (ANNA.b - NOW) * c.s, c.y], 1 - clamp(v.pan * 3)); mine(g, day, c, [c.x - me.age * c.s, c.y], 1, NOW, 1 - v.pan, v.pan > 0.5 && free); g.restore();
+    g.save(); g.beginPath(); if (ctx.compact && v.pan > 0.9) { g.arc(c.x, c.y - me.age * c.s, 9, 0, 6.284); g.rect(c.x, 0, ctx.W, ctx.H); } else g.rect(ctx.compact ? b.x + 24 : b.x - 2, 0, ctx.W, ctx.H); g.clip(); anna(g, day, c, [c.x + (ANNA.b - NOW) * c.s, c.y], 1 - clamp(v.pan * 3), [c.x, c.y - me.age * c.s, 1]); mine(g, day, c, [c.x - me.age * c.s, c.y], 1, NOW, 1 - v.pan, v.pan > 0.5 && free); g.restore();
     if (k > 0) {
       g.save(); g.globalAlpha = k; line(g, x2, c.y, x2, y2 - (ctx.phone ? 34 : 60), day.ink, 1.5);
       if (!ctx.phone) text(g, 'UN projection', x2, y2 - 68, { size: 14, color: day.ink2, align: 'center' }); text(g, '2100', x2, c.y + 22, { size: 16, weight: 800, color: day.ink, align: 'center', halo: day.ground, haloWidth: 9 }); text(g, 'today', c.x, c.y + 22, { size: 16, weight: 800, color: day.ink, align: 'center', halo: day.ground, haloWidth: 9 }); g.restore();
@@ -251,9 +256,9 @@ export default async function (ctx) {
     if (v.dawn < 1) {
       g.save(); g.beginPath(); g.rect(0, 0, W, Math.max(0, edge)); g.clip();
       const near = 1 - clamp(z / 0.05), fade = ctx.step === 4 ? smooth(z / 0.3) : 1; g.globalAlpha = 1; const keep = v.crowd; grid(g, theme, G.c, 1 - clamp(z / 0.035), 0, told);
-      if (near > 0) { const { x, y, s } = G.c; g.globalAlpha = near; line(g, x, y, x, y - 104 * s, theme.ink3, 1.5, [3, 4]); const old = Math.abs(104 - me.age) * s < 40; text(g, 'today', old ? Math.min(x + 6, W - 40) : x - 6, y - 104 * s + 4, { alpha: old ? 1 - v.room : (NOW - me.cut) * s < 80 ? 1 - v.cut : 1, size: 14, color: theme.ink2, align: old ? 'left' : 'right', halo: theme.ground }); /* out of the way of a reader over 90 */ g.globalAlpha = 1; }
+      if (near > 0) { const { x, y, s } = G.c; g.globalAlpha = near; line(g, x, y, x, y - 104 * s, theme.ink3, 1.5, [3, 4]); const old = Math.abs(104 - me.age) * s < 40; text(g, 'today', old ? Math.min(x + 6, W - 40) : x - 6, y - 104 * s + 4, { alpha: clamp((y - 104 * s - 7) / 6) * (old ? 1 - v.room : (NOW - me.cut) * s < 80 ? 1 - v.cut : 1), size: 14, color: theme.ink2, align: old ? 'left' : 'right', halo: theme.ground }); /* out of the way of a reader over 90 */ g.globalAlpha = 1; }
       if (fade < 1) v._c.crowd.v = keep * fade; years(g, clamp((z - 0.035) / 0.035)); crowd(g, front); numbers(g); if (fade < 1) v._c.crowd.v = keep; guard(g, front);
-      g.beginPath(); g.rect(ctx.box.x - 2, 0, W, H); g.clip(); const f = [G.X(me.b, me.e), G.Y(0.46)]; anna(g, theme, { s: G.s }, [G.X(ANNA.b, E(ANNA.b)), G.Y(0.16)], v.anna); mine(g, theme, { s: G.s }, f, 1, front, (1 - v.room) * (1 - smooth(z / 0.12)), false, told);
+      g.beginPath(); g.rect(ctx.box.x - 2, 0, W, H); g.clip(); const f = [G.X(me.b, me.e), G.Y(0.46)], up = clamp(front - me.b, 0, me.age) * G.s; anna(g, theme, { s: G.s }, [G.X(ANNA.b, E(ANNA.b)), G.Y(0.16)], v.anna, [f[0] + up, f[1] - up, say(told)]); mine(g, theme, { s: G.s }, f, 1, front, (1 - v.room) * (1 - smooth(z / 0.12)), false, told);
       g.restore();
     }
     if (v.dawn > 0) {

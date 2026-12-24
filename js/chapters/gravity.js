@@ -33,9 +33,9 @@ export default async function (ctx) {
   const young = tokyo.map(m => sum(m.slice(15, 30)));
   { const half = [P.length >> 1, P.length - (P.length >> 1)], list = tokyo.flatMap((m, d) => whole(m, half[d], new Array(100).fill(0)).flatMap((n, a) => Array.from({ length: n }, (_, k) => ({ b: a, up: d ? -1 : 1, kb: k })))).sort((p, q) => p.b - q.b || q.up - p.up); P.forEach((p, i) => Object.assign(p, list[i])); }
 
-  let b, X, per, base, wallH, pitch, r1, mid, wallPic = null;
+  let b, X, per, base, wallH, pitch, r1, mid, low, foot, wallPic = null;
   function layoutAges() {
-    b = ctx.box; const x0 = b.x + (ctx.phone ? 24 : 34); X = linear([0, 100], [x0, b.r]); per = (b.r - x0) / 100; base = b.b - (ctx.compact ? 26 : 34);
+    b = ctx.box; low = ctx.phone && b.h < 282; foot = b.b + (low ? 6 : 0); const x0 = b.x + (ctx.phone ? 24 : 34); X = linear([0, 100], [x0, b.r]); per = (b.r - x0) / 100; base = b.b - (ctx.compact ? 26 : 34);
     wallH = Math.min(base - b.y - (ctx.phone ? 6 : 10), OF * 3.4); pitch = Math.min(per * (ctx.phone ? 2 : 1.5), (base - b.y - (ctx.compact ? 46 : 110)) / 40); r1 = Math.min(per, pitch) * 0.46; wallPic = null;
     const up = Math.max(...P.filter(p => p.up > 0).map(p => p.kb)) + 1, down = Math.max(...P.filter(p => p.up < 0).map(p => p.kb)) + 1; const room = b.h - (up + down) * pitch - 46; mid = b.y + up * pitch + Math.max(ctx.phone ? 20 : 34, room * 0.5);
   }
@@ -57,7 +57,7 @@ export default async function (ctx) {
     const th = ((1 - ease.inOut(v.turn)) * Math.PI) / 2, L = lerp(Math.min(base - b.y - 4, 100 * per), 100 * per, v.turn), y0 = lerp(base, mid + 1, ease.inOut(v.split)), x0 = X(0), flat = v.turn >= 1;
     if (v.wall > 0 && v.fade < 1) { const { c, w, h } = wall(), top = a => ease.out(clamp(v.wall * 1.6 - (0.6 * a) / 100)) * h; g.save(); g.beginPath(); g.moveTo(x0, base); for (let a = 0; a <= 100; a += 2) g.lineTo(X(a), base - 6 - top(a)); g.lineTo(X(100), base); g.clip(); g.globalAlpha = a1 * (1 - v.fade); g.drawImage(c, x0, base - 6 - h, w, h); g.restore(); }
     // the axis of the curve
-    if (v.fall > 0.3) { const k = smooth((v.fall - 0.3) / 0.5) * (1 - v.split) * a1, size = ctx.phone ? 13 : 14; for (const q of [5, 10, 15, 20]) { const y = base - 6 - (q / 0.5) * pitch; g.globalAlpha = k; line(g, x0, y, b.r, y, theme.rule, 1); text(g, q + '%', x0 - 7, y + 5, { size, color: theme.ink2, align: 'right' }); if (q === 20) text(g, ctx.phone ? 'moved' : 'moved within the year', x0, y - 8, { size, color: theme.ink2 }); } g.globalAlpha = a1; }
+    if (v.fall > 0.3) { const k = smooth((v.fall - 0.3) / 0.5) * (1 - smooth(v.split * 3)) * a1, size = ctx.phone ? 13 : 14; for (const q of [5, 10, 15, 20]) { const y = base - 6 - (q / 0.5) * pitch; g.globalAlpha = k; line(g, x0, y, b.r, y, theme.rule, 1); text(g, q + '%', x0 - 7, y + 5, { size, color: theme.ink2, align: 'right' }); if (q === 20) text(g, ctx.phone ? 'moved' : 'moved within the year', x0, y - 8, { size, color: theme.ink2 }); } g.globalAlpha = a1; }
     if (v.wall > 0.1) { let age = -1; g.lineCap = 'round'; for (const p of P) { const s = spot(p), a = Math.round(lerp(p.a, p.b, s)), shown = v.fall > 0 ? 1 : ease.out(clamp(v.wall * 1.6 - (0.6 * p.a) / 100)) * wallH >= base - 6 - p.y; if (!shown) continue; if (a !== age) { if (age >= 0) g.stroke(); g.beginPath(); g.strokeStyle = theme.age(a + 0.5); g.lineWidth = p.r * 2; age = a; } g.moveTo(p.x, p.y); g.lineTo(p.x + 0.01, p.y); } if (age >= 0) g.stroke(); }
     g.save(); g.translate(x0, y0); g.rotate(-th); ageStrip(g, 0, L, 0, theme, { height: 5 }); g.restore();
     const size = ctx.phone ? 13 : 14; if (v.split < 0.02 || v.split > 0.98) for (const q of [0, 20, 40, 60, 80, 100]) { const s = (q / 100) * L, x = x0 + s * Math.cos(th) + 16 * Math.sin(th), y = y0 - s * Math.sin(th) + (v.split > 0.5 ? 0 : 21) * Math.cos(th) + 5 * Math.sin(th); if (v.split < 0.5) text(g, flat && !q ? 'age 0' : String(q), x, y, { size, weight: 600, color: theme.ink2, align: flat && q ? (q === 100 ? 'right' : 'center') : 'left' }); }
@@ -68,7 +68,7 @@ export default async function (ctx) {
   function notesPile(g, big) {
     const x = b.x + b.w * (ctx.phone ? 0.42 : 0.44), y = b.y + (big ? 62 : ctx.phone ? 34 : 44), size = ctx.phone ? 14 : 17, ink = theme.ink;
     text(g, '1 in 5', x, y, { size: ctx.phone ? 36 : big ? 76 : 54, weight: 800, face: 'display', color: ink });
-    text(g, ctx.phone ? '21-year-olds moved within' : '21-year-olds in Sweden moved to', x, y + size * 1.55, { size, weight: 600, color: theme.ink2 }); text(g, ctx.phone ? 'a year, Sweden 2024' : 'another municipality in 2024', x, y + size * 2.85, { size, weight: 600, color: theme.ink2 });
+    text(g, ctx.phone ? '21-year-olds moved within' : '21-year-olds in Sweden moved to', x, y + size * 1.55, { size, weight: 600, color: theme.ink2, halo: theme.ground }); text(g, ctx.phone ? 'a year, Sweden 2024' : 'another municipality in 2024', x, y + size * 2.85, { size, weight: 600, color: theme.ink2, halo: theme.ground });
     const lab = (a, n, lines, dx, dy, al = 'left') => { const px = X(a + 0.5), py = YP(n) - 4; line(g, px, py - 3, px + dx * 0.7, py - dy + 4, theme.ink2, 1.3); lines.forEach((s, i) => text(g, s, px + dx, py - dy + (i - lines.length + 1) * size * 1.2, { size: size - 1, weight: i ? 500 : 700, color: i ? theme.ink2 : ink, align: al, halo: theme.ground })); };
     lab(1, 13, ctx.phone ? ['age 1', '1 in 15'] : ['age 1: 1 in 15', 'with their', 'parents'], ctx.phone ? 0 : 2, ctx.phone ? 26 : 34);
     lab(35, 13, ['age 35: 1 in 15'], ctx.phone ? 14 : 30, ctx.phone ? 24 : 34); lab(80, 2, ['age 80: 1 in 100'], ctx.phone ? -6 : 0, ctx.phone ? 34 : 50, 'center');
@@ -181,9 +181,9 @@ export default async function (ctx) {
   function* layoutMaps() {
     const big = !ctx.compact, ph = ctx.phone, sw = ph ? b.w * 0.56 : big ? Math.min(b.w * 0.56, 520) : b.w * 0.55, wh = b.h * (ph ? 0.6 : big ? 0.7 : 0.66);
     for (const N of [SWE, WLD]) { people(N); for (const w of [[0, 0], [1, 0], [1, 1]]) { yield; const c = yield* dealing(N, ...w); N.dealt.set(w.join(' '), c); } yield; }
-    yield* settle(SWE, { x: b.x - (ph ? 8 : 6), y: b.y - (ph ? 4 : 20), w: sw, h: b.h + (ph ? 2 : 34), pad: ph ? 14 : 26 }, p => [p.lon * 0.47, -p.lat], big ? Math.min(2.75, b.h / 290) : ph ? 1.95 : 1.9);
+    yield* settle(SWE, { x: b.x - (ph ? 8 : 6), y: b.y - (ph ? 4 : 20), w: sw, h: b.h + (ph ? 2 : 34), pad: ph ? 14 : 26 }, p => [p.lon * 0.47, -p.lat], big ? Math.min(2.75, b.h / 290) : ph ? Math.min(1.95, b.h / 150) : 1.9);
     yield* settle(WLD, { x: b.x - 4, y: b.y - (ph ? 10 : 20), w: b.w + 8, h: wh, pad: ph ? 14 : 30 }, p => [p.lon * Math.cos((p.lat * Math.PI) / 260), -p.lat * 1.25], big ? Math.min(2.6, b.w / 330) : ph ? 1.35 : b.w / 330);
-    panel = { S: { x: b.x + sw + (ph ? 2 : 34), y: b.y + (big ? 10 : 0), w: b.w - sw - (ph ? 0 : 34) }, W: { x: b.x, y: b.y + wh - (ph ? 0 : 4), w: b.w } };
+    panel = { S: { x: b.x + sw + (ph ? 2 : 34), y: b.y + (big ? 10 : 0), w: b.w - sw - (ph ? 0 : 34) }, W: { x: b.x, y: b.y + wh - (ph ? 0 : 4), w: b.w, sky: Math.max(...WLD.at.map(a => a.y + a.R)) } };
   }
 
   const DASH = [3.5, 3.5], wrongInk = () => theme.ink2, lawful = WLD.arrive(1, 1), ghosts = ['IND', 'CHN'].map(c => [id(c), lawful[id(c)]]);        // the pools of the law that vanish in step 6
@@ -217,8 +217,8 @@ export default async function (ctx) {
   }
 
   // names and the side of the pool on which they stand
-  const NAMES = { S: { Stockholm: 'r', Skåne: 'b', 'Västra Götaland': 't', Uppsala: 'r', Gotland: 'b', Norrbotten: 't', Jämtland: 't', Västerbotten: 'r' }, W: { USA: 't', IND: 'b', CHN: 't', DEU: 't', SAU: 'b', RUS: 't', GBR: 'l', CAN: 'r', AUS: 'b', BRA: 'r' } }, FEW = ['Stockholm', 'Skåne', 'Norrbotten', 'USA', 'IND', 'CHN', 'DEU', 'AUS'];
-  const SHORT = { USA: 'United States', GBR: 'UK' }, TOLD = ['USA', 'IND', 'CHN'];
+  const NAMES = { S: { Stockholm: 'r', Skåne: 'b', 'Västra Götaland': 't', Uppsala: 'r', Gotland: 'r', Norrbotten: 't', Jämtland: 't', Västerbotten: 'r' }, W: { USA: 't', IND: 'b', CHN: 't', DEU: 't', SAU: 'b', RUS: 't', CAN: 'r', AUS: 'b', BRA: 'r' } }, FEW = ['Stockholm', 'Skåne', 'Norrbotten', 'USA', 'IND', 'CHN', 'DEU', 'AUS'];
+  const SHORT = { USA: 'United States' }, TOLD = ['USA', 'IND', 'CHN'];
   /** where a line of half width h goes, so that it lies on nobody else's ring: [aside, away from its own ring] */
   const aside = (N, j, x, y, h, size, up) => {
     const near = N.at.filter((a, i) => i !== j && (a.R > 1.5 || N.hold[i])); let to = [0, 0], best = -1e9;
@@ -227,32 +227,36 @@ export default async function (ctx) {
   function names(g, k) {
     const W = v.world > 0.5, N = W ? WLD : SWE, ph = ctx.phone, size = ph ? 13 : 15, alpha = k * Math.abs(v.world * 2 - 1);
     for (let [n, side] of Object.entries(NAMES[W ? 'W' : 'S'])) {
-      if (ph && !FEW.includes(n)) continue; if (ctx.compact && ['CAN', 'GBR', 'SAU', 'Västra Götaland', 'Gotland'].includes(n)) continue; if (ph && n === 'Norrbotten') side = 'l'; if (n === 'AUS' && v.hill > 0.5 && st.won.W) continue; if (b.w < 330 && (n === 'Stockholm' || (n === 'DEU' && v.real > 0.5))) continue; const j = W ? id(n) : SWE.p.findIndex(p => p.name === n), a = N.at[j], R = Math.max(a.R, N.c * Math.sqrt(W ? Math.max(N.hold[j], (lawful[j] / N.U) * (TOLD.includes(n) ? 1 : 1 - v.real)) : Math.max(N.hold[j], N.m / N.n))) + 4, x = a.x + (side === 'l' ? -R - 2 : side === 'r' ? R + 2 : 0), y = a.y + (side === 't' ? -R - 3 : side === 'b' ? R + size * 0.9 : 5), o = { size, weight: 600, color: theme.ink, align: side === 'l' ? 'right' : side === 'r' ? 'left' : 'center', halo: theme.ground, haloWidth: 5 };
+      if (ph && !FEW.includes(n)) continue; if (ctx.compact && ['CAN', 'SAU', 'Västra Götaland', 'Gotland'].includes(n)) continue; if (ph && n === 'Norrbotten') side = 'l'; const j = W ? id(n) : SWE.p.findIndex(p => p.name === n), a = N.at[j], name = SHORT[n] || N.p[j].name, R = Math.max(a.R, N.c * Math.sqrt(W ? Math.max(N.hold[j], (lawful[j] / N.U) * (TOLD.includes(n) ? 1 : 1 - v.real)) : Math.max(N.hold[j], N.m / N.n))) + 4; g.font = font(size, 600); const half = g.measureText(name).width / 2, x = side === 'l' ? a.x - R - 2 : side === 'r' ? a.x + R + 2 : Math.max(a.x, half + 6), y = a.y + (side === 't' ? -R - 3 : side === 'b' ? R + size * 0.9 : 5), o = { size, weight: 600, color: theme.ink, align: side === 'l' ? 'right' : side === 'r' ? 'left' : 'center', halo: theme.ground, haloWidth: 5 };
+      if (W && v.hill > 0.5 && st.won.W && (n === 'AUS' || y > panel.W.y - 20)) continue;                    // the words at the top of the hill need the place
+      // a phone names Stockholm only between bars or axis and the key; Canada and Germany have a name where the word does not cover another large pool
+      if (n === 'CAN' || n === 'DEU' ? low || N.at.some((c, i) => i !== j && c.R > a.R / 2 && Math.hypot(Math.max(0, Math.abs(c.x - x - (n === 'CAN' ? half : 0)) - half), Math.max(0, Math.abs(c.y - y + 5) - 5)) < c.R - 1) : n === 'Stockholm' ? ph && (y - size < (v.hill > 0.5 ? Math.min(b.y + 236, foot - 94) + 20 : b.y + (low ? 175 : 211)) || y > foot - 73) : low && n === 'AUS' && v.real > 0.5) continue;
       const told = W && v.real > 0.01 && TOLD.includes(n) && !(ph && n === 'CHN'), up = told && side === 't' ? size * 1.2 : 0; let dx = 0, dy = 0;
-      if (told) { const m = x => fmt.num(x / 1e6, x < 1e7 ? 1 : 0), str = `${m(N.into[j])} million, law ${m(lawful[j])}`, y2 = y - up + size * 1.2; g.font = font(size, 600); const h = g.measureText(str).width / 2, x2 = Math.max(x, h + 8); [dx, dy] = aside(N, j, x2, y2, h, size, side === 't'); text(g, str, x2 + dx, y2 + dy, { ...o, color: theme.ink2, alpha: alpha * v.real }); }
-      text(g, SHORT[n] || (W ? N.p[j].name : n), x + dx * v.real, y + (dy - up) * v.real, { ...o, alpha });
+      if (told) { const m = x => fmt.num(x / 1e6, x < 1e7 ? 1 : 0), str = `${m(N.into[j])} million, law ${m(lawful[j])}`, y2 = y - up + size * 1.2, h = g.measureText(str).width / 2, x2 = Math.max(x, h + 8); [dx, dy] = aside(N, j, x2, y2, h, size, side === 't'); text(g, str, x2 + dx, y2 + dy, { ...o, color: theme.ink2, alpha: alpha * v.real }); }
+      text(g, name, x + dx * v.real, y + (dy - up) * v.real, { ...o, alpha });
     }
   }
 
   // ---------------------------------------------------------------- numbers beside the map
   function board(g) {
     const k = v.map; if (k < 0.01) return; const W = v.world > 0.5, ph = ctx.phone, big = !ctx.compact, N = W ? WLD : SWE, q = W ? panel.W : panel.S, a = k * Math.abs(v.world * 2 - 1), num = ph ? 40 : big ? 92 : 62, size = ph ? 13 : 16, old = 1 - clamp(v.real / 0.09), fresh = clamp((v.real - 0.5) * 2); g.save(); g.globalAlpha = a;                    // with 700 ms: gone after 200, there from 350
-    const what = W ? 'country' : 'county', nx = q.x, ny = q.y + num * 0.82, wide = W ? q.w * (ph ? 0.4 : 0.36) : q.w;
+    const what = W ? 'country' : 'county', nx = q.x, ny = q.y + num * 0.82, beside = !ph || (low && !W), gap = ph ? 8 : 12, wide = (W ? q.w * (b.w < 700 ? 0.46 : 0.42) - 14 : q.w) - gap;
     if (v.now > 0.004) {
-      g.globalAlpha = a * old; text(g, String(Math.round(v.now * 100)), nx, ny, { size: num, weight: 800, face: 'display', color: theme.accent }); g.font = font(num, 800, 'display'); const w = g.measureText(String(Math.round(v.now * 100))).width;
-      if (ph) { text(g, 'of 100 in the', nx, ny + 19, { size, weight: 600, color: theme.ink }); text(g, 'right ' + what, nx, ny + 35, { size, weight: 600, color: theme.ink }); } else { text(g, 'of 100 in the', nx + w + 12, ny - size * 1.25, { size: size + 2, weight: 600, color: theme.ink }); text(g, 'right ' + what, nx + w + 12, ny, { size: size + 2, weight: 600, color: theme.ink }); }
+      const s = String(Math.round(v.now * 100)), o = { size: size + (ph ? 0 : 2), weight: 600, color: theme.ink }, len = (t, ...f) => { g.font = font(...f); return g.measureText(t).width; };
+      const fit = beside ? Math.min(1, (wide - len('right ' + what, o.size, 600)) / len('100', num, 800, 'display')) : 1, tall = num * lerp(1, fit, clamp(v.now * 10 - 9)), wx = nx + (beside ? gap + len(s, tall, 800, 'display') : 0);                    // three digits: smaller where the words beside them have no room
+      g.globalAlpha = a * old; text(g, s, nx, ny, { size: tall, weight: 800, face: 'display', color: theme.accent }); text(g, 'of 100 in the', wx, ny + (beside ? -size * 1.25 : 19), o); text(g, 'right ' + what, wx, ny + (beside ? 0 : 35), o);
       if (v.bars > 0.01) { // what every ingredient has added
-        const slim = big && b.w < 700, bx = W ? q.x + q.w * (slim ? 0.42 : 0.36) : q.x, by = W ? q.y + (ph ? 8 : 14) : ny + (ph ? 66 : 64), bw = W ? q.w - (bx - q.x) : q.w - (ph ? 0 : 20), row = ph ? (W ? 31 : 44) : W ? (slim ? 40 : big ? 44 : 38) : 58, val = W ? [v.w0, v.w1, v.w2] : [v.s0, v.s1, v.s2], X = x => bx + x * (bw - (ph ? 24 : 36)); let last = -1; val.forEach((x, i) => { if (x > 0.005) last = i; });
+        const slim = big && b.w < 700, bx = W ? q.x + q.w * (slim ? 0.42 : 0.36) : q.x, by = W ? q.y + (low ? 0 : ph ? 8 : 14) : ny + (low ? 30 : ph ? 66 : 64), bw = W ? q.w - (bx - q.x) : q.w - (ph ? 0 : 20), row = ph ? (W ? 31 : 44) : W ? Math.min(slim ? 40 : big ? 44 : 38, (foot - by) / 2 - 29) : 58, val = W ? [v.w0, v.w1, v.w2] : [v.s0, v.s1, v.s2], X = x => bx + x * (bw - (ph ? 24 : 36)); let last = -1; val.forEach((x, i) => { if (x > 0.005) last = i; });
         val.forEach((x, i) => { if (x <= 0.005) return; const y = by + i * row, on = i === last; g.globalAlpha = a * v.bars * old; text(g, SAY[i], bx, y + size * 0.8, { size, weight: 600, color: on ? theme.ink : theme.ink2 }); const yb = y + size * 1.45, h = ph ? 5 : 8; g.fillStyle = theme.rule; g.fillRect(bx, yb, X(1) - bx, h); g.fillStyle = on ? theme.accent : theme.ink2; g.fillRect(bx, yb, X(x) - bx, h); text(g, String(Math.round(x * 100)), X(1) + (ph ? 5 : 9), yb + h / 2 + 5, { size, weight: 700, color: on ? theme.accent : theme.ink2 });
-          if (W) { const s = X(SWE.score(+(i > 0), +(i > 1))); line(g, s, yb - 4, s, yb + h + 4, theme.ink, 2); if (!i) text(g, 'Sweden', s, yb - 9, { size: ph ? 13 : size - 1, weight: 600, color: theme.ink, align: 'center' }); } });
+          if (W) { const s = X(SWE.score(+(i > 0), +(i > 1))); line(g, s, yb - 4, s, yb + h + 4, theme.ink, 2); if (!i) { const f = [ph ? 13 : size - 1, 600]; text(g, 'Sweden', Math.max(s, bx + len(SAY[0], size, 600) + 14 + len('Sweden', ...f) / 2), yb - 9, { size: f[0], weight: 600, color: theme.ink, align: 'center' }); } } });
       }
     }
-    g.globalAlpha = a; key(g, q, W, N, what, size); if (W && fresh > 0) { g.globalAlpha = a * fresh; corridors(g, true, q.x, q.y + (ph ? 14 : 24), q.w, size); } if (!W && big && v.bars > 0.01 && v.c0 > 0) { g.globalAlpha = a * v.bars; corridors(g, false, q.x, ny + 262, q.w, size, Math.max(0, Math.floor((b.b - 74 - ny - 262) / 172))); } if (v.hill > 0.01) { g.globalAlpha = a * v.hill; hill(g, q, W, N, size); }
+    g.globalAlpha = a; key(g, q, W, N, what, size); if (W && fresh > 0) { g.globalAlpha = a * fresh; corridors(g, true, q.x, q.y + (low ? 18 : ph ? 14 : 24), q.w, size); } if (!W && big && v.bars > 0.01 && v.c0 > 0) { g.globalAlpha = a * v.bars; corridors(g, false, q.x, ny + 262, q.w, size, Math.max(0, Math.floor((b.b - 74 - ny - 262) / 172))); } if (v.hill > 0.01) { g.globalAlpha = a * v.hill; hill(g, q, W, N, size); }
     g.restore();
   }
   /** what a dot is, what a ring is; where everybody stands in the right country, the rings of the law take the place of the wrong dots */
   function key(g, q, W, N, what, size) {
-    const ph = ctx.phone, slim = W && b.w < 740, real = W && v.real > 0.5, law = [null, 'sent by the law', DASH], where = W && b.w < 640 ? '' : ' ' + what, L = [[theme.accent, 'right' + where], [wrongInk(), 'wrong' + where], [null, ph || slim ? 'really arrived' : 'as many as really arrived']], unit = W ? `1 dot = ${fmt.int(N.U)} people${ph || slim ? ' (UN, 2024)' : ', UN estimate 2024'}` : `1 dot = ${N.U} moves`, r = ph ? 3 : 4.5; let x = q.x, y = b.b - (ph ? 0 : 4);
+    const ph = ctx.phone, slim = W && b.w < 740, real = W && v.real > 0.5, law = [null, 'sent by the law', DASH], where = W && b.w < 640 ? '' : ' ' + what, L = [[theme.accent, 'right' + where], [wrongInk(), 'wrong' + where], [null, ph || slim ? 'really arrived' : 'as many as really arrived']], unit = W ? `1 dot = ${fmt.int(N.U)} people${ph || slim ? ' (UN, 2024)' : ', UN estimate 2024'}` : `1 dot = ${N.U} moves`, r = ph ? 3 : 4.5; let x = q.x, y = foot - (ph ? 0 : 4);
     const put = ([c, s, dash], x, y) => { if (c) { g.beginPath(); g.arc(x + r, y - size * 0.32, r, 0, 7); g.fillStyle = c; g.fill(); } else { g.beginPath(); g.arc(x + r, y - size * 0.32, r + 1, 0, 7); g.strokeStyle = dash ? wrongInk() : theme.ink; g.lineWidth = 1.4; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); } text(g, s, x + r * 2 + 7, y, { size: size - (ph ? 0 : 1), color: theme.ink2 }); g.font = font(size - (ph ? 0 : 1), 500); return r * 2 + 7 + g.measureText(s).width + (ph ? 12 : 22); };
     if (!W) { const lh = size * 1.45, y0 = y - lh * 3; text(g, unit, x, y0, { size: size - (ph ? 0 : 1), weight: 600, color: theme.ink2 }); L.forEach((l, i) => put(l, x, y0 + lh * (i + 1))); return; }
     if (ph) L.splice(0, 3, ...(real ? [law] : [[theme.accent, 'right'], [wrongInk(), 'wrong']])); else if (real) L.splice(1, 2, L[2], law); text(g, unit, x, y, { size: ph ? size : size - 1, weight: 600, color: theme.ink2 }); g.font = font(ph ? size : size - 1, 600); x += g.measureText(unit).width + (ph ? 16 : 26); const a = g.globalAlpha; for (const [i, l] of L.entries()) { g.globalAlpha = a * (ph || i ? Math.abs(v.real * 2 - 1) : 1); x += put(l, x, y); }
@@ -261,7 +265,7 @@ export default async function (ctx) {
   const sent = (N, p, size, g) => N.law(p.o, size, g)[p.d] * N.out[p.o];
   /** two corridors, law above and fact below, in the dots of the map; across (world) or one below the other (Sweden) */
   function corridors(g, W, x, y, w, size, upTo = 2) {
-    const ph = ctx.phone, tight = W && b.h < 640, N = W ? WLD : SWE, U = N.U, row = tight ? 4 : 5, gap = ph ? 14 : 40, cw = W ? (w - gap) / 2 : w, most = W ? 113 : 98, dy = ph ? 14 : W ? 18 : 9, more = ph ? 22 : !W ? 28 : tight ? 24 : 34, room = W ? b.b - y - dy - more - size * 2.1 - (ph ? 4 : 10) : 1e3;      // room: for the rows of dots of law and fact, above the key
+    const ph = ctx.phone, tight = W && b.h < 640, N = W ? WLD : SWE, U = N.U, row = tight ? 4 : 5, gap = ph ? 14 : 40, cw = W ? (w - gap) / 2 : w, most = W ? 113 : 98, dy = ph ? 14 : W ? 18 : 9, more = ph ? 22 : !W ? 28 : tight ? 24 : 34, room = W ? foot - y - dy - more - size * 2.1 - (ph ? 4 : 10) : 1e3;      // room: for the rows of dots of law and fact, above the key
     const s = Math.min(ph ? 5 : tight ? 6 : 9, room / (row * 2), (cw - (W && !ph ? 110 : 0)) / Math.ceil((most * 1e5) / (W ? U : U * 1000) / row));
     PAIRS[W ? 'W' : 'S'].slice(0, upTo).forEach((p, i) => {
       const x0 = W ? x + i * (cw + gap) : x, y0 = W ? y : y + i * (row * s * 2 + size * 5.6), n = W ? sent(N, p, 1, 1) : v['c' + i], F = N.F[p.o][p.d]; text(g, (ph && p.name[1]) || p.name[0], x0, y0, { size: size + (W ? 1 : 0), weight: 700, color: theme.ink });
@@ -272,7 +276,7 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- the last step: a hill that the reader walks along
   const st = { where: 'S', g: { S: 0.3, W: 0.3 }, seen: { S: [0.3, 0.3], W: [0.3, 0.3] }, won: { S: false, W: false }, real: false }, GMAX = 4, TOP = { S: 1, W: 2.35 }, FIT = { S: 0.74, W: 1.32 };
   function hill(g, q, W, N, size) {
-    const ph = ctx.phone, w = st.where, x0 = W ? q.x + q.w * (ph ? 0.36 : b.w < 700 ? 0.46 : 0.42) : q.x, x1 = b.r - (ph ? 2 : 6), y1 = W ? b.b - (ph ? 40 : 62) : ph ? Math.min(q.y + 236, b.b - 94) : Math.min(q.y + 400, b.b - 150), y0 = W ? q.y + (ph ? 0 : 10) : ph ? Math.min(q.y + 128, y1 - 84) : Math.max(q.y + 130, y1 - 210), X = linear([0, GMAX], [x0, x1]), Y = linear(W ? [0, 0.3] : [0.4, 0.88], [y1, y0]), [a, c] = st.seen[w], f = x => N.score(1, x);
+    const ph = ctx.phone, w = st.where, x0 = W ? q.x + q.w * (ph ? 0.36 : b.w < 700 ? 0.46 : 0.42) : q.x, x1 = b.r - (ph ? 2 : 6), y1 = W ? foot - (ph ? 40 : 62) : ph ? Math.min(q.y + 236, foot - 94) : Math.min(q.y + 400, b.b - 150), y0 = W ? Math.max(q.y + (ph ? 0 : 10), q.sky + (ph ? 36 : 48)) : ph ? Math.min(q.y + 128, y1 - 84) : Math.max(q.y + 130, y1 - 210), X = linear([0, GMAX], [x0, x1]), Y = linear(W ? [0, 0.3] : [0.4, 0.88], [y1, y0]), [a, c] = st.seen[w], f = x => N.score(1, x);
     line(g, x0, y1, x1, y1, theme.ink3, 1.2); for (const t of ph ? [0, 2, 4] : [0, 1, 2, 3, 4]) text(g, String(t), X(t), y1 + 16, { size: ph ? 13 : size - 1, color: theme.ink2, align: t ? (t === GMAX ? 'right' : 'center') : 'left' });
     if (!ph) text(g, 'strength of distance', x1, y1 + 35, { size: ph ? 13 : size - 1, color: theme.ink2, align: 'right' });
     line(g, X(FIT[w]), y1, X(FIT[w]), y1 - 9, theme.ink, 2); text(g, String(FIT[w]), X(FIT[w]) + (ph ? 0 : 3), ph ? y1 + 16 : y1 - 14, { size: ph ? 13 : 14, weight: 600, color: ph ? theme.ink : theme.ink2, align: ph ? 'center' : 'right' });

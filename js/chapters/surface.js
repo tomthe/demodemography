@@ -4,7 +4,7 @@
 // them, through the same matrix. The land lies flat as a map, stands up, is flooded, turns from one country into another, and can be cut along
 // a year, an age or a birth year: the slice comes out and is the ordinary curve. Without WebGL the camera stays above the map, and only the slices stand up.
 
-import { atOnce, slowly, clamp, lerp, smooth, ease, fmt, oklch, parseColor, text, line, dot, curve, area, block, callout, ageGradient, ageStrip, h, data } from '../kit/index.js';
+import { atOnce, slowly, clamp, lerp, smooth, ease, fmt, oklch, parseColor, font, text, line, dot, curve, area, block, callout, ageGradient, ageStrip, h, data } from '../kit/index.js';
 
 const X0 = 1751, AGES = 101, TALL = 96;                    // world units: x = years since 1751, y = 0..TALL, z = -age * S
 const LO = 4e-5, DECADES = Math.log10(0.7 / LO);           // the death rates at the bottom and at the top of the land
@@ -193,8 +193,8 @@ export default async function (ctx) {
     const k = main(), g = noGL ? 0 : slit(k) / 2; if (!g) return [0, 0]; const T = place(k) + 0.5, s = S(), n = Math.hypot(s, 1);
     if (k.kind === 'age') return [0, a > T ? -g : g]; const x = (k.kind === 'year' ? t : t - a) > T ? g : -g; return k.kind === 'year' ? [x, 0] : [(x * s) / n, x / n];
   }
-  /** where the slices are shown: a chart in the upper part of the free area. In the last step, and wherever there is little room, its title stands above it */
-  const low = () => ctx.compact || b.h < 700, board = (head = v.head) => { const p = ctx.phone, c = low(), y0 = b.y + (p ? lerp(28, 62, head) : lerp(c ? 40 : 14, 64, head)); return { x0: b.x + (p ? 64 : 84), x1: b.r - (p ? 2 : 10), y0, y1: y0 + b.h * (c ? 0.36 : lerp(0.37, 0.33, head)) }; };
+  /** where the slices are shown: a chart in the upper part of the free area. In the last step, and wherever there is little room, its title stands above it, and on a low phone it then leaves half of the height to the land */
+  const low = () => ctx.compact || b.h < 700, board = (head = v.head) => { const p = ctx.phone, c = low(), y0 = b.y + (p ? lerp(28, 62, head) : lerp(c ? 40 : 14, 64, head)); return { x0: b.x + (p ? 64 : 84), x1: b.r - (p ? 2 : 10), y0, y1: y0 + Math.min(b.h * (c ? 0.36 : lerp(0.37, 0.33, head)), p ? lerp(b.h, (b.h - 110) / 2, head) : b.h) }; };
   /** the matrix of a slice: first straight up out of the land, then turning to the reader until it lies flat in the board */
   function slab(k) {
     const l = v[k.lift], r = board(), m = new Float32Array(16), sx = (2 * (r.x1 - r.x0)) / W; m[15] = 1; m[14] = -0.95;
@@ -244,7 +244,7 @@ export default async function (ctx) {
   function view(i) {
     const p = ctx.phone, c = ctx.compact, y = board(+(i === LAST)).y1 + (p ? 34 : 50), x0 = b.x + (p ? 0 : 10), x1 = b.r + (p ? 0 : 16), y1 = b.b - (p ? 14 : 18), whole = [b.x + (p ? 62 : 80), b.y + (c ? 54 : 40), b.r - (p ? 26 : 36), b.b - (p ? 16 : 26)];
     if (i <= 0 || noGL) {
-      const L = next || goal, r = i <= 0 ? sheet() : { x0: board().x0, x1: b.r - (p ? 30 : 44), y0: i > 2 && i !== 6 ? y : b.y + (p ? 56 : 96), y1: b.b - (p ? 18 : 24) }, t0 = i <= 0 ? 0 : i === 6 ? 139 : L.t0, t1 = i <= 0 ? 274 : L.t1, s = S(), ky = (r.y1 - r.y0) / AGES / s, kx = (r.x1 - r.x0) / (t1 - t0);
+      const L = next || goal, r = i <= 0 ? sheet() : { x0: board().x0, x1: b.r - (p ? 48 : 44), y0: i > 2 && i !== 6 ? y : b.y + (p ? 56 : 96), y1: b.b - (p ? 18 : 24) }, t0 = i <= 0 ? 0 : i === 6 ? 139 : L.t0, t1 = i <= 0 ? 274 : L.t1, s = S(), ky = (r.y1 - r.y0) / AGES / s, kx = (r.x1 - r.x0) / (t1 - t0);
       return { yaw: 0, pitch: Math.PI / 2, persp: 0, zoom: Math.log(ky), wide: Math.log(kx / ky), tx: (t0 + t1) / 2, ty: 0, tz: -50.5 * s, cx: (r.x0 + r.x1) / 2, cy: (r.y0 + r.y1) / 2 };
     }
     if (i <= 2) return fit({ yaw: c ? 54 : 57, pitch: c ? 38 : 34 }, whole);
@@ -280,21 +280,26 @@ export default async function (ctx) {
     for (const [u, s] of A.ticks.slice(p ? 1 : 0)) text(g, s, x0 + u * w, y0 + (p ? 21 : 26), quiet({ size: p ? 13 : 14, align: 'center' }));
     text(g, 'death rate', x0 - 12, y0 + (p ? 8 : 10), quiet({ align: 'right' }));
     // the first column says its numbers
-    if (s.say > 0) for (const a of [0, 10, 30, 50, 70, 90]) text(g, `age ${a}: ${fmt.num(100 * A.raw(1751, a).rate, a === 10 ? 1 : 0)} per 100`, r.x0 + s.k + 14, y(a), { size: z() + 1, weight: 600, color: INK, alpha: s.say * clamp((s.lead - a) / 6) });
+    if (s.say > 0) for (const a of [0, 10, 30, 50, 70, 90]) text(g, `age ${a}: ${fmt.num(100 * A.raw(1751, a).rate, a === 10 ? 1 : 0)} per 100`, r.x0 + s.k + 14, Math.max(y(a), a ? 0 : y(10) + z() + 3), { size: z() + 1, weight: 600, color: INK, alpha: s.say * clamp((s.lead - a) / 6) });
   }
-  /** years along the foot of the near wall, ages along the foot of the side wall; the place of the cut is named in bold and pushes its neighbours away */
+  /** years along the foot of the near wall, ages along the foot of the side wall; the place of the cut is named in bold and pushes its neighbours away, and no name is written over another */
   function footLabels(g, k) {
-    const right = v.yaw >= 0, side = right ? east : west, out = right ? 1 : -1, s = S(), long = east - west > 120, inside = q => q[0] > b.x - 24 && q[0] < W - 40 && q[1] < H - 22 && q[1] > b.y;
-    const year = (t, str, o) => { const [dx] = aside(t, 0), p = see(t + dx, 0, 0), q = see(t + dx, 0, 5); if (inside(q)) { line(g, ...p, ...q, theme.ink3, 1.5); text(g, str, q[0], q[1] + z(), quiet({ align: 'center', halo: DARK, haloWidth: 4, ...o })); } return q; };
-    const age = (a, str, o) => { const [dx, dz] = aside(side, a), p = see(side + dx, 0, dz - a * s), q = see(side + dx + 5 * out, 0, dz - a * s); if (inside(q)) { line(g, ...p, ...q, theme.ink3, 1.5); text(g, str, q[0] + 5 * out, q[1] + z() * 0.5, quiet({ align: right ? 'left' : 'right', halo: DARK, haloWidth: 4, ...o })); } return q; };
+    const right = v.yaw >= 0, side = right ? east : west, out = right ? 1 : -1, s = S(), long = east - west > 120, said = [];
+    const name = (str, p, q, x, y, o) => {
+      if (!(q[0] > b.x - 24 && q[0] < W - 40 && q[1] < H - 22 && q[1] > b.y)) return; o = quiet({ halo: DARK, haloWidth: 4, ...o }); g.font = font(o.size, o.weight); const w = g.measureText(str).width, x0 = x - w * { left: 0, center: 0.5, right: 1 }[o.align];
+      if (!said.some(([a, c, d]) => x0 < c + 4 && x0 + w > a - 4 && Math.abs(y - d) < z() - 3)) { said.push([x0, x0 + w, y]); line(g, ...p, ...q, theme.ink3, 1.5); text(g, str, x, y, o); }
+    };
+    const year = (t, str, o) => { const [dx] = aside(t, 0), q = see(t + dx, 0, 5); name(str, see(t + dx, 0, 0), q, q[0], q[1] + z(), { align: 'center', ...o }); return q; };
+    const age = (a, str, o) => { const [dx, dz] = aside(side, a), q = see(side + dx + 5 * out, 0, dz - a * s); name(str, see(side + dx, 0, dz - a * s), q, q[0] + 5 * out, q[1] + z() * 0.5, { align: right ? 'left' : 'right', ...o }); return q; };
     const bold = { color: INK, weight: 700, size: z() + 2 }, T = k && place(k) + 0.5, c = k && v[k.at], mark = !k ? null : k.kind === 'age' ? age(T, `age ${Math.round(c)}`, bold) : T >= west ? year(T, Math.round(c), bold) : null, near = q => mark && Math.hypot(q[0] - mark[0], q[1] - mark[1]) < 3 * z();
     const m = k || !ctx.you.get() ? null : ends(), under = q => m && q[0] + 5 < m[0] + 14 + 5.4 * z() && q[0] + 48 > m[0] + 6 && q[1] + z() * 0.5 > m[1] - 10 - z() && q[1] - z() * 0.5 < m[1] - 2; // the reader's year of birth stands there
-    let q0; const free = q => (q0 && Math.abs(q[0] - q0[0]) < 32 && Math.abs(q[1] - q0[1]) < z() - 4 ? false : (q0 = q));    // on a small land some names would cover each other
-    for (let y = 1750; y <= 2020; y += (long ? 50 : 10) * (here === LAST && (ctx.compact || !long) ? 2 : 1)) { const t = y - X0; if (t > west - 3 && t < east && !near(see(t + aside(t, 0)[0], 0, 5)) && free(see(t + aside(t, 0)[0], 0, 5))) year(t, y); } q0 = null;
-    for (let a = 0; a <= 100; a += 20) if (!(a === 0 && !right) && !near(see(side + 5 * out, 0, -a * s)) && !under(see(side + 5 * out, 0, -a * s)) && free(see(side + 5 * out, 0, -a * s))) age(a, a === 60 ? 'age 60' : a);
+    for (let y = 1750; y <= 2020; y += (long ? 50 : 10) * (here === LAST && (ctx.compact || !long) ? 2 : 1)) { const t = y - X0; if (t > west - 3 && t < east && !near(see(t + aside(t, 0)[0], 0, 5))) year(t, y); }
+    for (const a of [60, 40, 80, 20, 100, 0]) if (!(a === 0 && !right) && !near(see(side + 5 * out, 0, -a * s)) && !under(see(side + 5 * out, 0, -a * s))) age(a, a === 60 ? 'age 60' : a);
   }
+  /** the names of the levels, the highest first; on a small stage every other one gives way */
+  const levels = at => { let last = -99; return [...goal.ticks].reverse().map(([u, s]) => [at(u), s]).filter(([q]) => q && q[1] - last >= 11 && ((last = q[1]), true)); };
   /** what the lines on the walls mean, written up the corner that stands farthest out */
-  function levelLabels(g) { if (noGL) return; const right = v.yaw >= 0, t = right ? west : east; for (const [u, s] of goal.ticks) if (u < ground(clamp(t, west + 0.01, east - 0.01), 0.5)) { const [x, y] = see(t, u * TALL, 0); text(g, s, x + (right ? -9 : 9), y + 5, quiet({ size: Math.max(13, z() - 1), align: right ? 'right' : 'left', halo: DARK, haloWidth: 4 })); } }
+  function levelLabels(g) { if (noGL) return; const right = v.yaw >= 0, t = right ? west : east; const rim = ground(clamp(t, west + 0.01, east - 0.01), 0.5); for (const [[x, y], s] of levels(u => u < rim && see(t, u * TALL, 0))) text(g, s, x + (right ? -9 : 9), y + 5, quiet({ size: Math.max(13, z() - 1), align: right ? 'right' : 'left', halo: DARK, haloWidth: 4 })); }
 
   // ---------------------------------------------------------------- around a slice: axes, comparison and remarks
   /** mean height at each age over some years: what was usual */
@@ -306,13 +311,13 @@ export default async function (ctx) {
   }
   function boardLabels(g, k, { ghost, usually, big, small, brief = [], at = 22, mark, meet, spike }) {
     threads(g, k); footLabels(g, k);
-    const r = board(), byAge = k.kind !== 'age', long = east - west > 120, y = u => r.y1 - u * (r.y1 - r.y0), x = byAge ? a => lerp(r.x0, r.x1, a / AGES) : t => lerp(r.x0, r.x1, (t - west) / (east - west)), print = { size: z() + 1, weight: 600, color: DARK };
-    for (const [u, s] of goal.ticks) { line(g, r.x0 - 5, y(u), r.x0, y(u), theme.ink3, 1.5); text(g, s, r.x0 - 9, y(u) + 5, quiet({ size: Math.max(13, z() - 1), align: 'right' })); }
-    if (byAge) { ageStrip(g, r.x0, r.x1, r.y1, theme, { height: 5 }); for (let a = 0; a <= 100; a += 20) text(g, a ? a : 'age 0', a ? x(a + 0.5) : r.x0, r.y1 + z() + 8, quiet({ align: a ? 'center' : 'left' })); }
-    else for (let q = 1750; q <= 2020; q += long ? 50 : 10) if (q - X0 >= west) text(g, q, x(q - X0), r.y1 + z() + 3, quiet({ align: 'center' }));
+    const r = board(), byAge = k.kind !== 'age', long = east - west > 120, y = u => r.y1 - u * (r.y1 - r.y0), x = byAge ? a => lerp(r.x0, r.x1, a / AGES) : t => lerp(r.x0, r.x1, (t - west) / (east - west)), print = { size: z() + 1, weight: 600, color: DARK }, foot = o => quiet({ align: 'center', halo: DARK, haloWidth: 4, ...o }); // the threads run behind the names under the slice
+    for (const [u] of goal.ticks) line(g, r.x0 - 5, y(u), r.x0, y(u), theme.ink3, 1.5); for (const [[x, q], s] of levels(u => [r.x0 - 9, y(u)])) text(g, s, x, q + 5, quiet({ size: Math.max(13, z() - 1), align: 'right' }));
+    if (byAge) { ageStrip(g, r.x0, r.x1, r.y1, theme, { height: 5 }); for (let a = 0; a <= 100; a += 20) text(g, a ? a : 'age 0', a ? x(a + 0.5) : r.x0, r.y1 + z() + 8, foot({ align: a ? 'center' : 'left' })); }
+    else for (let q = 1750; q <= 2020; q += long ? 50 : 10) if (q - X0 >= west) text(g, q, x(q - X0), r.y1 + z() + 3, foot());
     if (ghost) { const p = a => [x(a + 0.5), y(ghost[a])]; curve(g, AGES, p, DARK, 4.5, { dash: [7, 6], alpha: 0.5, cap: 'butt' }); curve(g, AGES, p, INK, 2, { dash: [7, 6], cap: 'butt' }); }
     if (usually) { const [a, s, dy] = usually; text(g, s, x(a), y(ghost[a]) + dy, print); }
-    if (meet) text(g, meet, r.x1 - 8, y(ghost[76]) + 34, { ...print, align: 'right' });
+    if (meet) text(g, meet, r.x1 - 8, y(ghost[76]) + Math.min(34, (r.y1 - r.y0) / 4), { ...print, align: 'right' });
     if (spike && !ctx.phone) text(g, spike[1], x(spike[0]) - 8, y(along(k, spike[0] + 0.5)) + 16, quiet({ color: INK, weight: 600, align: 'right' }));
     if (mark) { const [a, s, long] = mark, y0 = y(ghost[a]), y1 = y(along(k, a + 0.5)); line(g, x(a + 0.5), y0 - 3, x(a + 0.5), y1 + 2, DARK, 2); text(g, ctx.phone ? s : long, x(a + 0.5) - 1, y1 - 7, { ...print, weight: 700, color: INK }); }
     if (!low() && here !== LAST) title(g, x(at), r.y0, big, small);
@@ -342,12 +347,12 @@ export default async function (ctx) {
     6: g => corner(g, 'France', [shows(ctx.phone ? 'people, share of all' : 'people of each age, as a share of the population'), ...colour()]) };
   const drawn = [
     mapLabels,
-    g => { const p = ctx.phone; footLabels(g); levelLabels(g); mine(g); sign(g, 36, 0.5, 'newborns', p ? 24 : 40, p ? -24 : -44); sign(g, 264, 9, ['the valley,', 'around age 10'], p ? Math.max(-96, 96 - pt(264, 9)[0]) : -190, p ? 0 : 12, { align: 'right' }); if (!p) sign(g, 118, 88, 'the slope up to old age', 60, -58); },
+    g => { const p = ctx.phone; footLabels(g); levelLabels(g); mine(g); sign(g, 36, 0.5, 'newborns', p ? 24 : 40, p ? -24 : -44); sign(g, 264, 9, ['the valley,', 'around age 10'], p ? Math.max(-96, 96 - pt(264, 9)[0]) : -190, p ? (noGL ? -40 : 0) : 12, { align: 'right' }); if (!p) sign(g, 118, 88, 'the slope up to old age', 60, -58); },
     g => { const p = ctx.phone; footLabels(g); mine(g); g.globalAlpha *= clamp((v.sea / hOf(0.01) - 0.9) * 10); sign(g, 4.5, 29, ['ashore at 29', 'in the 1750s'], p ? 10 : 30, ctx.compact || ctx.H < 700 ? -22 : -46, { align: 'left' }); sign(g, 271, 67, ['ashore at 67', 'in the 2020s'], p ? -26 : -46, p ? -46 : -86, { align: 'right' }); },
     g => boardLabels(g, main(), { ghost: G[1773], usually: [34, 'the years around it', 22], big: '1773', small: 'Sweden: risk of dying by age', mark: [9, 'almost 4 times', 'almost 4 times at 5 to 14'] }),
     g => boardLabels(g, main(), { ghost: G[1918], usually: [30, 'the years around it', 22], big: '1918', small: 'Sweden: risk of dying by age', mark: [27, '3.4 times', '3.4 times at 25 to 29'], meet: ctx.phone ? 'the same' : 'from 75 on, the same' }),
     g => boardLabels(g, main(), { ghost: (women ||= born(places.FRA, 1894, 'f')), usually: [30, 'women born in 1894', 22], big: 'Born 1894', small: ctx.W < 380 ? 'men in France, by age' : 'men in France: risk of dying by age', at: 27, spike: [20, '1914 to 1918'] }),
-    g => { const p = ctx.phone; footLabels(g); levelLabels(g); for (const [y, s] of [[1937, '21 in 1937'], [1977, '61 in 1977'], [2006, '90 in 2006']]) if (!p || y !== 1977) sign(g, y - X0 + 0.5, y - 1916 + 0.5, s, p ? 30 : 60, p ? -14 : -22); },
+    g => { const p = ctx.phone; footLabels(g); levelLabels(g); for (const [y, s] of [[1937, '21 in 1937'], [1977, '61 in 1977'], [2006, '90 in 2006']]) if (!p || y !== 1977) sign(g, y - X0 + 0.5, y - 1916 + 0.5, s, (p ? 30 : 60) * (noGL && y > 2000 ? -1 : 1), p ? -14 : -22); }, // on the flat map the ages stand to the right of the last sign
     g => {
       if (!held) return; const c = Math.round(v.target(held.at)), t = goal, p = ctx.phone, un = !places[t.id].hmdTo;
       const { x, y, r } = boardLabels(g, held, { big: held.kind === 'age' ? `Age ${c}` : held.kind === 'year' ? c : `Born ${c}`, small: `${WHO[t.sex]}${t.name}: ${meaning(t)}, by ${held.kind === 'age' ? 'year' : 'age'}${un ? ' (UN estimate)' : ''}`, brief: [`${WHO[t.sex]}${t.name}, by ${held.kind === 'age' ? 'year' : 'age'}${un ? ' (UN)' : ''}`, WHO[t.sex] + t.name] });

@@ -101,7 +101,7 @@ export default async function (ctx) {
   const deep = y => lerp(0.8, 1.2, y);
   function* resize() {
     const b = ctx.box, head = ctx.phone ? 52 : ctx.compact ? 66 : 96;
-    R = { x: ctx.compact ? 10 : 26, y: b.y + head - (ctx.compact ? 12 : 18) }; R.w = b.r - R.x + (ctx.compact ? 4 : 10); R.h = ctx.H - (ctx.compact ? 10 : 22) - R.y; u = Math.sqrt((R.w * R.h) / N);
+    R = { x: ctx.compact ? 10 : 26, y: b.y + head - (ctx.compact ? 12 : 18) }; R.w = b.r - R.x + (ctx.compact ? 4 : 10); R.h = ctx.H - (ctx.compact ? 10 : 10 + ctx.H * 0.04) - R.y; /* beside the text the stage still stands that much too low when the first step is read */ u = Math.sqrt((R.w * R.h) / N);
     const W = R.w / u, H = R.h / u, r = demog.rng(7), size = y => deep(y / H), place = p => ({ C: p.C, x: p.x.map(x => R.x + x * u), y: p.y.map(y => R.y + y * u) });
     const a = yield* settle(people, W, H, r, size); A = place(a); B = place(yield* settle(people, W, H, r, size, a.C));
     // the formation: labels beside it where there is room, above and below it on a phone
@@ -152,10 +152,10 @@ export default async function (ctx) {
   const arrival = i => ease.out(clamp((v.here * 1500 - (row[i] - ROWS) * 45 - (SIDE - col[i]) * 38) / 700));
 
   const sweep1 = () => lerp(R.y + u * 0.6, R.y + R.h + u * 0.8, v.s1), sweep2 = () => lerp(R.x - u * 0.6, R.x + R.w + u * 0.8, v.s2);
-  /** the two counts: a line that passes over the square */
+  /** the two counts: a line that passes over the square, below the words */
   function sweeps(g) {
     for (const [s, k] of [[v.s1, 0], [v.s2, 1]]) { if (s <= 0 || s >= 1) continue; g.save(); g.globalAlpha = smooth(s * 12) * smooth((1 - s) * 12);
-      if (k) { const x = sweep2(); line(g, x, R.y - 6, x, ctx.H, theme.ink, 3); } else { const y = sweep1(); line(g, 0, y, R.x + R.w + 14, y, theme.ink, 3); }
+      if (k) { const x = sweep2(); line(g, x, R.y + (ctx.compact ? 7 : -1), x, ctx.H, theme.ink, 3); } else { const y = sweep1(); line(g, 0, y, R.x + R.w + 14, y, theme.ink, 3); }
       g.restore(); }
   }
 
@@ -168,14 +168,14 @@ export default async function (ctx) {
     text(g, caption, x + 1, y + S * 0.5 + t * 1.35, { size: t, color: theme.ink2 }); g.restore();
   }
   function head(g) {
-    const go = smooth(v.s1 * 9), first = smooth(v.s1 * 12 - (guess ? 1.2 : 0.7)), over = 1 - smooth(v.s2 * 20), second = smooth(v.s2 * 10 - 0.5), square = 1 - smooth(v.form * 3); let n1 = 0, n2 = 0, m = 0;
+    const go = smooth(v.s1 * 9), first = smooth(v.s1 * 12 - (guess ? 1.2 : 0.7)), over = 1 - smooth(v.s2 * 20), second = smooth(v.s2 * 10 - 0.5), then = smooth(v.s2 * 10 - 1.2), square = 1 - smooth(v.form * 3); let n1 = 0, n2 = 0, m = 0;
     if (square > 0) {
       const L1 = sweep1(), L2 = sweep2(); for (let j = 0; j < N; j++) { const a = found1(kind[j]) && Y[j] < L1, b = found2(kind[j]) && X[j] < L2; n1 += a; n2 += b; m += a && b; }
       if (guess) heading(g, go, fmt.int(guess), 'your guess', { alpha: square * over, color: theme.you }); // makes room for the count and stands beside it
       else heading(g, 0, '?', 'people', { alpha: square * (1 - smooth(v.s1 * 20)) });
       heading(g, 0, String(n1), ctx.phone ? 'first count' : 'in the first count', { alpha: square * first, one: true });
-      heading(g, 1, String(n2), ctx.phone ? 'second' : 'in the second', { alpha: square * second, two: true });
-      heading(g, 2, String(m), 'on both lists', { alpha: square * second, one: true, two: true });
+      heading(g, 1, String(n2), ctx.phone ? 'second' : 'in the second', { alpha: square * then, two: true }); // when the question mark has left their place
+      heading(g, 2, String(m), 'on both lists', { alpha: square * then, one: true, two: true });
       heading(g, lerp(!guess ? 1 : ctx.phone && guess > 999 ? 2.3 : 2, 3, second), '?', second < 0.02 ? 'missed' : ctx.phone ? 'on neither' : 'on neither list', { alpha: square * first, color: theme.ink3 });
     }
     if (v.close > 0) { heading(g, 0, '400', ctx.phone ? 'people' : 'people in the square', { alpha: v.close * (1 - smooth((v.form - 1) * 3)) }); if (guess) heading(g, 1, fmt.int(guess), 'your guess', { alpha: v.close * (1 - smooth((v.form - 1) * 3)), color: theme.you, wide: ctx.phone ? 130 : 230 }); }
@@ -243,7 +243,8 @@ export default async function (ctx) {
       const k = grow[j], y0 = rowBase[j], here = c.register ? 1 : 1 - 0.82 * v.dim; if (k <= 0) continue; const a1 = smooth(k * 4) * here; g.globalAlpha = here; const name = `${c.name} ${c.year}`; line(g, b.x, y0 + 0.75, b.r, y0 + 0.75, theme.ink3, 1.5);
       for (let a = 0; a < AGES; a++) { const h = share[a] * unit * ease.out(clamp(k * 2 - a / AGES)); g.fillStyle = theme.age(a + 0.5); g.fillRect(ax(a) + w * 0.08, y0 - h, w * 0.84, h); }
       const top = y0 - Math.max(...share) * unit, size = ctx.phone ? 13 : 16, index = `Whipple’s index ${Math.round(c.whipple)}`, o = { size, color: theme.ink2, align: 'right', halo: theme.ground }; g.globalAlpha = a1;
-      if (c.register) { const w = text(g, ctx.phone ? `nobody was asked, index ${Math.round(c.whipple)}` : `nobody was asked, ${index}`, b.r, top - 7, o); text(g, name, b.r - w - 8, top - 7, { size: ctx.phone ? 15 : 19, weight: 700, color: theme.ink, align: 'right' }); }
+      g.font = font(size); const from = Math.floor((b.r - g.measureText(index).width - 4 - ax(0)) / w), low = j && y0 - Math.max(...share.slice(from)) * unit < top + (ctx.phone ? 36 : 60); // the bars under the words reach up to them: the words go above the row, in one line
+      if (c.register || low) { const said = c.register ? 'nobody was asked, ' : 'people were asked, ', w = text(g, !ctx.phone ? said + index : c.register ? `${said}index ${Math.round(c.whipple)}` : index, b.r, top - 7, o); text(g, name, b.r - w - 8, top - 7, { size: ctx.phone ? 15 : 19, weight: 700, color: theme.ink, align: 'right' }); }
       else { text(g, name, b.r, top + 16, { size: ctx.phone ? 15 : 19, weight: 700, color: theme.ink, align: 'right' }); (ctx.phone ? [index] : ['people were asked', index]).forEach((s, l) => text(g, s, b.r, top + 16 + (l + 1) * (ctx.phone ? 16 : 20), o)); }
       g.globalAlpha = 1;
     }
@@ -270,11 +271,11 @@ export default async function (ctx) {
     const turn = []; queue.forEach((i, k) => { turn[i] = k < from ? 0 : wait + 4300 * Math.sqrt((k - from) / WOMEN); }); open.to(asked(), { dur: now ? 0 : 900, stagger: now ? 0 : i => turn[i] });
   }
   function places() {
-    const b = ctx.box, p = ctx.phone, top = b.y + (p ? 32 : ctx.compact ? 40 : 50), left = p ? 0 : ctx.compact ? 130 : 190, step = (b.w - left) / 62, tracks = Math.max(p ? 124 : ctx.compact ? 158 : 190, (p ? 90 : 105) + 6 * step); // two rows of dots, three high, and the lines below them
-    G = { top, w: b.w / 10, h: (b.b - tracks - top) / 10, y1: b.b - tracks + (p ? 26 : 34), step, x: b.x + left };
+    const b = ctx.box, p = ctx.phone, top = b.y + (p ? 32 : ctx.compact ? 40 : 50), left = p ? 0 : ctx.compact ? 130 : 190, step = (b.w - left) / 62, tracks = Math.max(p ? 124 : ctx.compact ? 158 : 190, (p ? 90 : 105) + 6 * step), tall = b.b - tracks - top, n = tall < 120 ? 20 : 10; // two rows of dots, three high, and the lines below them; on a low stage the women stand in five rows, or they would be too small to see
+    G = { top, n, w: b.w / n, h: (tall * n) / WOMEN, y1: b.b - tracks + (p ? 26 : 34), step, x: b.x + left };
     G.y2 = G.y1 + G.step * 3 + (p ? 24 : 26); G.s = Math.min(G.h * 0.84, 46);
   }
-  const stand = i => [ctx.box.x + ((i % 10) + 0.5) * G.w - Math.min(G.w * 0.28, G.s * 0.55), G.top + (((i / 10) | 0) + 1) * G.h - G.h * 0.06];
+  const stand = i => [ctx.box.x + ((i % G.n) + 0.5) * G.w - Math.min(G.w * 0.28, G.s * 0.55), G.top + (((i / G.n) | 0) + 1) * G.h - G.h * 0.06];
   const pool = (k, y) => [G.x + (((k / 3) | 0) + 0.5) * G.step, y + ((k % 3) + 0.5) * G.step];
   function mothers(g) {
     if (v.women <= 0.01) return; const b = ctx.box, d = ctx.dpr, z = small(), p = ctx.phone, r = Math.max(1.8, G.step * 0.4), ink = { size: z, color: theme.ink2 }; g.save(); const show = smooth(v.women * 3 - 2);
@@ -283,11 +284,11 @@ export default async function (ctx) {
     const y0 = b.y + (p ? 4 : 2), tight = p || b.w < 640; g.globalAlpha = show; const w0 = text(g, tight ? 'India 1991' : '100 women aged 20 to 24, India 1991', b.x, y0 + z * 0.4, { size: z, weight: 700, color: theme.ink }); text(g, b.w < 330 ? 'invented, real rates' : tight ? 'invented women, real rates' : 'Invented women, real rates.', b.x + w0 + 10, y0 + z * 0.4, ink);
     const kx = b.r - (p ? 92 : 128); fig(2, kx, y0 + z * 0.45, p ? 40 : 52, show); g.globalAlpha = show; text(g, 'alive', kx + 9, y0 + z * 0.4, ink); dot(g, kx + (p ? 50 : 68), y0 + z * 0.08, p ? 3 : 4, theme.age(0)); text(g, 'died', kx + (p ? 58 : 78), y0 + z * 0.4, ink);
     // the women step out of the bars of their ages; her children open beside her and are counted below, all in the first pool, those alive in the second
-    let n = 0, alive = 0, died = 0, N1 = 0, N2 = 0, N3 = 0, aloud = -1; const gx = Math.min(G.s * 0.33, (G.w * 0.66) / 5), say = [];
+    let n = 0, alive = 0, died = 0, N1 = 0, N2 = 0, N3 = 0, aloud = -1; const gx = k => Math.min(G.s * 0.33, G.n > 10 ? (G.w - G.s * 0.53) / k : (G.w * 0.66) / 5), say = [];
     queue.concat(women.map((_, i) => i).filter(i => !queue.includes(i))).forEach((i, k) => {
-      const w = women[i], [x, y] = stand(i), t = ease.inOut(clamp(v.women * 1.7 - (i % 10) / 26 - ((i / 10) | 0) / 26)), o = open.v[i], X0 = lerp(ax(w.age), x, t), Y0 = lerp(rowBase[0], y, t); fig(w.age, X0, Y0, G.s * lerp(0.5, 1, t), smooth(v.women * 6) * (o > 0 || queue.length < 1 ? 1 : 0.8));
+      const w = women[i], [x, y] = stand(i), t = ease.inOut(clamp(v.women * 1.7 - (i % G.n) / (2.6 * G.n) - ((i / G.n) | 0) / 26)), o = open.v[i], X0 = lerp(ax(w.age), x, t), Y0 = lerp(rowBase[0], y, t); fig(w.age, X0, Y0, G.s * lerp(0.5, 1, t), smooth(v.women * 6) * (o > 0 || queue.length < 1 ? 1 : 0.8));
       w.kids.forEach((dead, j) => {
-        const a = ease.out(clamp(o * 3 - j * 0.2)), fly = ease.inOut(clamp(o * 2 - 1)), cx = x + G.s * 0.36 + j * gx, k1 = n++, k2 = dead ? born - 1 - died++ : alive++; if (a <= 0) return;
+        const a = ease.out(clamp(o * 3 - j * 0.2)), fly = ease.inOut(clamp(o * 2 - 1)), cx = x + G.s * 0.36 + j * gx(w.kids.length), k1 = n++, k2 = dead ? born - 1 - died++ : alive++; if (a <= 0) return;
         if (dead) { g.globalAlpha = a * v.women; dot(g, cx, y - G.s * 0.07, Math.max(1.8, G.s * 0.075), theme.age(0)); } else fig(1.5, cx, y, G.s * a, v.women);
         if (fly <= 0) return; if (fly > 0.97) { N1++; dead ? N3++ : N2++; } g.globalAlpha = show; const at = pool(k1, G.y1), to = pool(k2, G.y2); if (dead) to[0] += G.step; const from = [cx, y - G.s * 0.12];
         dot(g, lerp(from[0], at[0], fly), lerp(from[1], at[1], fly), r, theme.age(0)); dot(g, lerp(from[0], to[0], fly), lerp(from[1], to[1], fly), r, theme.age(1));
@@ -305,7 +306,7 @@ export default async function (ctx) {
     if (aloud >= 0) say.push(aloud); for (const i of new Set(say)) { const w = women[i], [x, y] = stand(i), k = w.kids.length, a = w.kids.filter(q => !q).length, s = k ? `${k} born, ${a} alive` : 'no children', half = (s.length * z) / 4; text(g, s, clamp(x + G.w * 0.2, b.x + half, b.r - half), y - G.s - 4, { size: z, weight: 700, color: theme.ink, align: 'center', halo: theme.ground }); }
     g.restore();
   }
-  const woman_at = ({ x, y }) => { if (ctx.step !== MOTHERS || !G) return -1; const c = Math.floor((x - ctx.box.x) / G.w), r = Math.floor((y - G.top) / G.h); return c >= 0 && c < 10 && r >= 0 && r < 10 ? r * 10 + c : -1; };
+  const woman_at = ({ x, y }) => { if (ctx.step !== MOTHERS || !G) return -1; const c = Math.floor((x - ctx.box.x) / G.w), r = Math.floor((y - G.top) / G.h); return c >= 0 && c < G.n && r >= 0 && r < WOMEN / G.n ? r * G.n + c : -1; };
   ctx.onPointer({
     move(p) { const i = woman_at(p); if (i !== pointed) { pointed = i; ctx.cursor(i < 0 ? '' : 'pointer'); } }, leave() { pointed = -1; },
     tap(p) { const i = woman_at(p); pointed = i; if (i < 0) return; if (open.v[i] <= 0) { queue = queue.filter(k => open.v[k] > 0); by_hand = true; queue.push(i); } open.to(asked(), { dur: 900 }); ctx.invalidate(); },

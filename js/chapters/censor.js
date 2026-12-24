@@ -46,7 +46,7 @@ export function script(T) {
 export default async function (ctx) {
   const { theme, ui } = ctx, D = await data.load('sundsvall'), LAST = ctx.steps.length - 1, UP = -Math.PI / 4, HR = D.ratio.never[0];
   const v = ctx.values({ lex: 1, zoom: 0, old: 1, needle: 0, c: FROM, open: 0, flat: 0, frame: 0, rib: 0, tau: 0, stairs: 0, wide: 0, low: 0, crowd: 0, rows: 0, groups: 0, h: 1, play: 0, rain: 1 });
-  const st = { film: null, n: 60, L: 25, drop: 3, ill: false, seed: 1, pick: 0, none: 0, mean: [0, 0], pack: [9, 9] };
+  const st = { film: null, n: 60, L: 25, drop: 3, ill: false, seed: 1, pick: 0, none: 0, mean: [0, 0], pack: [9, 9], pile: [0, 0] };
 
   /** a yearly result, or a whole survival curve, if the study had ended at time c */
   const at = (list, c) => { const x = clamp(c - 1861, 0, 19), j = Math.min(18, x | 0); return lerp(list[j], list[j + 1], x - j); };
@@ -222,7 +222,7 @@ export default async function (ctx) {
       const x = F.x(e.age) - (ph ? 5 : 12), y = Math.max(F.y(e.S - e.W / 2), F.y(e.S) + size * 1.35), w = size * (e.r > 9 ? 1.25 : 0.75), o = { size, weight: 700, color: theme.ink, align: 'center', alpha };
       if (!under) { text(g, e.r - 1, x - w / 2, y - size * 0.28, o); text(g, e.r, x - w / 2, y + size * 0.98, o); line(g, x - w, y + 1, x, y + 1, theme.a('ink', alpha), 1.8); text(g, '×', x - w - 6, y + size * 0.38, { ...o, align: 'right' }); }
       else if (!ph || tread > 60) text(g, `×${e.r - 1}/${e.r}`, F.x(tread) + (ph ? 5 : small ? 11 : tread > 60 ? 11 : 3), F.y(e.S) + (ph ? 34 : small ? 42 : tread > 60 ? 49 : 30), { size: small ? size : 15, weight: 600, color: theme.ink, alpha }); // on a small stage the sum stands under the number that it changes
-      text(g, fmt.pct(e.S - e.W), F.x(e.age) + (ph ? 5 : 11), F.y(e.S - e.W) + size * (ph ? 1.35 : 1.5), { size: ph ? 14 : small ? 17 : 21, ...bold, alpha }); tread = e.age;
+      text(g, ctx.box.w < 290 ? String(Math.round(100 * (e.S - e.W))) : fmt.pct(e.S - e.W), F.x(e.age) + (ph ? 5 : 11), F.y(e.S - e.W) + size * (ph ? 1.35 : 1.5), { size: ph ? 14 : small ? 17 : 21, ...bold, alpha }); tread = e.age;
     }
   }
 
@@ -285,11 +285,13 @@ export default async function (ctx) {
     });
     settle(dur);
   }
-  const high = () => (0.46 * ctx.box.h - (ctx.phone ? 24 : 34)) / 2, slim = () => !ctx.phone && (ctx.compact || high() < 102), big = () => (ctx.phone ? 2.2 : slim() ? 3.2 : 4.4), deep = () => (ctx.phone && high() > 50 ? 5 : 4); // slim: a row too low for a caption of two lines
+  const high = () => (0.46 * ctx.box.h - (ctx.phone ? 24 : 34)) / 2, slim = () => !ctx.phone && (ctx.compact || high() < 102), big = () => (ctx.phone ? 2.2 : slim() ? 3.2 : 4.4), deep = row => (!ctx.phone ? 4 : high() > 50 ? 5 : 4 - row); // slim: a row too low for a caption of two lines
+  const lean = row => ctx.phone && row && high() < 60, year = () => (F.r - F.l) / 40, beside = row => (lean(row) ? F.r - 135 : Math.min(F.l + 26 * year(), slim() ? ctx.box.r - 214 : 1e9)); // where the words begin; lean: on a low phone the second caption is one line, so that the studies that cannot answer have room below it
+  const rise = row => (slim() ? (row ? 16 : -8) : lean(row) ? 12 : row ? 14 : ctx.phone ? -10 : -20), fall = row => (lean(row) ? 21 : ctx.phone ? 37 : slim() ? 32 : 60); // how high a caption may stand in its row, and how far below it the number
   /** every study finds its place in both piles; one that cannot answer stands at the right-hand end. The hundred answers are summed up by the one in the middle */
   function settle(dur = 400) {
-    const w = (2 * big() + 0.6) / ((F.r - F.l) / 40), x = [], y = [];
-    ['half', 'mean'].forEach((key, row) => { const n = {}, all = R.map(s => (s[key] === s[key] ? s[key] : 999)).sort((p, q) => p - q); let k = 0, most = 1; R.forEach((s, i) => { const ok = s[key] === s[key], bin = ok ? Math.round(s[key] / w) : 'none', j = n[bin] ? n[bin]++ : (n[bin] = 1) - 1; if (ok) { k++; most = Math.max(most, j + 1); } x[row * STUDIES + i] = ok ? bin * w : 99.6 - Math.floor(j / deep()) * w; y[row * STUDIES + i] = ok ? j : j % deep(); }); const m = (all[STUDIES / 2 - 1] + all[STUDIES / 2]) / 2; st.mean[row] = m < 200 ? m : NaN; if (!row) st.none = STUDIES - k; st.pack[row] = Math.min(2 * big() + 0.6, (high() * 0.86) / most); });
+    const w = (2 * big() + 0.6) / year(), x = [], y = [];
+    ['half', 'mean'].forEach((key, row) => { const n = {}, all = R.map(s => (s[key] === s[key] ? s[key] : 999)).sort((p, q) => p - q), old = 60 + (beside(row) - F.l - 8) / year(); let k = 0, most = 1, under = 0; R.forEach((s, i) => { const ok = s[key] === s[key], bin = ok ? Math.round(s[key] / w) : 'none', j = n[bin] ? n[bin]++ : (n[bin] = 1) - 1; if (ok) { k++; most = Math.max(most, j + 1); if (bin * w > old) under = Math.max(under, j + 1); } x[row * STUDIES + i] = ok ? bin * w : 99.6 - Math.floor(j / deep(row)) * w; y[row * STUDIES + i] = ok ? j : j % deep(row); }); const m = (all[STUDIES / 2 - 1] + all[STUDIES / 2]) / 2; st.mean[row] = m < 200 ? m : NaN; if (!row) st.none = STUDIES - k; st.pack[row] = Math.min(2 * big() + 0.6, (high() * 0.86) / most, under > 1 ? (high() - rise(row) - fall(row) - 2 * big() - 2) / (under - 1) : 1e9); st.pile[row] = Math.max(deep(row) * (2 * big() + 0.6), (under - 1) * st.pack[row] + 2 * big() + 1); });
     X.to(x, { dur, ease: 'out' }); Y.to(y, { dur, ease: 'out' });
   }
   const shown = () => (v.rain < 1 ? Math.min(STUDIES - 1, Math.floor(v.rain * STUDIES)) : st.pick);
@@ -311,15 +313,16 @@ export default async function (ctx) {
     draw(g, TRUE, 97, theme.accent, ph ? 1.8 : 2.5); g.beginPath(); path(s); g.strokeStyle = theme.ink; g.lineWidth = ph ? 2 : 3; g.stroke();
     line(g, F.l, F.y(0.5), xh, F.y(0.5), theme.accent, 1); line(g, xh, F.y(0.5), xh, ground(1), theme.accent, ph ? 1.5 : 2);
     text(g, 'the truth: half pass 76', F.x(77.6), F.y(0.5) + 1, { size: ph ? 13 : 16, weight: 600, color: theme.accent, halo: theme.ground });
-    const tight = slim(), said = v.rain < 1 ? '' : verdictOf(half); if (said) block(g, said, ctx.box.r, F.top + Math.min(ph ? 6 : tight ? 14 : 78, F.h / 2 - (ph ? 64 : 50)), { width: ph ? 128 : tight ? 220 : 270, size: ph ? 13 : tight ? 15 : 18, weight: 600, color: theme.ink, align: 'right', leading: 1.2 });
+    const tight = slim(), said = v.rain < 1 ? '' : verdictOf(half); if (said) block(g, said, ctx.box.r, F.top + Math.min(ph ? 6 : tight ? 14 : 78, F.h / 2 - (ph ? 64 : 50)), { width: ph ? 128 : tight ? 220 : 270, size: ph ? 13 : tight ? 15 : 18, weight: 600, color: theme.ink, align: 'right', leading: 1.2, halo: theme.ground });
     if (!(tight && said) && !ph) { text(g, `Study ${me + 1} of ${STUDIES}`, ctx.box.r, F.top + 14, { size: 18, weight: 700, color: theme.ink, align: 'right' }); text(g, `${s.dead} died, ${st.n - s.dead} unfinished`, ctx.box.r, F.top + 37, { size: 16, color: theme.ink2, align: 'right' }); }
-    const roof = high() - deep() * (2 * big() + 0.6) - (ph ? 4 : 6), xt = Math.min(F.x(86), tight ? ctx.box.r - 214 : 1e9), k = v.rain < 1 ? smooth(v.rain * 4 - 3) : 1; // the words end above the studies that cannot answer
-    [['Kaplan–Meier:', 'half pass'], ['Average age of', 'those who died']].forEach((what, row) => {
-      const y0 = ground(row), top = y0 - high(), m = st.mean[row], t1 = tight ? 16 : clamp(roof - (ph ? 32 : 60), row ? 14 : ph ? -10 : -20, ph ? 14 : 44), t2 = t1 + (ph ? (m ? 37 : 32) : tight ? 32 : 60); line(g, F.l, y0, F.r, y0, theme.rule, 1);
+    const k = v.rain < 1 ? smooth(v.rain * 4 - 3) : 1;
+    [['Kaplan–Meier:', 'half pass'], lean(1) ? ['Average of the dead'] : ['Average age of', 'those who died']].forEach((what, row) => {
+      const y0 = ground(row), top = y0 - high(), m = st.mean[row], xt = beside(row), roof = high() - st.pile[row] - (ph ? 4 : 6); // the words end above the studies that cannot answer and above those that answer with a high age
+      const t2 = clamp(roof, rise(row) + fall(row), (ph ? 14 : tight ? 16 : 44) + fall(row)), t1 = t2 - fall(row); line(g, F.l, y0, F.r, y0, theme.rule, 1);
       const spot = i => { const j = row * STUDIES + i, p = clamp((v.rain * 1.3 - i / STUDIES) / 0.3); if (p > 0) dot(g, F.x(X.v[j]), lerp(y0 - high() * 0.95, y0 - big() - 1 - Y.v[j] * st.pack[row], ease.out(p)), big(), R[i][row ? 'mean' : 'half'] > 0 ? theme.age(X.v[j]) : theme.ink3, i === me ? theme.ink : null, 2); };
       for (let i = 0; i < STUDIES; i++) if (i !== me) spot(i); spot(me);
-      const flat = !m && (ph ? row && roof < 45 : tight && roof < 32); block(g, !flat ? (tight ? [what.join(' ')] : what) : ph ? ['Average of the', 'dead: no answer'] : [`${what[0]} no answer`], xt, top + (flat && ph ? clamp(roof - 14, 10, 14) : t1), { size: ph ? 13 : 16, weight: 600, color: theme.ink, leading: 1.15 }); if (!flat) text(g, m ? fmt.num(m, 1) : 'no answer', xt, top + (m || ph ? t2 : Math.min(t2, roof)), { size: (ph ? 22 : tight ? 30 : 40) * (m ? 1 : 0.7), weight: 800, face: 'display', color: theme.ink, alpha: k, halo: theme.ground });
-      if (!row && st.none && m && !ph && !tight) block(g, [`${st.none} of 100`, 'cannot say'], F.r, top + roof - 17, { size: 15, color: theme.ink2, align: 'right', alpha: k, leading: 1.15 });
+      const flat = !m && (ph ? row && roof < 45 : tight && roof < 32); block(g, !flat ? (tight ? [what.join(' ')] : what) : ph ? ['Average of the', 'dead: no answer'] : [`${what[0]} no answer`], xt, top + (flat && ph ? clamp(roof - 14, 10, 14) : t1), { size: ph ? 13 : 16, weight: 600, color: theme.ink, leading: 1.15 }); if (!flat) text(g, m ? fmt.num(m, 1) : 'no answer', xt, top + (m ? t2 : Math.min(t2, roof)), { size: (ph ? 22 : tight ? 30 : 40) * (m ? 1 : 0.7), weight: 800, face: 'display', color: theme.ink, alpha: k, halo: theme.ground });
+      if (!row && st.none && m && !ph && !tight) block(g, [`${st.none} of 100`, 'cannot say'], F.r, y0 - deep(0) * (2 * big() + 0.6) - 23, { size: 15, color: theme.ink2, align: 'right', alpha: k, leading: 1.15 });
     });
     g.restore();
   }

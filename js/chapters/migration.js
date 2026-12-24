@@ -97,7 +97,7 @@ export default async function (ctx) {
   };
   function look() {
     const t = v.open, bend = v.bend; u = t; c = Math.max(1e-4, 1 - t); lon0 = v.lon * RAD; cl = Math.cos(lon0); sl = Math.sin(lon0); const p = v.lat * RAD * (1 - smooth(t * 2.4)); sp = Math.sin(p); cp = Math.cos(p);
-    const full = v.win * v.zoom, wide = ctx.compact ? b.w : W - 36 - b.x + 12, map = Math.min(wide / 5.42, (b.h - head()) / 2.66); R = Math.exp(lerp(Math.log(full), Math.log(map), t)); cx = lerp(v.cx, ctx.compact ? b.cx : b.x - 12 + wide / 2, smooth(t)); cy = lerp(v.cy, b.y + head() + (b.h - head()) * 0.47, smooth(t));
+    const full = v.win * v.zoom, wide = ctx.compact ? b.w : W - 36 - b.x + 12, map = Math.min(wide / 5.42, (b.h - head() - 16) / 2.66); R = Math.exp(lerp(Math.log(full), Math.log(map), t)); cx = lerp(v.cx, ctx.compact ? b.cx : b.x - 12 + wide / 2, smooth(t)); cy = lerp(v.cy, b.y + head() + (b.h - head()) * 0.47, smooth(t));
     if (bend > 0) { const top = lerp(v.cy - v.win, b.cy + 90 * cam.k, smooth(bend)); R = 1 / lerp(1 / full, 1 / (b.w * 14), bend); cy = top + R; }
   }
 
@@ -140,6 +140,7 @@ export default async function (ctx) {
     const n = Array(BINS).fill(0); for (const d of far) if (d < Infinity) n[Math.floor(d / BIN)]++; const top = b.y + head() + (ctx.phone ? 4 : 0); base = b.b - (ctx.compact ? 26 : 30); km2x = linear([0, BINS * BIN], [b.x, b.r]);
     const bw = b.w / BINS; let m = 3; while (m < 9 && Math.ceil(Math.max(...n) / m) * (bw / (m + 0.6)) > base - top) m++; const p = bw / (m + 0.6); pile.r = p * 0.42; n.fill(0);
     for (const k of rank) { if (far[k] === Infinity) { pile.x[k] = b.r + 60; pile.y[k] = base; continue; } const q = Math.floor(far[k] / BIN), j = n[q]++; pile.x[k] = km2x(q * BIN) + (0.8 + (j % m)) * p; pile.y[k] = base - (0.7 + Math.floor(j / m)) * p; }
+    pile.top = base - Math.ceil(Math.max(...n) / m) * p;
     // six columns; the last holds 517 dots, a sixth of all
     let cols = 8, size = 0; for (let q = 6; q < 24; q++) { const x = Math.min((b.b - top - 34) / Math.ceil(517 / q), b.w / (q * 6 + 9)); if (x > size) { size = x; cols = q; } } const order = [...rank.filter(k => far[k] < Infinity), ...rank.filter(k => far[k] === Infinity)], x0 = b.x, y1 = b.b - 4; pile.br = size * 0.4; gap = size * 3;
     const flee = i => Math.floor((i * 517) / DOTS) !== Math.floor(((i + 1) * 517) / DOTS); let f = 0, s = 0;
@@ -184,14 +185,14 @@ export default async function (ctx) {
   function road(g, a, z, width, k, alpha, was = 0, ring = 0) { // ring: how wide it was in 1990, drawn as an outline as strong as `was`
     if (k <= 0.01 || alpha <= 0.01) return; const w = angle(a, z), n = 48, lift = 0.05 + 0.16 * w, q = []; for (let i = 0; i <= n * k + 1e-6; i++) { const t = i / n, p = slerp(a, z, t), f = 1 + lift * Math.sin(Math.PI * t), on = spotOf(unit(p)), x = cx + (X - cx) * f, y = cy + (Y - cy) * f; q.push(on || Math.hypot(x - cx, y - cy) > R ? [x, y] : null); }
     spotOf(a); const x0 = X, y0 = Y; spotOf(z); const grad = g.createLinearGradient(x0, y0, X + 0.01, Y + 0.01); grad.addColorStop(0.1, INK); grad.addColorStop(0.9, ACC);
-    g.save(); g.beginPath(); g.arc(cx, cy, v.win * 1.25, 0, TAU); g.clip(); g.globalAlpha *= alpha; g.lineCap = 'butt'; g.lineJoin = 'round'; const more = ring - width; for (const [col, x, s] of [[theme.ground, 4, 1], ...(was > 0.01 ? [[INK, more + 3, was], [theme.ground, more, was]] : []), [grad, 0, 1]]) { g.globalAlpha = alpha * s; g.beginPath(); let pen = false; for (const p of q) { if (!p) { pen = false; continue; } pen ? g.lineTo(...p) : g.moveTo(...p); pen = true; } g.strokeStyle = col; g.lineWidth = width + x; g.stroke(); } g.restore();
+    g.save(); g.beginPath(); g.arc(cx, cy, v.win * 1.25, 0, TAU); g.clip(); g.beginPath(); g.rect(0, foot + 6, W, H - foot - (ctx.compact ? 26 : 36)); g.clip(); g.globalAlpha *= alpha; g.lineCap = 'butt'; g.lineJoin = 'round'; const more = ring - width; for (const [col, x, s] of [[theme.ground, 4, 1], ...(was > 0.01 ? [[INK, more + 3, was], [theme.ground, more, was]] : []), [grad, 0, 1]]) { g.globalAlpha = alpha * s; g.beginPath(); let pen = false; for (const p of q) { if (!p) { pen = false; continue; } pen ? g.lineTo(...p) : g.moveTo(...p); pen = true; } g.strokeStyle = col; g.lineWidth = width + x; g.stroke(); } g.restore();
   }
-  const label = (g, str, x, y, o = {}) => text(g, str, clamp(x, b.x + 30, b.r - 30), y, { size: ctx.compact ? 14 : 16.5, weight: 700, color: INK, align: 'center', halo: v.globe > 0.5 ? theme.ground : undefined, haloWidth: 5, ...o });
+  const label = (g, str, x, y, o = {}) => { const q = { size: ctx.compact ? 14 : 16.5, weight: 700, color: INK, align: 'center', halo: v.globe > 0.5 ? theme.ground : undefined, haloWidth: 5, ...o }; g.font = font(q.size, q.weight); const w = q.align === 'center' ? g.measureText(str).width / 2 : 30; text(g, str, clamp(x, b.x + w, b.r - w), y, q); };
 
   // ---------------------------------------------------------------- step 1: twenty-seven people
   const AGES27 = [34, 8, 61, 27, 45, 5, 38, 72, 19, 30, 52, 12, 41, 66, 24, 3, 36, 29, 57, 15, 48, 33, 9, 78, 22, 43, 31], ONE = 17;
   function folk(g) {
-    if (v.folk < 0.01) return; const big = cam.k, ht = (ctx.phone ? 34 : ctx.compact ? 46 : 62) * v.folk, d = (v.win * 122 * RAD) / 26, shift = -v.win * 20 * RAD * (1 - v.bend), k = v.out, k1 = smooth(k * 5), k2 = smooth((k - 0.14) / 0.86);
+    if (v.folk < 0.01) return; const big = cam.k, ht = Math.min(ctx.phone ? 34 : ctx.compact ? 46 : 62, v.win * 0.27) * v.folk, d = (v.win * 122 * RAD) / 26, shift = -v.win * 20 * RAD * (1 - v.bend), k = v.out, k1 = smooth(k * 5), k2 = smooth((k - 0.14) / 0.86);
     for (let i = 0; i < 27; i++) { const me = i === ONE, s = me ? lerp((i - 13) * d + shift, v.win * 68 * RAD, k2) : (i - 13) * d + shift, th = s / R, up = me ? lerp(0, 9 * big, k1) * (1 - k2) : 0, sw = me && k > 0 && k < 1 ? Math.sin(k * 46) * 0.055 : 0;
       g.save(); g.translate(cx + Math.sin(th) * (R - up), cy - Math.cos(th) * (R - up)); g.rotate(th + sw); person(g, 0, 0, ht * (me ? lerp(1, 1.12, k1) : 1), AGES27[i], me ? mix(INK, ACC, k1) : INK, { alpha: smooth(v.folk * 2) }); g.restore(); }
     if (v.bend > 0) { g.save(); g.globalAlpha *= smooth(v.bend * 3) * v.folk; g.beginPath(); for (let i = -40; i <= 40; i++) { const s = (i / 40) * b.w * 0.5, th = s / R; g.lineTo(cx + Math.sin(th) * R, cy - Math.cos(th) * R); } g.strokeStyle = theme.ink3; g.lineWidth = 1.5; g.stroke(); g.restore(); }
@@ -209,7 +210,7 @@ export default async function (ctx) {
   function distance(g) {
     const k = smooth(v.dist * 4 - 3) * (1 - smooth(v.block * 4)); if (k < 0.01) return; const sz = ctx.compact ? 13 : 15; g.save(); g.globalAlpha *= k; line(g, b.x, base, b.r, base, theme.ink3, 1.5);
     for (const d of ctx.phone ? [0, 5000, 10000, 15000] : [0, 2500, 5000, 7500, 10000, 12500, 15000]) text(g, d === 0 ? '0' : fmt.int(d) + (d === (ctx.phone ? 10000 : 15000) ? ' km' : ''), km2x(d), base + sz + 7, { size: sz, color: theme.ink2, align: d ? 'center' : 'left' });
-    const x = km2x(HALF), top = b.y + head() + 6; line(g, x, base, x, top + 4, INK, 2); text(g, ctx.phone ? 'half' : 'one half', x - 9, top + sz, { size: ctx.compact ? 13.5 : 16.5, weight: 700, color: ACC, align: 'right', halo: theme.ground }); text(g, 'the other half', x + 9, top + sz, { size: ctx.compact ? 13.5 : 16.5, weight: 700, color: theme.ink2, halo: theme.ground });
+    const x = km2x(HALF), top = Math.min(b.y + head() + 6, pile.top - sz - 8); line(g, x, base, x, top + 4, INK, 2); text(g, ctx.phone ? 'half' : 'one half', x - 9, top + sz, { size: ctx.compact ? 13.5 : 16.5, weight: 700, color: ACC, align: 'right', halo: theme.ground }); text(g, 'the other half', x + 9, top + sz, { size: ctx.compact ? 13.5 : 16.5, weight: 700, color: theme.ink2, halo: theme.ground });
     const x2 = km2x(13250), y2 = base - (ctx.phone ? 48 : 96); text(g, 'from India and the', x2 + 10, y2 - sz * 2.2, { size: sz, weight: 600, color: INK, align: ctx.phone ? 'right' : 'center' }); text(g, 'Philippines to the USA', x2 + 10, y2 - sz, { size: sz, weight: 600, color: INK, align: ctx.phone ? 'right' : 'center' });
     g.restore();
   }
@@ -222,17 +223,18 @@ export default async function (ctx) {
   const FLOW = ['BGR,DEU', 'NOR,SWE'].map(s => { const [a, z] = s.split(','), f = M.flows.pairs.find(f => f.from === a && f.to === z), k = M.flows.years.indexOf(2023); return { a: ix[a], z: ix[z], sent: f.sent[k], got: f.received[k] }; });
   const TOWN = { BGR: [23.3, 42.7], DEU: [10, 51], NOR: [9.6, 60.2], SWE: [17.4, 59.6] };                // where the roads begin and end
   function books(g) {
-    if (v.lit < 0.004) return; const u1 = cam.k;
+    if (v.lit < 0.004) return; const u1 = cam.k, low = cam.win < 150; // on a low stage the roads are short: Germany's name stands beside its dot, below the words about Sweden, and each sentence takes one line
     FLOW.forEach((f, q) => {
       const on = q ? v.lit2 : v.lit; if (on < 0.01) return; const end = i => { const [lo, la] = TOWN[C[i].id]; spot(lo * RAD, Math.sin(la * RAD)); return [X, Y]; }, [ax, ay] = end(f.a), [zx, zy] = end(f.z), len = Math.hypot(zx - ax, zy - ay), nx = (zy - ay) / len, ny = -(zx - ax) / len, r = 3.5 * u1;
       for (const [n, side, col, run] of [[Math.round(f.sent / 100), q ? 1 : -1, INK, q ? v.pair2 : v.pair], [Math.round(f.got / 100), q ? -1 : 1, ACC, q ? v.pair2 : v.wide]]) { if (run < 0.004) continue;
         const rows = Math.ceil(n / 49), per = Math.ceil(n / rows), bow = side * (q ? 0.62 : 0.34) * len, mx = (ax + zx) / 2 + nx * bow * 2, my = (ay + zy) / 2 + ny * bow * 2, pitch = 7.4 * u1; g.save(); g.globalAlpha *= on; g.fillStyle = col; g.beginPath();
         for (let k = 0; k < n; k++) { const row = k % rows, i = Math.floor(k / rows), goal = 0.09 + 0.82 * (1 - (i + 0.5) / per), t = goal * smooth(clamp(run * 1.5 - (0.5 * i) / per)), s = 1 - t, x = s * s * ax + 2 * s * t * mx + t * t * zx, y = s * s * ay + 2 * s * t * my + t * t * zy, tx = s * (mx - ax) + t * (zx - mx), ty = s * (my - ay) + t * (zy - my), l = Math.hypot(tx, ty), o = side * (row - (rows - 1) / 2) * pitch * Math.min(1, t * 9 + 0.1); g.moveTo(x + (ty / l) * o + r, y - (tx / l) * o); g.arc(x + (ty / l) * o, y - (tx / l) * o, r, 0, TAU); }
         g.fill(); const lab = smooth(run * 5 - 4), off = bow + side * ((rows * pitch) / 2 + (q ? 13 : ctx.phone ? 46 : 20) * u1), px = (ax + zx) / 2 + nx * off, py = (ay + zy) / 2 + ny * off, al = q ? 'center' : side < 0 ? 'left' : 'right'; g.globalAlpha *= lab;
-        const who = (col === INK ? C[f.a] : C[f.z]).name, s1 = ctx.phone ? 17 : ctx.compact ? 20 : 27, y0 = py + (q ? (py < ay ? -s1 * 0.95 : s1 * 0.9) : side < 0 ? s1 * 0.2 : -s1 * 0.2);
-        text(g, fmt.int(col === INK ? f.sent : f.got), px, y0, { size: s1, weight: 800, face: 'display', color: col, align: al, halo: theme.ground, haloWidth: 6 }); (ctx.phone && !q ? [col === INK ? 'left,' : 'arrived,', `says ${who}`] : [`${col === INK ? 'left' : 'arrived'}, says ${who}`]).forEach((str, j) => text(g, str, px, y0 + (ctx.phone ? 14 + j * 14 : ctx.compact ? 16 : 20), { size: ctx.phone ? 12.5 : ctx.compact ? 13.5 : 15.5, weight: 600, color: INK, align: al, halo: theme.ground, haloWidth: 5 })); g.restore();
+        const who = (col === INK ? C[f.a] : C[f.z]).name, s1 = ctx.phone ? 17 : ctx.compact ? 20 : 27, y0 = py + (q ? (py < ay ? -s1 * 0.95 : s1 * 0.9) : side < 0 ? s1 * 0.2 : -s1 * 0.2), s2 = ctx.phone ? 12.5 : ctx.compact ? 13.5 : 15.5, went = col === INK ? 'left' : 'arrived', told = ctx.phone && !q && !low ? [`${went},`, `says ${who}`] : [`${went}, says ${who}`];
+        g.font = font(s2, 600); const tx = al === 'right' ? Math.max(px, b.x + Math.max(...told.map(t => g.measureText(t).width))) : px;
+        text(g, fmt.int(col === INK ? f.sent : f.got), tx, y0, { size: s1, weight: 800, face: 'display', color: col, align: al, halo: theme.ground, haloWidth: 6 }); told.forEach((str, j) => text(g, str, tx, y0 + (ctx.phone ? 14 + j * 14 : ctx.compact ? 16 : 20), { size: s2, weight: 600, color: INK, align: al, halo: theme.ground, haloWidth: 5 })); g.restore();
       }
-      for (const [i, x, y, d] of [[f.a, ax, ay, 1], [f.z, zx, zy, q ? 1 : -1]]) { g.save(); g.globalAlpha *= on; dot(g, x, y, 5 * u1, theme.ground, INK, 1); label(g, C[i].name, x + (q ? (i === f.a ? -10 : 10) : 0), q ? y + 5 : y + d * 24 * Math.max(0.75, u1) + 5, { align: q ? (i === f.a ? 'right' : 'left') : 'center' }); g.restore(); }
+      for (const [i, x, y, d] of [[f.a, ax, ay, 1], [f.z, zx, zy, q ? 1 : -1]]) { g.save(); g.globalAlpha *= on; const by = q ? (i === f.a ? -1 : 1) : low && i === f.z ? -1 : 0; dot(g, x, y, 5 * u1, theme.ground, INK, 1); label(g, C[i].name, x + by * 10, by ? y + 5 : y + d * 24 * Math.max(0.75, u1) + 5, { align: by < 0 ? 'right' : by ? 'left' : 'center' }); g.restore(); }
     });
   }
 
@@ -341,7 +343,10 @@ export default async function (ctx) {
     if (v.pick > 0.01 && v.line > 0) { const k = v.pick, [a, to] = p.map(i => AT[i]), ring = STEP * Math.sqrt(p[2] / PER / Math.PI), z = slerp(to, a, ring / angle(a, to)); road(g, a, z, (p[2] / TEN[0][2]) * 24 * cam.k, v.line, k, v.was, (p[3] / TEN[0][2]) * 24 * cam.k); if (v.was > 0.01) { const m = unit(slerp(a, z, 0.5)), f = 1 + 0.05 + 0.16 * angle(a, z); spotOf(m); label(g, `in 1990: ${mio(p[3])} million`, cx + (X - cx) * f + 14 * cam.k + 4, cy + (Y - cy) * f + (ctx.compact ? 16 : 22), { size: ctx.compact ? 13 : 15, weight: 600, align: 'left', alpha: k * v.was }); } for (const e of [0, 1]) { spotOf(AT[p[e]]); const south = C[p[e]].lat < C[p[1 - e]].lat, r = Math.max(10, e * ring * R); g.save(); g.globalAlpha *= k * smooth(v.line * 3); label(g, C[p[e]].name, X, Y + (south ? r + 16 : -r - 8)); g.restore(); } }
     if (own) {
       g.save(); g.globalAlpha *= v.mine; ghosts(g, mine.S, 0.4 * smooth(v.go * 3 - 0.5)); dots(g, mine.S, 1, k => !chosen || v.line < 0.1 || (mine.S.o[k] === chosen.o && mine.S.d[k] === chosen.d)); g.restore();
-      if (chosen) { road(g, AT[chosen.o], AT[chosen.d], clamp((chosen.n / mine.all[0].n) * 12, 1.5, 12) * Math.max(0.6, cam.k), v.line, v.mine); if (spotOf(AT[chosen.other])) label(g, C[chosen.other].short, X, Y + (C[chosen.other].lat < C[mine.i].lat ? 26 : -14), { alpha: v.line * v.mine }); } if (spotOf(AT[mine.i])) label(g, C[mine.i].short, X, Y + (chosen && C[chosen.other].lat < C[mine.i].lat ? -18 : 26), { alpha: v.mine });
+      if (chosen) road(g, AT[chosen.o], AT[chosen.d], clamp((chosen.n / mine.all[0].n) * 12, 1.5, 12) * Math.max(0.6, cam.k), v.line, v.mine);
+      const end = i => (spotOf(AT[i]) ? [X, Y] : null), a = chosen && end(chosen.other), z = end(mine.i), roof = foot + (C[mine.i].share > 0.5 ? (ctx.phone ? 34 : 43) : 0) + (ctx.compact ? 18 : 22), floor = H - (ctx.compact ? 21 : 34); // at the rim of a turned globe the names keep clear of the heading and of the key
+      let up = chosen && C[chosen.other].lat >= C[mine.i].lat; if (a && z && Math.abs(a[1] - z[1]) > 25) up = a[1] < z[1]; // the northern end has its name above it, unless the globe is seen from over the pole
+      if (a) label(g, C[chosen.other].short, a[0], up ? clamp(a[1] - 14, roof, floor - 17) : clamp(a[1] + 26, roof + 17, floor), { alpha: v.line * v.mine }); if (z) label(g, C[mine.i].short, z[0], chosen && !up ? clamp(z[1] - 18, roof, floor - 17) : clamp(z[1] + 26, roof + 17, floor), { alpha: v.mine });
       if (mine.S.N) ctx.compact ? scaleOf(g, mine.size, v.mine) : key(g, b.x, H - 16, v.mine, fmt.int(mine.size), mine.all.length > 0);
     }
     if (v.pick > 0.01) scaleOf(g, PER, v.pick);

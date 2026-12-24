@@ -34,3 +34,4 @@
   #forget .euler small { font-size: 13px; max-width: 5em; }
 }
 @media (max-width: 380px) { #forget .euler { gap: 3px 2px; } #forget .euler math { font-size: 20px; } }
+@media (max-width: 340px) { #forget .euler { gap: 3px 5px; } #forget .euler small { max-width: 4.4em; } #forget .euler span:first-child small { width: min-content; } }

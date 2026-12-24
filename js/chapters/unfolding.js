@@ -60,9 +60,9 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- geometry
   let L;
   function layout() {
-    const b = ctx.box, ph = ctx.phone, c = ctx.compact || b.w < 720 || b.h < 560, head = ph ? 78 : c ? 94 : 130; // c: a small picture has small words, also beside the text
-    L = { ph, c, x0: b.x + (ph ? 32 : 46), x1: b.r - (ph ? 8 : 26), y0: b.y + head, y1: b.b - (ph ? 34 : c ? 42 : 50), size: ph ? 13 : c ? 14 : 16, axis: ph ? 13 : 14, big: ph ? 30 : c ? 40 : 60, mid: ph ? 22 : c ? 28 : 40, head: b.y + (ph ? 28 : c ? 38 : 56) };
-    L.w = L.x1 - L.x0; L.h = L.y1 - L.y0;
+    const b = ctx.box, ph = ctx.phone, c = ctx.compact || b.w < 720 || b.h < 560, low = ph && b.h < 270, head = low ? 64 : ph ? 78 : c ? 94 : 130; // c: a small picture has small words, also beside the text; low: a phone with little height
+    L = { ph, c, low, x0: b.x + (ph ? 32 : 46), x1: b.r - (ph ? 8 : 26), y0: b.y + head, y1: b.b - (low ? 28 : ph ? 34 : c ? 42 : 50), size: ph ? 13 : c ? 14 : 16, axis: ph ? 13 : 14, big: ph ? 30 : c ? 40 : 60, mid: low ? 18 : ph ? 22 : c ? 28 : 40, head: b.y + (low ? 18 : ph ? 28 : c ? 38 : 56) };
+    L.w = L.x1 - L.x0; L.h = L.y1 - L.y0; L.flat = ph && L.h < 230;
   }
   const far = () => 2024 + (!L ? 74 : L.ph ? 62 : Math.max(74, (273 * 116) / (L.w - 116))); // the year at the right edge: room for the words beside the present, 116 px at least
   const edge = i => (i < 3 ? far() : i === 3 ? (L?.ph ? 2026 : 2028) : !L ? 2125 : END + (150 * (L.ph ? 72 : 96)) / (L.w - (L.ph ? 72 : 96))); // the same for every step; in the last one the names of the lines stand to the right of 2100
@@ -135,11 +135,12 @@ export default async function (ctx) {
     layers(g, y0, y1, b => ({ ...slot[b], k: k(b) }));
     return { x0: x, x: x + w, top, unit, foot, left, under };
   }
-  function words(g, y0, y1, col, k) { // what the column says, group by group: shares, or years where shares make no sense (a small gain, a loss, one group against the others)
+  function words(g, y0, y1, col, k, brief) { // what the column says, group by group: shares, or years where shares make no sense (a small gain, a loss, one group against the others); brief: only the largest share
     fade(g, k, () => {
-      const sh = shares(y0, y1), all = gain(y0, y1), odd = all < 1 || sh.some(s => s < -0.005 || s > 1.005), size = L.size, names = L.ph || odd || L.w < 600 ? ['under 15', '15 to 64', L.ph && L.h < 230 && !odd ? '65+' : '65 and over'] : ['children under 15', 'ages 15 to 64', '65 and over'], gap = L.ph ? 6 : 12, side = col.left ? { align: 'right' } : {}, x = col.left ? col.x0 - gap : col.x + gap, edge = col.left ? col.x : col.x0, lead = size * 1.3; let y = col.foot, last = col.foot - 3 + lead;
-      sh.forEach((s, i) => { const len = s * all * col.unit, mid = y - len * (i ? 0.5 : 0.68) + size * 0.35; y -= len; last = odd ? last - lead : Math.min(mid, last - lead); const strong = Math.abs(s) === Math.max(...sh.map(Math.abs)); label(g, odd ? `${names[i]}: ${signed(s * all)} years` : `${Math.round(100 * s)}% ${names[i]}`, x, last, { weight: strong ? 700 : 500, color: strong ? theme.ink : theme.ink2, size, ...side }); });
-      const top = Math.min(col.top, last - size) - (L.ph ? 10 : 14); label(g, `${y0} to ${y1}`, edge, top, { ...side, size: L.axis, weight: 500, color: theme.ink2 });
+      const sh = shares(y0, y1), all = gain(y0, y1), odd = all < 1 || sh.some(s => s < -0.005 || s > 1.005), size = L.size, names = L.ph || odd || L.w < 600 ? ['under 15', '15 to 64', L.flat && !odd ? '65+' : '65 and over'] : ['children under 15', 'ages 15 to 64', '65 and over'], gap = L.ph ? 6 : 12, side = col.left ? { align: 'right' } : {}, x = col.left ? col.x0 - gap : col.x + gap, edge = col.left ? col.x : col.x0, lead = size * 1.3; let y = col.foot, last = col.foot - 3 + lead;
+      sh.forEach((s, i) => { const len = s * all * col.unit, mid = y - len * (i || brief ? 0.5 : 0.68) + size * 0.35, strong = Math.abs(s) === Math.max(...sh.map(Math.abs)); y -= len; if (!strong && (brief || (L.flat && !odd && Math.abs(s) < 0.15))) return;
+        const pct = `${Math.round(100 * s)}%`, say = odd ? [`${names[i]}: ${signed(s * all)}${L.flat ? '' : ' years'}`] : brief && !i ? [pct, names[i]] : [`${pct} ${names[i]}`]; last = odd ? last - lead : Math.min(mid - (say.length - 1) * lead * 0.5, last - lead); say.forEach((q, j) => label(g, q, x, last + j * lead, { weight: strong ? 700 : 500, color: strong ? theme.ink : theme.ink2, size, ...side })); });
+      const top = Math.min(col.top, last - size) - (L.flat ? 6 : L.ph ? 10 : 14); label(g, `${y0} to ${y1}`, edge, top, { ...side, size: L.axis, weight: 500, color: theme.ink2 });
       const n = `${signed(all)} years`, base = top - size * 1.25, full = L.ph && x > AX(40) ? 18 : L.mid; let z = full; g.font = font(full, 800, 'display'); const w = g.measureText(n).width / full, hang = ropeAt(col.under);
       if (!col.left) while (z > full * 0.75 && AY(hang(Math.min(100, Math.ceil(age(edge + w * z + 4))))) > base - z * 0.75 - 4) z -= 0.5; // a smaller number where the rope comes down
       label(g, n, edge, base, { ...side, size: z, weight: 800, face: 'display' });
@@ -152,7 +153,7 @@ export default async function (ctx) {
       const f = ropeAt(t), h = ropeAt(other); g.font = font(s, 600); const w = g.measureText(String(t)).width; let spot, least = 1e9;
       for (let a = 5; a <= 95; a++) for (const shift of [0, 0.5]) {
         const up = f(a) >= h(a), x = AX(a) + (up ? 4 - shift * w : (shift - 1) * w - 7), y = AY(f(a)) + (up ? (L.ph ? -5 : -8) : tall + 5), p = [x, y - tall, x + w, y]; if (p[1] < L.y0 + 2 || y > L.y1 - 5 || p[2] > L.x1 + 8) continue;
-        let bad = Math.abs(a - near) * 0.03; for (const q of said) if (hit(p, q, 9, 5)) bad += 50;
+        let bad = Math.abs(a - near) * 0.03; for (const q of said) if (hit(p, q, 9, L.flat ? 9 : 5)) bad += 50;
         for (const r of ropes) { const q = ropeAt(r), d = Math.min(y + 3 - AY(q(Math.floor(age(x - 2)))), AY(q(Math.ceil(age(x + w + 2)))) - p[1] + 3); if (d > 0) bad += d * (r === t ? 0.25 : 1); } // how deep the rope runs through the word: ropes only fall, so their heights at its two ends tell
         if (bad < least) { least = bad; spot = p; }
       }
@@ -163,7 +164,7 @@ export default async function (ctx) {
   function theLand(g) {
     const Q = st.land, f = v.land, t = lerp(U0, U1, ease.inOut(part([0.03, 0.7], f))), on = part([0.72, 1], f); D = Q.ropes;
     fade(g, v.eras, () => {
-      threads(g, U1, 0.13); layers(g, U0, t); const col = on > 0 ? column(g, U0, U1, AX(L.ph ? 5 : 7), b => ease.inOut(clamp(on * 1.9 - (b / BANDS) * 0.9)), { share: L.ph ? 0.35 : 0.4, years: 37.3 }) : null;
+      threads(g, U1, 0.13); layers(g, U0, t); const col = on > 0 ? column(g, U0, U1, AX(L.ph ? 5 : 7), b => ease.inOut(clamp(on * 1.9 - (b / BANDS) * 0.9)), { share: L.flat ? 0.25 : L.ph ? 0.35 : 0.4, years: 37.3 }) : null;
       if (Q.low) fade(g, smooth(f * 12 - 11), () => { g.strokeStyle = theme.ink3; g.lineWidth = L.ph ? 1 : 1.3; g.stroke(ropePath(ropeAt(Q.low))); });
       for (const y of [t, U0]) rope(g, ropeAt(y), { width: L.ph ? 1.8 : 2.5, color: theme.ink }); if (col) words(g, U0, U1, col, smooth(on * 4 - 3));
       fade(g, smooth(f * 12 - 11), () => { tags(g, [[U1, U0, 62], [U0, U1, 62]], [U0, U1, ...(Q.low ? [Q.low] : [])]); if (Q.low) label(g, L.ph ? '1971, war' : '1971, a year of war', AX(L.ph ? 47 : 50), AY(L.ph ? 0.05 : 0.045), quiet({ halo: theme.ground })); });
@@ -175,7 +176,7 @@ export default async function (ctx) {
     if (v.eras < 0.005) return; if (st.land) return theLand(g); const s = st.from;
     fade(g, v.eras, () => {
       threads(g, Y1, 0.13);
-      const xs = [AX(L.ph ? 5 : 7), AX(L.ph ? 43 : 44)];
+      const xs = [AX(L.ph ? 5 : 7), AX(L.flat ? 46 : L.ph ? 43 : 44)];
       if (s != null) {
         const e = s + 50; layers(g, s, e); for (const [t, up] of [[e, 1], [s, 0]]) { rope(g, ropeAt(t), { width: L.ph ? 1.8 : 2.5, color: theme.ink }); }
         // while the ropes hang low, or the first one lower than the column is tall, the room is to the right of them; later it is underneath. One scale for all: the largest gain, 27.2 years, takes 54% of the height
@@ -186,9 +187,9 @@ export default async function (ctx) {
       const f = v.film, runs = ERAS.map(E => ease.inOut(part(E.run, f))), glide = f < ERAS[0].move[0] ? lerp(1900, 1950, runs[0]) : f < ERAS[1].run[0] ? lerp(1950, 2000, ease.inOut(part([0.52, 0.62], f))) : lerp(2000, 2024, runs[1]);
       ERAS.forEach((E, i) => {
         const t = lerp(E.from, E.to, runs[i]); if (f < E.run[0]) return; layers(g, E.from, t);
-        const on = part(E.move, f), k = b => ease.inOut(clamp(on * 1.9 - (b / BANDS) * 0.9)), col = on > 0 ? column(g, E.from, E.to, xs[i], k, { under: 1900 }) : null;
+        const on = part(E.move, f), k = b => ease.inOut(clamp(on * 1.9 - (b / BANDS) * 0.9)), col = on > 0 ? column(g, E.from, E.to, xs[i], k, { under: 1900, ...(L.flat && { share: 0.36 }) }) : null;
         rope(g, ropeAt(E.from), { width: L.ph ? 1.6 : 2.2, color: theme.ink }); if (!i && f >= 0.52) rope(g, ropeAt(E.to), { width: L.ph ? 1.6 : 2.2, color: theme.ink });
-        if (col) words(g, E.from, E.to, col, smooth(on * 4 - 3));
+        if (col) words(g, E.from, E.to, col, smooth(on * 4 - 3), L.flat);
       });
       rope(g, ropeAt(glide), { width: L.ph ? 2.4 : 3.5, color: theme.ink });
       fade(g, smooth(f * 12 - 11), () => tags(g, [[1900, 1950, 66], [1950, 1900, 53], [2024, 2000, 86]], [1900, 1950, 2000, 2024]));
@@ -244,7 +245,7 @@ export default async function (ctx) {
       if (st.hover != null) { const x = X(Y0 + st.hover + 0.5); line(g, x, Y(PIECE[st.hover][0]), x, Y(PIECE[st.hover][CUT]), theme.ink, L.ph ? 2 : 4); }
       // the gap inside one country, on the same scale of ages
       const x = X(2024) + (L.ph ? 26 : tight ? 28 : 46), y = RICH.map(Y); line(g, x, y[0], x, y[1], theme.ink, 1.5); for (const q of y) line(g, x - 5, q, x + 5, q, theme.ink, 2.5);
-      const s = L.ph ? 13 : 14; if (L.ph) { label(g, 'richest', x + 9, y[1] + 4, { size: s }); label(g, 'poorest', x + 9, y[0] + 4, { size: s }); label(g, 'US men', x + 9, (y[0] + y[1]) / 2 + 4, quiet({ size: s })); } else { label(g, 'richest 1%: 87.3', x + 11, y[1] + 2, { size: s }); label(g, 'poorest 1%: 72.7', x + 11, y[0] + 8, { size: s }); ['expected age at', 'death, men of 40,', 'United States,', '2001 to 2014'].forEach((q, i) => label(g, q, x + 11, y[0] + 30 + i * 18, quiet({ size: s }))); }
+      const s = L.ph ? 13 : 14; if (L.ph) { const mid = (y[0] + y[1]) / 2 + 4, d = Math.max(16, (y[0] - y[1]) / 2); label(g, 'richest', x + 9, mid - d, { size: s }); label(g, 'poorest', x + 9, mid + d, { size: s }); label(g, 'US men', x + 9, mid, quiet({ size: s })); } else { label(g, 'richest 1%: 87.3', x + 11, y[1] + 2, { size: s }); label(g, 'poorest 1%: 72.7', x + 11, y[0] + 8, { size: s }); ['expected age at', 'death, men of 40,', 'United States,', '2001 to 2014'].forEach((q, i) => label(g, q, x + 11, y[0] + 30 + i * 18, quiet({ size: s }))); }
     });
   }
 
@@ -256,19 +257,19 @@ export default async function (ctx) {
   function record(g) {
     if (v.record < 0.005) return; const t = v.rec, n = Math.min(W.length, Math.floor(t - R0 + 1e-6) + 1), small = v.now, r = lerp(L.ph ? 1.7 : L.c ? 2.4 : 3, L.ph ? 2.4 : 4, small);
     fade(g, v.record, () => {
-      g.save(); if (small > 0) { g.beginPath(); g.rect(L.x0 - 1, 0, ctx.W, L.y1 + 8); g.clip(); }
-      const end = Math.min(L.x1, X(END)); for (let a = 40; a <= 100; a += 10) { const k = smooth((Y(a) - L.y0 + 30) / 24) * smooth((L.y1 + 6 - Y(a)) / 6); fade(g, k, () => line(g, L.x0, Y(a), end, Y(a), theme.rule, 1)); }
+      const shown = a => smooth((Y(a) - L.y0 + Math.min(30, L.h * 0.19)) / 24) * smooth((L.y1 + 6 - Y(a)) / 6); g.save(); if (small > 0) { g.beginPath(); g.rect(L.x0 - 1, 0, ctx.W, L.y1 + 8); g.clip(); }
+      const end = Math.min(L.x1, X(END)); for (let a = 40; a <= 100; a += 10) { const k = shown(a); fade(g, k, () => line(g, L.x0, Y(a), end, Y(a), theme.rule, 1)); }
       if (!small || v.now < 1) fade(g, 1 - small, () => { const e = lerp(R0, 2000, ease.inOut(clamp((t - 2000) / DRAWN))); if (e > R0) line(g, X(R0), Y(fit(R0)), X(e), Y(fit(e)), theme.accent, L.ph ? 1.5 : 2); });
       curve(g, n, i => [X(R0 + i), Y(BOTH[i])], theme.ink3, L.ph ? 1.4 : 2);
       curve(g, n, i => [X(R0 + i), Y(W[i])], theme.ink, 1, { alpha: 0.35 }); g.fillStyle = theme.ink; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(X(R0 + i), Y(W[i]), r, 0, 6.2832); g.fill(); }
       for (const m of LIMITS) limit(g, m, t); g.restore();
-      for (let a = 40; a <= 100; a += 10) { const k = smooth((Y(a) - L.y0 + 30) / 24) * smooth((L.y1 + 6 - Y(a)) / 6); fade(g, k, () => text(g, String(a), L.x0 - 8, Y(a) + 5, quiet({ align: 'right' }))); }
+      for (let a = 40; a <= 100; a += 10) { const k = shown(a); fade(g, k, () => text(g, String(a), L.x0 - 8, Y(a) + 5, quiet({ align: 'right' }))); }
       const tick = (list, k) => fade(g, k, () => { for (const y of list) text(g, String(y), clamp(X(y), L.x0 + 4, L.x1 - 12), L.y1 + 22, quiet({ align: 'center' })); });
       line(g, L.x0, L.y1, end, L.y1, theme.rule, 1.5); tick(L.ph ? [1840, 1900, 1950, 2000] : [1840, 1860, 1880, 1900, 1920, 1940, 1960, 1980, 2000, 2023], 1 - smooth(small * 3)); tick(L.ph ? [1950, 2023, 2050, 2100] : [1950, 1975, 2000, 2023, 2050, 2075, 2100], smooth(small * 3 - 2));
       const i = n - 1, done = smooth((t - R1 + 3) / 3) * (1 - small);
       if (done < 1 && !small) { dot(g, X(R0 + i), Y(W[i]), r * 2, theme.ink, theme.ground); label(g, LAND[rec.who[i]], X(R0 + i) + 12, Y(W[i]) + 22); }
       fade(g, done, () => {
-        for (const [y, a, q, al] of L.ph ? [[1866, 45.5, 'Norway']] : [[1842, 42.2, 'Sweden'], [1868, 45.2, 'Norway'], [1932, 59.6, 'Australia'], [1966, 71.2, 'Iceland'], ...(L.c ? [] : [[1991, 77.6, 'Japan']])]) label(g, q, X(y), Y(a), { align: al || (y < 1850 ? 'left' : 'center'), color: theme.ink2, size: L.size });
+        for (const [y, a, q, al] of L.ph ? [[1866, L.flat ? 42 : 45.5, 'Norway']] : [[1842, 42.2, 'Sweden'], [1868, 45.2, 'Norway'], [1932, 59.6, 'Australia'], [1966, 71.2, 'Iceland'], ...(L.c ? [] : [[1991, 77.6, 'Japan']])]) label(g, q, X(y), Y(a), { align: al || (y < 1850 ? 'left' : 'center'), color: theme.ink2, size: L.size });
         label(g, 'women', X(2024), Y(88.9), { align: 'right', size: Math.max(13, L.size - 1) }); label(g, L.c ? 'both sexes' : 'women and men', X(2024), L.ph ? Y(78.2) + 33 : Y(L.c ? 77 : 80.5), { align: 'right', size: Math.max(13, L.size - 1), color: theme.ink2 });
         dial(g);
       });
@@ -302,7 +303,7 @@ export default async function (ctx) {
   }
   /** a day of 24 hours that gives six back */
   function dial(g) {
-    const low = L.c || L.h < 450, r = L.ph ? 26 : low ? Math.min(44, L.h * 0.14) : 74, cx = L.ph ? L.x1 - 112 : L.x1 - (low ? 200 : 292), cy = L.y1 - r - (L.ph ? 12 : 26), a = (FIT.perYear * 24 / 24) * 6.2832; // low: the falling planks need the room above it
+    const low = L.c || L.h < 450, r = L.low ? 22 : L.ph ? 26 : low ? Math.min(44, L.h * 0.14) : 74, cx = L.ph ? L.x1 - 112 : L.x1 - (low ? 200 : 292), cy = L.y1 - r - (L.low ? 7 : L.ph ? 12 : 26), a = (FIT.perYear * 24 / 24) * 6.2832; // low: the falling planks need the room above it
     said.push([cx - r * 0.75, cy - r, L.x1, cy + r]); g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.fillStyle = theme.ground; g.fill(); g.strokeStyle = theme.ink; g.lineWidth = L.ph ? 1.5 : 2.5; g.stroke();
     g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r - (L.ph ? 3 : 6), -Math.PI / 2, -Math.PI / 2 + a); g.closePath(); g.fillStyle = theme.accent; g.fill();
     if (!L.ph) for (let i = 0; i < 24; i++) { const q = (i / 24) * 6.2832, c = Math.sin(q), s = -Math.cos(q), d = i % 6 ? 5 : 11; line(g, cx + c * (r - 1), cy + s * (r - 1), cx + c * (r - d), cy + s * (r - d), theme.ink, i % 6 ? 1 : 2.5); }
@@ -317,7 +318,7 @@ export default async function (ctx) {
   function yours(g) {
     if (v.now < 0.005) return; const m = st.mine;
     fade(g, smooth(v.now * 3 - 2), () => {
-      line(g, X(2016), Y(100), X(END), Y(100), theme.ink, 1.5); label(g, '100 years', X(2016) - 8, Y(100) + 5, { align: 'right' }); if (!L.ph) ['women,', 'best country'].forEach((q, i) => label(g, q, X(1952), Y(84) + i * 17, quiet({ halo: theme.ground }))); label(g, L.ph ? 'ceiling of 1990: 85' : L.c ? 'the ceiling of 1990, for both sexes: 85' : 'the ceiling of 1990, for women and men together: 85', X(R1) + (L.ph ? 12 : 24), Y(85) + 5, quiet({ size: L.ph ? 13 : 14, halo: theme.ground }));
+      line(g, X(2016), Y(100), X(END), Y(100), theme.ink, 1.5); label(g, '100 years', X(2016) - 8, Y(100) + 5, { align: 'right' }); if (!L.ph) ['women,', 'best country'].forEach((q, i) => label(g, q, X(1952), Y(84) + i * 17, quiet({ halo: theme.ground }))); label(g, L.ph ? 'ceiling of 1990: 85' : L.c ? 'the ceiling of 1990, for both sexes: 85' : 'the ceiling of 1990, for women and men together: 85', X(R1) + (L.ph ? 12 : 24), Y(85) + (L.flat ? 9 : 5), quiet({ size: L.ph ? 13 : 14, halo: theme.ground }));
       fade(g, v.refs, () => {
         for (const r of refs) curve(g, END - R1 + 1, i => [X(R1 + i), Y(r(R1 + i))], theme.ink, 2, { dash: [0.1, 5.5] }); curve(g, END - R1, i => [X(R1 + 1 + i), Y(UN(R1 + 1 + i))], theme.ink3, 2, { dash: [0.1, 5.5] });
         const x = X(END) + (L.ph ? 11 : 14), size = L.ph ? 13 : 14, un = Y(UN(END)) - size * 1.2 - 5, name = (a, b, y, color = theme.ink) => { label(g, a, x, y, { size, color }); label(g, b, x, y + size * 1.2, { size, color }); }; // at the ends of the lines, where the reader's own line does not get
@@ -326,7 +327,7 @@ export default async function (ctx) {
       if (m) {
         curve(g, m.length, i => [X(R1 + i), Y(m[i])], theme.ground, 8); curve(g, m.length, i => [X(R1 + i), Y(m[i])], theme.you, L.ph ? 3.4 : 4.5, { dash: [0.1, L.ph ? 6 : 8] });
         const i = m.findIndex(a => a >= 100), y = R1 + (i < 0 ? m.length - 1 : i); dot(g, X(y), Y(m[y - R1]), L.ph ? 6 : 8, theme.you, theme.ground); if (st.done && i >= 0) { line(g, X(y), L.y1 - 26, X(y), L.y1, theme.you, 2.5); label(g, `yours: ${y}`, X(y) - 8, L.y1 - 11, { color: theme.you, weight: 700, size: L.size + 2, align: 'right' }); }
-      } else { const x = X(R1), y = Y(NOW), s = L.ph ? 0.6 : 1, w = ctx.still ? 0 : Math.sin(ctx.now / 500) * 4; dot(g, x, y, L.ph ? 9 : 12, theme.you, theme.ground); curve(g, 20, i => [x + (20 + i * 5 + w) * s, y - (6 + i * 1.6 + (i * i) / 30) * s], theme.you, 3, { dash: [0.1, 7] }); label(g, 'draw from here', x + (L.ph ? 30 : 126), y - (!L.ph ? 46 : L.h < 230 ? 34 : 44), { color: theme.you, weight: 700 }); }
+      } else { const x = X(R1), y = Y(NOW), s = L.ph ? 0.6 : 1, w = ctx.still ? 0 : Math.sin(ctx.now / 500) * 4; dot(g, x, y, L.ph ? 9 : 12, theme.you, theme.ground); curve(g, 20, i => [x + (20 + i * 5 + w) * s, y - (6 + i * 1.6 + (i * i) / 30) * s], theme.you, 3, { dash: [0.1, 7] }); label(g, 'draw from here', x + (L.flat ? 78 : L.ph ? 30 : 126), y - (L.flat ? 24 : L.ph ? 44 : 46), { color: theme.you, weight: 700 }); }
       label(g, '87.2', X(R1) - 6, Y(NOW) - 14, { align: 'right', weight: 700 });
     });
     headline(g, [[m ? (reachOf(m) ? String(reachOf(m)) : `Not by ${R1 + m.length - 1}`) : 'When?', m ? (L.ph ? 'the record at 100, by your line' : 'the year in which the record reaches 100, by your line') : L.ph ? 'the year the record reaches 100' : 'the year in which the best country reaches 100 years, for women']], v.now);

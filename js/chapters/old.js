@@ -54,8 +54,8 @@ export default async function (ctx) {
   const clash = (p, y, q, z) => { const a = counts(p, y), b = counts(q, z); return Math.sign(a[0] - b[0]) !== Math.sign(a[1] - b[1]); };
   st.who = start();
   function resize() {
-    const b = ctx.box;
-    Z = ctx.phone ? { t: 18, ty: 44, n: 29, ny: 78, c: 13, cy: [65, 79], ax: 13, head: 95, fig: 20, say: 22 }
+    const b = ctx.box, up = clamp(301 - b.h, 0, 14); // a low phone gives the rows above the names, which only the longest names need, to the crowds
+    Z = ctx.phone ? { t: 18, ty: 44 - up, n: 29, ny: 78 - up, c: 13, cy: [65 - up, 79 - up], ax: 13, head: 95 - up, fig: 20, say: 22 }
       : ctx.compact ? { t: 24, ty: 48, n: 42, ny: 91, c: 15, cy: [73, 91], ax: 14, head: 111, fig: 26, say: 28 }
       : { t: 34, ty: 34, n: 62, ny: 47, c: 16, cy: [18, 38, 58], ax: 14, head: 100, fig: 52, say: 38 }; if (!ctx.compact && b.w < 760) Object.assign(Z, { n: 48, ny: 40, c: 15 });
     cx = b.x + b.w / 2; gut = ctx.phone ? 3 : 6; k = (b.w / 2 - gut) / EDGE; top = b.y + Z.head; pitch = (b.b - (ctx.compact ? 26 : 34) - top) / N; lw = pitch * 0.56; fits = {};
@@ -117,17 +117,17 @@ export default async function (ctx) {
     return (fits[name] ||= (() => { for (let size = Z.t; ; size--) { const f = font(size, 800, 'display'), L = wrap(g, name, width, f); g.font = f; const w = Math.max(...L.map(l => g.measureText(l).width)); if (size <= 13 || (w <= width && L.length <= (size > Z.t * 0.6 ? 1 : size > Z.t * 0.5 ? 2 : 3))) return { size, L, w }; } })());
   }
   function heads(g) {
-    if (v.heads < 0.01) return; const b = ctx.box, y = b.y, named = ctx.step > 4, ends = v.end > v.birth, on = Math.max(v.birth, v.end), n = Math.round(v.left), a = Math.round(v.age); let plain = true; g.save(); g.globalAlpha = v.heads; g.font = font(Z.n, 800, 'display'); const count = g.measureText('88').width; g.font = font(Z.c); const free = b.w / 2 - gut - 6 - count - 9 - g.measureText('of 100 have fewer').width - 14; // between the middle and the words beside the count
+    if (v.heads < 0.01) return; const b = ctx.box, y = b.y, named = ctx.step > 4, ends = v.end > v.birth, on = Math.max(v.birth, v.end), n = Math.round(v.left), a = Math.round(v.age); let plain = true; g.save(); g.globalAlpha = v.heads; g.font = font(Z.n, 800, 'display'); const count = g.measureText('88').width; g.font = font(Z.c); const [free, tight] = ['of 100 have fewer', '(by years ahead: 88)'].map(t => b.w / 2 - gut - 6 - count - 9 - g.measureText(t).width - 14); // between the middle and the words beside the count, in their first two rows and in the third
     for (const S of side) {
       const inner = side2(S, 'right', 'left'), outer = side2(S, 'left', 'right'), rim = side2(S, b.x, b.r), x = cx + S.s * (gut + 6), [name, sub] = S.title ? [S.title[0], ctx.phone ? '' : S.title[1]] : named ? [S.p.name, yearOf(S)] : [yearOf(S), 'the world'], { size, L, w } = fit(g, name, ctx.compact ? b.w / 2 - (S.title ? 14 : 70) : S.title ? 260 : Math.min(185, free)), step = size * 1.05, o = { size: Z.c, color: theme.ink2 };
       L.forEach((l, i) => text(g, l, x, y + Z.ty + (i - (ctx.compact ? L.length - 1 : 0)) * step, { size, weight: 800, face: 'display', color: theme.ink, align: inner }));
-      const low = !ctx.compact || (g.font = font(Z.c), gut + 6 + w + 8 + g.measureText(sub).width > Math.min(cx, ctx.W - cx) - 8); // the words stand under the name, on a tablet beside it if there is room
-      text(g, sub, low ? x : x + S.s * (w + 8), y + Z.ty + (low ? (L.length - 1) * (ctx.compact ? 0 : step) + (ctx.compact ? 20 : 23) : 0), { ...o, align: inner });
+      g.font = font(Z.c); const long = g.measureText(sub).width, beside = ctx.compact && gut + 6 + w + 8 + long <= Math.min(cx - 8, ctx.W - 20 - cx), above = ctx.compact && !beside && !S.title, split = !ctx.compact && L.length === 1 && long > tight; // the words stand under the name. Where that row belongs to the count they stand beside the name, or above it if there is no room, and beside a long third row on two lines
+      (split ? sub.split(', ') : [sub]).forEach((t, i) => text(g, t, beside ? x + S.s * (w + 8) : x, y + Z.ty + (beside ? 0 : above ? -(L.length - 1) * step - size - 4 : ctx.compact ? 20 : (L.length - 1) * step + 23) + i * 18, { ...o, align: inner }));
       const wide = text(g, String(ends ? S.near : S.old), rim, y + Z.ny, { size: Z.n, weight: 800, face: 'display', color: theme.ink, align: outer, alpha: on });
       [...(ends ? ['of 100 have fewer', `than ${n} years left`] : ['of 100 are', `${a} or older`]), ends ? `(${a} or older: ${S.old})` : `(by years ahead: ${S.near})`].forEach((t, i) => Z.cy[i] && text(g, t, rim - S.s * (wide + 9), y + Z.cy[i], { ...o, align: outer, alpha: on * (i < 2 ? 1 : v.both) }));
-      plain &&= L.length === 1;
+      plain &&= L.length === 1 && !above && !split;
     }
-    if (plain && ctx.step === LAST) text(g, 'the rulers disagree', cx, ctx.phone ? y + 22 : ctx.compact ? y + Z.cy[0] + 7 : top - 12, { size: Z.c + (ctx.phone ? 0 : 1), weight: 800, color: theme.accent, align: 'center', halo: theme.ground, alpha: v.heads * v.clash });
+    if (plain && ctx.step === LAST) text(g, 'the rulers disagree', cx, ctx.phone ? y + Z.ty - 22 : ctx.compact ? y + Z.cy[0] + 7 : top - 12, { size: Z.c + (ctx.phone ? 0 : 1), weight: 800, color: theme.accent, align: 'center', halo: theme.ground, alpha: v.heads * v.clash });
     g.restore();
   }
 
@@ -156,11 +156,11 @@ export default async function (ctx) {
     for (const [age, year, dx, align, alpha] of [[70, 1889, -9, 'right', m], [65, 1916, 9, 'left', m * smooth(u * 3 - 2)]]) [ctx.phone ? String(year) : `Germany, ${year}:`, ctx.phone ? `from ${age}` : `old from ${age}`].forEach((t, i) => text(g, t, at(S, age) + dx, Y(28) + i * lead, { ...o, align, alpha, weight: i ? 700 : 500 }));
   }
 
-  /** how many years are ahead of somebody aged a, written under the end of that life, in fewer words where the longer of the two lives comes close to the rail or the text, and never beyond the edge of a phone */
+  /** how many years are ahead of somebody aged a, written under the end of that life, in fewer words where the longer of the two lives comes close to the rail or the text, and never under the rail */
   function tail(g, S, a, y, birth, alpha, e = demog.exAt(S.lt, a)) {
-    const room = Math.min(ctx.W - 20 - cx, ctx.box.w / 2 + 30) - 5 - gut - k * (a + Math.max(...side.map(S => demog.exAt(S.lt, a)))), word = ctx.compact || room < 5.4 * Z.c ? 'ahead' : 'years ahead'; g.font = font(Z.c);
-    const x = cx + S.s * Math.min(gut + k * (birth + a + e) + 5, Math.min(cx, ctx.W - cx) - 3 - g.measureText(word).width), o = { align: side2(S, 'right', 'left'), halo: theme.ground, alpha };
-    text(g, String(Math.round(e)), x, y + Z.say, { ...o, size: Z.say, weight: 800, face: 'display', color: theme.ink }); text(g, word, x, y + Z.say + Z.c * 1.15, { ...o, size: Z.c, color: theme.ink2 });
+    const room = Math.min(ctx.W - 20 - cx, ctx.box.w / 2 + 30) - 5 - gut - k * (a + Math.max(...side.map(S => demog.exAt(S.lt, a)))), word = ctx.compact || room < 5.4 * Z.c ? 'ahead' : 'years ahead', n = String(Math.round(e)), wide = Math.max(...[[word, font(Z.c)], [n, font(Z.say, 800, 'display')]].map(([t, f]) => { g.font = f; return g.measureText(t).width; }));
+    const x = cx + S.s * Math.min(gut + k * (birth + a + e) + 5, (S.s < 0 ? Math.min(cx - 3, ctx.box.w / 2 + 20) : ctx.W - 20 - cx) - wide), o = { align: side2(S, 'right', 'left'), halo: theme.ground, alpha };
+    text(g, n, x, y + Z.say, { ...o, size: Z.say, weight: 800, face: 'display', color: theme.ink }); text(g, word, x, y + Z.say + Z.c * 1.15, { ...o, size: Z.c, color: theme.ink2 });
   }
   const youngest = (S, a) => { let i = N - 1; while (i > 0 && S.A.v[i - 1] >= a) i--; return i; }; // the row where the people of age a and over begin
   /** two people who have just turned 65 stand where the old begin by birthday */
@@ -209,7 +209,8 @@ export default async function (ctx) {
     if (n < 2) return;
 
     const come = y => smooth((v.front - SOFT - y) / 8), small = { size: ctx.phone ? 13 : 15, color: theme.ink2 }, last = come(END - 6), edge = X(EST + 0.5), near = Math.max(0, (ctx.phone ? 21 : 40) - (high(hist[END - FIRST].by65) - high(hist[END - FIRST].by15))) / 2; // the two numbers at the right keep apart
-    for (const [key, w] of [['by65', 2.2], ['by15', ctx.phone ? 3.6 : 5]]) { curve(g, n, xy(key), theme.ground, w + 5); curve(g, Math.min(n, now + 1), xy(key), theme.ink, w); if (n > now + 1) curve(g, n - now, i => xy(key)(now + i), theme.ink, w, { dash: [0.1, w * 1.9] }); }
+    const fine = ctx.phone && pitch < 1.54; // a very low phone: the two lines run so close together that the thick one and its dark rim would hide the other
+    for (const [key, w] of [['by65', fine ? 1.4 : 2.2], ['by15', fine ? 2.8 : ctx.phone ? 3.6 : 5]]) { curve(g, n, xy(key), theme.ground, w + (fine ? 1.4 : 5)); curve(g, Math.min(n, now + 1), xy(key), theme.ink, w); if (n > now + 1) curve(g, n - now, i => xy(key)(now + i), theme.ink, w, { dash: [0.1, w * 1.9] }); }
     const me = marks(hist, solid);
     for (const [key, dy, words] of [['by65', ctx.phone ? 2 : 4, ['are 65', 'or older']], ['by15', 9, ['have fewer than', '15 years left']]]) {
       const [x0, y0] = xy(key)(0), x = X(END), y = high(hist[END - FIRST][key]) + (key === 'by65' ? near : -near), whole = i => String(Math.round(hist[i][key]));

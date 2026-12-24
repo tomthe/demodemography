@@ -39,10 +39,10 @@ export default async function (ctx) {
     const map = { s, x: Math.round(b.x + left), y: Math.round(b.y + over), w: 75 * s, h: 50 * s }, top = map.y + map.h + under + (ph ? 10 : k ? 12 : 26);
     const gap = ph ? 10 : 32, first = b.x + (ph ? 20 : k ? 34 : Math.max(0, 64 - b.x)), cw = (b.r - first - 2 * gap) / 3, head = ph ? 45 : k ? 42 : 50, foot = ph ? 17 : 22;
     const plot = { y: top + head, b: b.b - foot }; plot.mid = (plot.y + plot.b) / 2; plot.h = (plot.b - plot.y) / 2;
-    // Frost's table with the profile on its right
-    const fl = ph ? 40 : 60, fr = ph ? 86 : 312, rest = ph ? 92 : 78, S = Math.min((b.h - rest) / 7, (b.w - fl - fr) / 6), ft = (ph ? 20 : 40) + Math.max(0, b.h - 7 * S - rest) * 0.5;
+    // Frost's table with the profile on its right. On a very low stage the curves carry their names and no captions stand below: the squares need the height for their numbers
+    const lean = ph && b.h < 270, fl = ph ? 40 : 60, fr = ph ? 86 : 312, rest = lean ? 42 : ph ? 92 : 78, S = Math.min((b.h - rest) / 7, (b.w - fl - fr) / 6), ft = (ph ? 20 : 40) + Math.max(0, b.h - 7 * S - rest) * 0.5;
     const S2x = Math.min((top - b.y - (ph ? 30 : 44)) / 2, b.w * 0.25);
-    G = { map, top, plot, cw, words: first - b.x, col: [0, 1, 2].map(j => first + j * (cw + gap)), dial: ph ? clamp(cw * 0.2, 17, 21) : k ? 34 : clamp(cw * 0.225, 40, 84), side: { x: map.x + map.w + (ph ? 14 : 84), r: b.r }, u0: plot.h / 6.55, u1: (plot.h * 0.86) / 0.186,
+    G = { map, top, plot, cw, lean, words: first - b.x, col: [0, 1, 2].map(j => first + j * (cw + gap)), dial: ph ? clamp(cw * 0.2, 17, 21) : k ? 34 : clamp(cw * 0.225, 40, 84), side: { x: map.x + map.w + (ph ? 14 : 84), r: b.r }, u0: plot.h / 6.55, u1: (plot.h * 0.86) / 0.186,
       // the three places of the camera: pixels per year, x of the year 1900, y of age 0
       cams: [{ s: S / 10, x: b.x + fl + 2.5 * S, y: b.y + ft + 8 * S }, { s: S2x / 10, x: b.cx - S2x / 2, y: b.y + (ph ? 6 : 8) + 4 * S2x }, { s, x: map.x - 50 * s, y: map.y + 90 * s }] };
   }
@@ -138,6 +138,7 @@ export default async function (ctx) {
       out(column, col, false); out(diagonal, dia, true);
       const a1 = smooth((col - 0.8) * 5), a2 = smooth((dia - 0.8) * 5), L = (s1, s2, r, n, al) => { const x = px(n) + 14, o = { size: 16, weight: 700, color: theme.ink, halo: theme.ground, alpha: al }; text(g, s1, x, py(r) - 4, o); text(g, s2, x, py(r) + 15, { ...o, weight: 500 }); };
       if (!ph) { L('In 1930:', 'worst at 50 to 59', 4, 127, a1); L('Born in the 1870s:', 'worst at 20 to 29', 1, 288, a2); }
+      else if (G.lean) [[['1930'], 95, 6, a1], [['born', '1870s'], 127, 4, a2]].forEach(([t, n, r, a]) => t.forEach((s, i) => text(g, s, px(n) + 11, py(r) + 5 + (i - (t.length - 1) / 2) * 15, { size: 13, weight: 600, color: theme.ink, halo: theme.ground, alpha: a })));
       else [['In 1930: worst at 50 to 59', a1], ['Born in the 1870s: worst at 20 to 29', a2]].forEach(([t, a], i) => { const y = Y(10) + 42 + i * 21; g.save(); g.globalAlpha *= a; line(g, x0, y - 5, x0 + 26, y - 5, i ? theme.age(25) : theme.ink, i ? 5 : 1.8); dot(g, x0 + 13, y - 5, i ? 5 : 3, i ? theme.age(25) : theme.age(55), theme.ground, 1.5); text(g, t, x0 + 36, y, { size: 14, weight: 600, color: theme.ink }); g.restore(); });
     }
     g.restore();
@@ -152,8 +153,8 @@ export default async function (ctx) {
     for (let q = 0; q < 60; q += 5) { const c = Math.cos(a(q)), s = Math.sin(a(q)), l = q % 15 ? 0.9 : 0.82; line(g, cx + c * r * l, cy + s * r * l, cx + c * r * 0.97, cy + s * r * 0.97, theme.ink3, ph ? 1 : 1.5); }
     if (moved) { g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r * 0.8, a(from), a(value), value < from); g.closePath(); g.fillStyle = theme.a('accent', 0.38); g.fill(); }
     line(g, cx, cy, cx + Math.cos(a(value)) * r * 0.8, cy + Math.sin(a(value)) * r * 0.8, moved ? theme.accent : theme.ink, ph ? 2.5 : 4); dot(g, cx, cy, ph ? 2.5 : 4.5, moved ? theme.accent : theme.ink);
-    const x = cx + r + (ph ? 8 : 16); text(g, NAME[j], x, cy - (ph ? 7 : ctx.compact ? 14 : r * 0.23), { size: ph ? 13 : 17, weight: 600, color: theme.ink2 });
-    text(g, String(Math.round(value)), x, cy + (ph ? 13 : ctx.compact ? 24 : r * 0.39), { size: ph ? 17 : ctx.compact ? 27 : r * 0.61, weight: 800, face: 'display', color: theme.ink });
+    const x = cx + r + (G.cw < 80 ? 5 : ph ? 8 : 16); text(g, NAME[j], x, cy - (ph ? 7 : ctx.compact ? 14 : r * 0.23), { size: ph ? 13 : 17, weight: 600, color: theme.ink2 });
+    text(g, String(Math.round(value)), x, cy + (ph ? 13 : ctx.compact ? 24 : r * 0.39), { size: G.cw < 80 ? 16 : ph ? 17 : ctx.compact ? 27 : r * 0.61, weight: 800, face: 'display', color: theme.ink });
     g.restore(); return { x, y: cy + r, cx };
   }
   const sign = d => (d ? fmt.signedInt(d) : '0'), RATE = ['+10.7%', '−1.5%', '+9.1%'];     // mean slopes of the observed log rates along the three walks
@@ -165,14 +166,14 @@ export default async function (ctx) {
     if (!swe) { const out = moved - (leg < 2 ? ease.inOut(clamp((f - 0.86) / 0.14)) : 0); was = HOME; value = HOME.map((q, j) => q + WALK[leg][j] * out); done = go; table = WALK.map(w => w.map(sign)); }
     else if (v.route <= 0) { const p = smooth(v.cam - 1); was = value = START.map((q, j) => lerp(HOME[j] + WALK[2][j], q, p)); done = 0; table = []; }
     else { const p = Math.min(2, Math.floor(v.route)), e = ease.inOut(clamp((v.route - p) / 0.82)); was = p === 1 ? START.map((q, j) => q + ROUTE[0][j]) : START; value = was.map((q, j) => q + ROUTE[p][j] * e); done = v.route; table = WALK.map((w, r) => [...w.map(n => sign(n / 10)), RATE[r]]); }
-    const at = [0, 1, 2].map(j => clock(g, j, value[j], was[j], k)), q = G.dial / 62, size = ph ? (swe ? 14 : 16) : ctx.compact ? 18 : 24 * q, gap = ph || ctx.compact ? 27 : 42 * q, top = at[0].y + (ph ? 44 : ctx.compact ? 42 : 56 * q);
+    const at = [0, 1, 2].map(j => clock(g, j, value[j], was[j], k)), q = G.dial / 62, size = ph ? (swe ? 14 : 16) : ctx.compact ? 18 : 24 * q, row1 = ph ? 44 : ctx.compact ? 42 : 56 * q, wide = ph || ctx.compact ? 27 : 42 * q, press = Math.min(1, (ctx.box.b + 5 - at[0].y) / (row1 + 2 * wide)), gap = wide * press, top = at[0].y + row1 * press; // in a low window the rows move together
     // below them, what every step does to every clock, and in Sweden to the death rate
-    const fade = v.moves * k * (swe ? 1 : clamp((1.4 - v.cam) * 4 - 0.6));
-    if (swe) text(g, 'death rate', ctx.box.r, top - gap * 0.92, { size: ph ? 12.5 : 15, color: theme.ink2, align: 'right', alpha: fade * smooth((done - 0.5) / 0.2) });
+    const fade = v.moves * k * (swe ? 1 : clamp((1.4 - v.cam) * 4 - 0.6)), end = ctx.box.r + (G.cw < 80 ? 8 : 0);
+    if (swe) text(g, 'death rate', end, top - gap * 0.92, { size: ph ? 12.5 : 15, color: theme.ink2, align: 'right', alpha: fade * smooth((done - 0.5) / 0.2) });
     table.forEach((row, r) => {
       const a = fade * smooth((done - r - 0.5) / 0.2), y = top + r * gap, d = ph ? 6 : ctx.compact ? 8 : 11, o = at[0].cx, my = y - size * 0.34; if (a <= 0.01) return;
       g.save(); g.globalAlpha = a; arrow(g, o - (r ? d : 0), my + (r !== 1 ? d : 0), o + (r ? d : 0), my - (r !== 1 ? d : 0), theme.accent, ph ? 2 : 3, ph ? 7 : 11);
-      row.forEach((t, j) => text(g, t, j < 3 ? at[j].x : ctx.box.r, y, { size, weight: t === '0' ? 500 : 700, color: t === '0' ? theme.ink3 : j < 3 ? theme.ink : theme.accent, align: j < 3 ? 'left' : 'right' }));
+      row.forEach((t, j) => text(g, t, j < 3 ? at[j].x : end, y, { size, weight: t === '0' ? 500 : 700, color: t === '0' ? theme.ink3 : j < 3 ? theme.ink : theme.accent, align: j < 3 ? 'left' : 'right' }));
       g.restore();
     });
     if (near <= 0.01) return;
@@ -201,10 +202,10 @@ export default async function (ctx) {
     const square = ([x, y], fill) => { const r = Math.max(s * 0.72, 4); g.fillStyle = theme.ground; g.fillRect(x - r - 3, y - r - 3, 2 * r + 6, 2 * r + 6); g.fillStyle = fill; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
     g.save(); g.globalAlpha = k; path(A, B, p(0)); path(B, D, p(1)); path(A, D, p(2)); square(A, theme.ink); square(p(1) ? go(B, D, p(1)) : go(A, B, p(0)), theme.ink);
     const o = { size: ph ? 13.5 : ctx.compact ? 16 : 19, weight: 700, color: theme.ink, halo: theme.ground, haloWidth: 6 };
-    text(g, RATE[0], A[0] + (ph ? 6 : 14), lerp(A[1], B[1], 0.62), { ...o, alpha: smooth((v.route - 0.7) * 5) });
+    text(g, RATE[0], A[0] + (ph ? 6 : 14), lerp(A[1], B[1], clamp(1.42 / s, 0.62, 0.76)), { ...o, alpha: smooth((v.route - 0.7) * 5) });
     text(g, RATE[1], (B[0] + D[0]) / 2, B[1] - (ph ? 8 : 14), { ...o, align: 'center', alpha: smooth((v.route - 1.7) * 5) });
     text(g, RATE[2], lerp(A[0], D[0], 0.45) + (ph ? 8 : 14), lerp(A[1], D[1], 0.45) + (ph ? 12 : 16), { ...o, alpha: smooth((v.route - 2.7) * 5) });
-    if (v.route > 1.98) { const e = p(2), [x, y0] = go(A, D, e), y = y0 - Math.max(s * 0.72, 4) - 2, age = 45 + 35 * e, h = clamp(s * 6.6, 22, 46), d = ph ? 2 : 3; for (const [a, b] of [[-d, 0], [d, 0], [0, -d], [0, d]]) person(g, x + a, y + b, h, age, theme.ground); person(g, x, y, h, age, theme.age(age)); }
+    if (v.route > 1.98) { const e = p(2), [x, y0] = go(A, D, e), y = y0 - Math.max(s * 0.72, 4) - 2, age = 45 + 35 * e, h = Math.min(clamp(s * 6.6, 22, 46), 9.5 * s - 4), d = ph ? 2 : 3; for (const [a, b] of [[-d, 0], [d, 0], [0, -d], [0, d]]) person(g, x + a, y + b, h, age, theme.ground); person(g, x, y, h, age, theme.age(age)); }
     g.restore();
   }
 
@@ -230,13 +231,14 @@ export default async function (ctx) {
     g.save(); g.globalAlpha = k;
     // the scale: multiples of the average, or per cent from the straight trend once the picture is enlarged
     const rows = (list, a) => { if (a > 0.01) for (const [e, name] of list) { const y = PY(e); g.font = `500 14px "Familjen Grotesk"`; if (y < plot.y - 2 || y > plot.b + 2 || (v.left > 0.01 && y < G.top + 62)) continue; g.save(); g.globalAlpha *= a; col.forEach(x => line(g, x, y, x + cw, y, theme.rule, 1)); text(g, name, ph ? col[0] - 4 : Math.max(col[0] - 9, 6 + g.measureText(name).width), y + 5, { size: ph ? 12.5 : 14, color: theme.ink3, align: 'right' }); g.restore(); } };
-    rows([[Math.log(100), ph ? '100' : '× 100'], [Math.log(10), ph ? '10' : '× 10'], [0, ph ? '1' : 'average'], [-Math.log(10), ph ? '1/10' : '÷ 10'], [-Math.log(100), ph ? '' : '÷ 100']], 1 - smooth(mag * 3)); rows([[Math.log(1.1), '+10%'], [0, ph ? '0' : 'trend'], [Math.log(0.9), '−10%']], smooth(mag * 3 - 2));
+    const few = Math.log(10) * G.u0 < 12;                                      // every other name where they would touch
+    rows([[Math.log(100), ph ? '100' : '× 100'], [Math.log(10), few ? '' : ph ? '10' : '× 10'], [0, ph ? '1' : 'average'], [-Math.log(10), few ? '' : ph ? '1/10' : '÷ 10'], [-Math.log(100), few ? '1/100' : ph ? '' : '÷ 100']], 1 - smooth(mag * 3)); rows([[Math.log(1.1), '+10%'], [0, ph ? '0' : 'trend'], [Math.log(0.9), '−10%']], smooth(mag * 3 - 2));
     col.forEach((x, j) => {
       line(g, x, plot.mid, x + cw, plot.mid, theme.ink3, 1.5);
       const t = (ph ? [[50, 80], [1960, 2010], [1880, 1960]] : [[40, 60, 80], [1960, 1990, 2020], [1870, 1920, 1970]])[j]; for (const q of t) text(g, String(q), PX(j, q - FROM[j]), plot.b + (ph ? 13 : 17), { size, color: theme.ink2, align: 'center' });
       const y = G.top + (ph ? 8 : 12), [r1, r2] = v.fold > 0.5 ? [['bends up', 'around 65'], ['bends down', 'around 1980'], ['bends down', 'around 1930']][j] : reading(j, v['L' + j]), there = landed(j);
       text(g, NAME[j], x, y, { size: ph ? 14 : 18, weight: 700, color: theme.ink });
-      if (ph) { text(g, r1, x, y + 15, { size, color: theme.ink2, alpha: there }); text(g, r2, x, y + 29, { size, color: theme.ink2, alpha: there }); } else text(g, r1 + ' ' + r2, x, y + 20, { size: ctx.compact || cw < 170 ? 14 : 15, color: theme.ink2, alpha: there });
+      if (ph) { text(g, r1, x, y + 15, { size, color: theme.ink2, alpha: there }); text(g, cw < 80 ? r2.replace(/^every (?=\d)/, 'in ') : r2, x, y + 29, { size, color: theme.ink2, alpha: there }); } else { const s = ctx.compact || cw < 170 ? 14 : 15, one = r1 + ' ' + r2; g.font = font(s); (g.measureText(one).width > cw + (j < 2 ? 20 : 8) ? [r1, r2] : [one]).forEach((t, n) => text(g, t, x, y + 20 + n * 17, { size: s, color: theme.ink2, alpha: there })); }
     });
 
     for (let j = 0; j < 3; j++) {
@@ -252,7 +254,7 @@ export default async function (ctx) {
       trace(g, j, L, j ? theme.ink : ageGradient(g, theme, PX(0, -40), PX(0, 60), 1, true), ph ? 2.2 : 3.2, landed(j));
       if (v.fold < 0.99) { const [x, y] = pivot(j); dot(g, x, y, ph ? 3 : 4.5, theme.ground, theme.ink, 1); }
     }
-    if (v.left > 0.01) text(g, 'With both: the risk doubles every 6.8 to 8.0 years', col[0], G.top + (ph ? 54 : 56), { size: ph ? 14 : 17, weight: 700, color: theme.ink, halo: theme.ground, haloWidth: 6, alpha: v.left });
+    if (v.left > 0.01) text(g, cw < 80 ? 'With both: risk doubles in 6.8 to 8.0 years' : 'With both: the risk doubles every 6.8 to 8.0 years', col[0], G.top + (ph ? 54 : 56), { size: cw < 80 ? 13 : ph ? 14 : 17, weight: 700, color: theme.ink, halo: theme.ground, haloWidth: 6, alpha: v.left });
     if (v.notes > 0.01) {
       const o = { size: ph ? 12.5 : 15, weight: 700, color: theme.ink, halo: theme.ground, align: 'center' }, at = (j, q, dy, s, al = 'center') => { const i = q - FROM[j], y = PY(BEND[j][i]); text(g, s, PX(j, i), y + dy, { ...o, align: al, alpha: v.notes }); };
       at(0, 65, ph ? 18 : 28, '65'); at(1, 1978, ph ? -10 : -16, '1980'); at(1, 2020, ph ? -8 : -12, '2020'); at(2, 1931, ph ? -8 : -14, '1930');

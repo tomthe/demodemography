@@ -16,3 +16,4 @@
 #future .big .ratio small { margin: 0; max-width: 13.5em; }
 #future .controls.play { gap: 13px; }
 @media (max-width: 600px), (min-width: 560px) and (max-width: 999px) and (min-aspect-ratio: 9/10) { #future .big.wide small { max-width: 17em; } #future .result { min-height: 12em; } #future .ratio { margin-top: 9px; gap: 8px; font-size: 29px; } #future .big.wide .ratio small { max-width: 10.6em; } }
+@media (max-width: 340px) { #future .big { font-size: 30px; } }

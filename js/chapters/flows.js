@@ -74,7 +74,7 @@ export default async function (ctx) {
     // the account: pairs that cancel stand first in both rows, matched by age; who is left over stands last
     const pair = (p, q) => { const free = new Set(p); for (const e of q) { let best = null, bd = 1e9; for (const f of free) { const d = Math.abs(f.age - e.age); if (d < bd) { bd = d; best = f; } } if (best) { free.delete(best); best.pair = e.pair = true; } } return [p, q].map(s => [...s.filter(e => e.pair), ...s.filter(e => !e.pair)]); };
     const [die2, born2] = pair([...kinds[DEATH]].reverse(), kinds[BIRTH]), [come2, go2] = pair(kinds[COME], kinds[GO]);
-    const roomy = big && b.h > 500, high = roomy ? 5 : 4, cols = Math.ceil(kinds[COME].length / high), top = b.y + (big ? b.h * 0.545 : Math.min(b.h * 0.6, b.h - (ctx.phone ? 116 : 160))), lh = (b.b - top - (roomy ? 122 : ctx.phone ? 60 : 84)) / 4;   // seven lines have to fit under the band
+    const roomy = big && b.h > 500, high = roomy ? 5 : 4, cols = Math.ceil(kinds[COME].length / high), top = b.y + (big ? b.h * 0.545 : Math.min(b.h * 0.6, b.h - (ctx.phone ? 128 : 160))), lh = (b.b - top - (roomy ? 122 : ctx.phone ? 60 : 84)) / 4;   // seven lines have to fit under the band
     const sx = X0 + (ctx.phone ? 150 : roomy ? clamp(b.w - 400, 262, 312) : 268), A2 = Math.min(D, lh / (high + 0.5), (b.r - sx - (ctx.phone ? 90 : 158)) / cols), acc = (G.acc = { D: A2, lh, sx, roomy, first: top + (roomy ? 40 : ctx.phone ? 19 : 28) });   // and the two differences beside the longest row
     [born2, die2, come2, go2].forEach((list, l) => { list.forEach((e, i) => { e.ax = acc.sx + (i / high | 0) * A2 + A2 / 2; e.ay = acc.first + lh * (l + 0.5) + ((i % high) - (high - 1) / 2) * A2; e.n = i; }); });
     G.left = { die: kinds[DEATH].filter(e => !e.pair).length, come: kinds[COME].filter(e => !e.pair).length, cols };
@@ -145,7 +145,7 @@ export default async function (ctx) {
       show(g, cap, x, y + (big ? 26 : 19), a, { size: s, weight: 600 }); dot(g, x + 5, y + (big ? 45 : 34), a * rh, theme.a('ink', 0.75)); show(g, `${fmt.int(G.U)} people`, x + 15, y + (big ? 50 : 38), a, { size: s - 1, color: theme.ink2 });
     }
     const top = (c, d = 0) => { const n = c < G.N.length ? G.real[c] : 0; return [X0 + (c + 0.5) * per, mid0 + mid(c) + (d ? 1 : -1) * (n * kap) / 2]; };
-    const w = a * clamp((v.year - 0.9) * 10) * (1 - v.b);
+    const w = a * clamp((v.year - 0.9) * 10) * (1 - clamp(v.b * 5));
     if (w > 0.01) {
       const [px, py] = top(61); callout(g, { x: px, y: py - 3, tx: px + (big ? 26 : 12), ty: py - (big ? 42 : 24), lines: big ? ['born in 1964:', '1.36 million people'] : ['born in 1964'], color: theme.ink, halo: theme.ground, size: s, alpha: w });
       if (big) { const [qx, qy] = top(21, 1); callout(g, { x: qx, y: qy + 3, tx: qx + 26, ty: qy + 46, lines: ['born in 2004:', '0.84 million'], color: theme.ink, halo: theme.ground, size: s, alpha: w }); }
@@ -155,7 +155,7 @@ export default async function (ctx) {
     // the heaps of birth and death
     const heap = 1 - clamp(v.acc * 4), hb = clamp(v.b * 3 - 2) * heap, hd = clamp(v.d * 3 - 2) * heap, B = ctx.phone ? 17 : big ? 26 : 22;
     const hx = X0 + rh * 2.12 * (big ? 4.8 : 5.8) + 8; show(g, fmt.int(Ger.births), hx, base - (big ? 28 : 24), hb, { size: B, weight: 800, face: 'display' }); show(g, 'births', hx, base - (big ? 9 : 6), hb, { size: s, color: theme.ink2, weight: 600 });
-    if (ctx.phone) { show(g, 'deaths', b.r, base - 33, hd, { size: s, color: theme.ink2, weight: 600, align: 'right' }); show(g, fmt.int(Ger.deaths), b.r - 48, base - 33, hd, { size: B, weight: 800, face: 'display', align: 'right' }); }
+    if (ctx.phone) { show(g, 'deaths', b.r, base - 30, hd, { size: s, color: theme.ink2, weight: 600, align: 'right' }); show(g, fmt.int(Ger.deaths), b.r - 48, base - 30, hd, { size: B, weight: 800, face: 'display', align: 'right' }); }
     else { const dx = X0 + per * 58 - 4; show(g, fmt.int(Ger.deaths), dx, base - 42, hd, { size: B, weight: 800, face: 'display', align: 'right' }); show(g, 'deaths', dx, base - 23, hd, { size: s, color: theme.ink2, weight: 600, align: 'right' }); }
     // the border
     if (v.border > 0.01) {
@@ -199,9 +199,9 @@ export default async function (ctx) {
     line(g, L, y0, Rr, y0, theme.a('ink3', z), 1.2); line(g, x0, Tp, x0, Bt, theme.a('ink3', q), 1.2); line(g, x0 + d0 * s, y0 + d0 * s, x0 + d1 * s, y0 + d1 * s, theme.a('ink2', q), 1.6);
     const words = [], put = (str, x, y, o, a = q) => { const w = widths(g, str, o.size), l = x - (o.align === 'right' ? w : o.align === 'center' ? w / 2 : 0); words.push([l, y - o.size * 0.75, l + w, y + o.size * 0.22]); show(g, str, x, y, a, o); };
     const num = { size: Math.max(13, S - 1), color: theme.ink2 }, head = { size: S, weight: 600, color: theme.ink2 }, small = { size: S - 1, align: 'right', color: theme.ink2 }, side = { size: S + 2, weight: 700, color: theme.ink2 };
-    for (const t of [-10, 10, 30]) put(fmt.signedInt(t), x0 + t * s, Bt - 2, { ...num, align: 'center' }); for (const t of s < 9.1 ? [20, -10] : [20, 10, -10]) put(fmt.signedInt(t), x0 - 7, y0 - t * s + 5, { ...num, align: 'right' });   // in a small field +10 would lie on the name of Germany
-    put(big ? 'more births than deaths' : 'more births', Rr, y0 - (big ? 10.4 : 8.2) * s, { ...head, align: 'right' }); if (big) { put('per 1,000 people a year', Rr, y0 - 10.4 * s + 19, small); ['colour: median age', 'UN estimates'].forEach((t, j) => put(t, Rr, Bt - 43 + j * 19, small)); } put('more arrivals than departures', x0 + 9, Tp + S - (ctx.phone ? 5 : 2), head);
-    const dd = big ? 12.6 : 11.5, cx = x0 + dd * s, cy = y0 + dd * s; text(g, 'no growth', cx, cy - 8, { size: S, weight: 700, rotate: Math.PI / 4, align: 'center', color: theme.ink, alpha: q, halo: theme.ground }); for (const t of [-1.4, -0.7, 0, 0.7, 1.4]) words.push([cx + (t - 0.5) * S, cy - 8 + (t - 0.9) * S, cx + (t + 0.9) * S, cy - 8 + (t + 0.5) * S]);
+    for (const t of [-10, 10, 30]) put(fmt.signedInt(t), x0 + t * s, Bt - 2, { ...num, align: 'center' }); for (const t of s < 10 ? [20, -10] : [20, 10, -10]) put(fmt.signedInt(t), x0 - 7, y0 - t * s + 5, { ...num, align: 'right' });   // in a small field +10 would lie on the name of Germany
+    put(big ? 'more births than deaths' : 'more births', Rr, y0 - (big ? 10.4 : 8.2) * s, { ...head, align: 'right' }); if (big) { put('per 1,000 people a year', Rr, y0 - 10.4 * s + 19, small); ['colour: median age', 'UN estimates'].forEach((t, j) => put(t, Rr, Bt - 43 + j * 19, small)); } put('more arrivals than departures', x0 + 9, Tp + S - (ctx.phone ? (s < 6 ? 8 : 5) : 2), head);
+    const dd = big ? 12.6 : 11.5, sl = dd + (big ? 0 : clamp((6.6 - s) * 1.4, 0, 1.9)), cx = x0 + sl * s, cy = y0 + sl * s; text(g, 'no growth', cx, cy - 8, { size: S, weight: 700, rotate: Math.PI / 4, align: 'center', color: theme.ink, alpha: q, halo: theme.ground }); for (const t of [-1.4, -0.7, 0, 0.7, 1.4]) words.push([cx + (t - 0.5) * S, cy - 8 + (t - 0.9) * S, cx + (t + 0.9) * S, cy - 8 + (t + 0.5) * S]);
     put('grows', x0 + (dd + (ctx.phone ? 5 : 4)) * s, y0 + (dd - 1.4) * s, side); put('shrinks', Math.max(x0 + (dd - 5) * s, x0 + 6 + widths(g, 'shrinks', S + 2)), y0 + (dd + (big ? 0.9 : 1.6)) * s, { ...side, align: 'right' });
     const me = mine(); let own = 0;
     for (const p of lands) {
@@ -218,11 +218,11 @@ export default async function (ctx) {
     // the reader's own name slides round its dot to a place in the window where it hides no word and as little as possible of the other dots
     if (me && !tell[me] && field.of[me]) {
       const p = field.of[me], w = widths(g, p.name, S + 1), r = p.R + 6, hits = (c, [l, t, r, b]) => c[0] < r && c[2] > l && c[1] < b && c[3] > t; let best = 1e9, spot;
-      [p.y - r, p.y + r + S - 3, p.y + S * 0.35, p.y - r - S, p.y + r + 2 * S - 3].forEach((y, j) => { for (let i = -4; i <= 4; i++) {
-        const x = clamp(p.x - w / 2 + (i / 4) * (w / 2 + r), 4, ctx.W - 30 - w), c = [x - 4, y - S, x + w + 4, y + 5]; let cost = Math.abs(i) / 10 + (j > 2 ? 2 : j / 20);
-        for (const q of words) if (hits(c, [q[0] - 6, q[1], q[2] + 6, q[3]])) cost += 100; for (const o of lands) if (hits(c, [o.x - o.R, o.y - o.R, o.x + o.R, o.y + o.R])) cost += o === p ? 100 : 0.5 + o.R / 4;
+      for (let y = p.y - r - 2 * S; y < p.y + r + 3 * S; y += 3) for (let i = -6; i <= 6; i += 0.5) {
+        const x = clamp(p.x - w / 2 + (i / 4) * (w / 2 + r), 4, ctx.W - 30 - w), c = [x - 4, y - S, x + w + 4, y + 5], away = Math.hypot(Math.max(0, x - p.x, p.x - x - w), Math.max(0, y - S * 0.75 - p.y, p.y - y)) - r; let cost = Math.abs(i) / 10 + Math.max(0, away) / 3 + (y > ctx.H - 9 ? 100 : 0);
+        for (const q of words) if (hits(c, [q[0] - 6, q[1], q[2] + 6, q[3]])) cost += 30 + 8 * Math.min(c[2] - q[0], q[2] - c[0], c[3] - q[1], q[3] - c[1]); for (const o of lands) if (hits(c, [o.x - o.R, o.y - o.R, o.x + o.R, o.y + o.R])) cost += o === p ? 100 : 0.5 + o.R / 4 + (tell[o.id] ? 5 : 0);
         if (cost < best) { best = cost; spot = [x, y]; }
-      } });
+      }
       put(p.name, ...spot, { ...bold, color: theme.you }, k); if (p.R < 8) dot(g, p.x, ypos(p), own, theme.age(p.med), theme.you, 2);   // a small dot once more, where the name of another country lies on it
     }
   }
@@ -288,7 +288,7 @@ export default async function (ctx) {
     fit() { atOnce(this.fitting()); }
     *fitting() {
       const goal = Math.max(1, sum(this.N0) / (ctx.phone ? 3700 : 9200)), p = 10 ** Math.floor(Math.log10(goal)); this.U0 = [1, 2, 2.5, 5, 10].find(x => x * p >= goal) * p; this.U = this.U0;
-      this.T0 = b.h * (big ? 0.38 : 0.36); this.mid = b.y + b.h * (big ? 0.64 : 0.66); this.room = b.h * (big ? 0.5 : 0.42); this.kap0 = this.T0 / (Math.max(...this.N0) / this.U0); this.z = this.kap0 / this.U0; while (this.zoom() / this.z < 0.999) this.scale(1);
+      this.T0 = b.h * (big ? 0.38 : 0.36); this.mid = b.y + (big ? b.h * 0.64 : Math.min(b.h * 0.66, b.h * 0.73 - 28)); this.room = big ? b.h * 0.5 : Math.min(b.h * 0.42, b.h * 0.66 - 66); this.kap0 = this.T0 / (Math.max(...this.N0) / this.U0); this.z = this.kap0 / this.U0; while (this.zoom() / this.z < 0.999) this.scale(1);
       this.ox = new Float32Array(COLS * CAP); this.oy = new Float32Array(COLS * CAP); this.x = new Float32Array(30000); this.y = new Float32Array(30000); this.ref = new Int32Array(30000); this.col = []; this.settle = 0;
       for (let i = 0; i < 16; i++, yield) this.lay();
     }
@@ -320,12 +320,12 @@ export default async function (ctx) {
       this.out = this.out.filter(o => now - o.t0 < 1500);
     }
     draw(g, alpha) {
-      const { x, y, col } = this, k = this.z * this.U, rad = radius(k), phi = this.t % 1, sw = ease.out(alpha), m = []; for (let a = -1; a < COLS + 1; a++) m.push(this.middle(a));
+      const { x, y, col } = this, k = this.z * this.U, rad = radius(k), phi = this.t % 1, sw = ease.out(alpha), m = [], gate = Math.max(this.mid - this.room * 0.62 - 20, this.under || 0); for (let a = -1; a < COLS + 1; a++) m.push(this.middle(a));   // gate: where movers come from and go to, under the two rows
       const yy = (px, d) => { const f = clamp(px / per, 0, 102), i = f | 0; return lerp(m[i + 1], m[i + 2], f - i) + d * sw; };
       g.save(); g.globalAlpha = clamp(alpha * 3);
       for (let a = -1; a < COLS - 1; a++) { pen(g, rad); for (let i = col[a + 1]; i < col[a + 2]; i++) { const p = phase(ref97(this.gen - a, i - col[a + 1])); put(g, X0 + Math.max(rad, x[i]) + S1[p], yy(x[i], y[i]) + S2[p]); } g.strokeStyle = theme.age(Math.max(0, a + phi)); g.stroke(); }
       if (this.t > 0) { const e = i => [X0 + (i + 0.5) * per, 0]; for (const s of [-1, 1]) curve(g, 100, i => { const [px] = e(i); return [px, yy(px - X0, (s * this.N0[i] * this.z) / 2)]; }, theme.a('ink', 0.55), 1.4); }
-      for (const o of this.out) { const q = clamp((ctx.now - o.t0) / 1500), n = this.N[Math.min(o.a, 101)] * this.z, y0 = yy(o.x, o.u * n * 0.8), e = ease.inOut(clamp(q * 1.3)); g.globalAlpha = o.kind === COME ? clamp(q * 5) : 1 - clamp((q - 0.7) / 0.3); dot(g, X0 + o.x, o.kind === DEATH ? lerp(y0, base - rad - 4, e) : o.kind === COME ? lerp(this.mid - this.room * 0.62 - 20, y0, e) : lerp(y0, this.mid - this.room * 0.62 - 20, e), rad * 1.3, theme.age(o.a), theme.ground, 1); }
+      for (const o of this.out) { const q = clamp((ctx.now - o.t0) / 1500), n = this.N[Math.min(o.a, 101)] * this.z, y0 = yy(o.x, o.u * n * 0.8), e = ease.inOut(clamp(q * 1.3)); g.globalAlpha = o.kind === COME ? clamp(q * 5) : 1 - clamp((q - 0.7) / 0.3); dot(g, X0 + o.x, o.kind === DEATH ? lerp(y0, base - rad - 4, e) : o.kind === COME ? lerp(gate, y0, e) : lerp(y0, gate, e), rad * 1.3, theme.age(o.a), theme.ground, 1); }
       g.restore();
     }
   }
@@ -336,7 +336,7 @@ export default async function (ctx) {
   function balance(g, a) {
     const { rates, U } = sim, P = sim.P, n = q => Math.abs(q / 1000) * P / U, high = Math.max(Math.abs(rates.b) + Math.max(0, rates.m), rates.d - Math.min(0, rates.m)) > 24 ? 3 : 2, x0 = X0 + (ctx.phone ? 30 : 42), S = ctx.phone ? 13 : 16, y1 = b.y + (ctx.phone ? 62 : big ? 104 : 92);
     const into = [[0, n(rates.b)], ...(rates.m > 0 ? [[1, n(rates.m)]] : [])], out = [[2, n(rates.d)], ...(rates.m < 0 ? [[3, n(rates.m)]] : [])], len = l => sum(l.map(q => q[1])), most = Math.max(len(into), len(out)), D = Math.min(rh * 2.6, (b.r - x0 - 4) * high / (most + 3)), H = high * D, gap = ctx.phone ? 7 : 12;
-    sim.rows = { y1, H, gap }; if (!sim.tops || sim.topsAt !== sim.gen) { const q = (w, m = 400) => { const f = drawer(w); return Array.from({ length: m }, (_, i) => f((i + 0.5) / m)); }; sim.tops = [null, q(shareIn), q(Array.from(sim.N, (x, i) => x * sim.mx[Math.min(100, i)])), q(shareOut)]; sim.topsAt = sim.gen; }
+    sim.under = y1 + 2 * H + gap + 8; if (!sim.tops || sim.topsAt !== sim.gen) { const q = (w, m = 400) => { const f = drawer(w); return Array.from({ length: m }, (_, i) => f((i + 0.5) / m)); }; sim.tops = [null, q(shareIn), q(Array.from(sim.N, (x, i) => x * sim.mx[Math.min(100, i)])), q(shareOut)]; sim.topsAt = sim.gen; }
     const gr = sim.growth, lvl = gr === 0, tot = [into, out].map(r => Math.round(len(r))); if (lvl) tot.fill(Math.round((len(into) + len(out)) / 2)); else if (tot[0] === tot[1]) tot[gr > 0 ? 0 : 1]++;   // two halves of a dot must not decide what the rows say
     const ends = [into, out].map((row, l) => {
       const y = y1 + l * (H + gap); show(g, l ? 'out' : 'in', X0, y + H / 2 + S * 0.35, a, { size: S + 1, weight: 700 }); let i = 0;
@@ -344,14 +344,16 @@ export default async function (ctx) {
     });
     const short = gr < 0 ? 0 : 1, x1 = Math.min(...ends), x2 = Math.max(...ends), y = y1 + short * (H + gap), room = b.r - x2;
     if (!lvl && x2 - x1 > 1) { g.save(); g.globalAlpha = a; g.strokeStyle = theme.ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x1 + 3, y + 1); g.lineTo(x2, y + 1); g.lineTo(x2, y + H - 1); g.lineTo(x1 + 3, y + H - 1); g.stroke(); g.restore(); }
-    const n1 = Math.abs(gr / 1000) * P, str = lvl ? 'Level.' : `${yearly(n1)} ${gr < 0 ? 'fewer' : 'more'}`, ex = lvl || (room > 190 && n1 >= 0.5) ? x2 + 14 : null;
+    const n1 = Math.abs(gr / 1000) * P, str = lvl ? 'Level.' : `${yearly(n1)} ${gr < 0 ? 'fewer' : 'more'}`, ex = lvl || (room > widths(g, str, S + 1) + 24 && n1 >= 0.5) ? x2 + 14 : null;
     if (ex) { show(g, str, Math.min(ex, b.r - 60), (lvl ? y1 + H + gap / 2 : y + H / 2) + S * 0.4, a, { size: lvl ? S + 6 : S + 1, weight: 700, color: theme.ink }); if (lvl && sim.answer && sim.t === 0 && room > 330) show(g, sim.answer, x2 + 92, y1 + H + gap / 2 + S * 0.4, a, { size: S, color: theme.ink2, weight: 600 }); }
   }
   function head(g, a) {
-    const y = b.y + (ctx.phone ? 18 : big ? 40 : 30), F = ctx.phone ? 25 : big ? 52 * Math.min(1, b.w / 780) : 38, s = ctx.phone ? 13 : 16, yr = Math.floor(sim.year + sim.t + 1e-6), gr = sim.growth, dbl = gr ? (Math.log(2) / Math.log(1 + Math.abs(gr) / 1000)) : 0, half = gr < 0 ? Math.log(2) / -Math.log(1 + gr / 1000) : dbl;
-    const wide = sim.name.length * s * 0.55 > b.w * 0.19; if (wide && !(sim.t > 0)) show(g, sim.name, X0, y + (big ? 44 : 32), a, { size: s, color: theme.ink2, weight: 600 }); // a long name takes a line of its own
-    const col = [[String(yr), sim.t > 0 ? 'simulated' : wide ? '' : sim.name], [b.w < 600 ? fmt.big(sim.P, 4).replace(' million', 'm').replace(' billion', 'bn') : fmt.big(sim.P, 4), 'people'], [(gr ? fmt.signed(gr / 10, 2) : '0') + '%', !gr ? 'a year: level' : ctx.phone && half >= 1000 ? 'nearly level' : `${gr > 0 ? 'doubles' : 'halves'} in ${fmt.int(half)} years`], [fmt.num(median([...sim.N]) + 0, 0), 'median age']];
-    const xs = ctx.phone ? [0, 0.19, 0.47, 0.84] : big ? [0, 0.21, 0.6, 0.86] : [0, 0.2, 0.54, 0.85]; col.forEach(([n, c], i) => { const F2 = i && !ctx.phone ? F * 0.7 : i ? F * 0.8 : F * (ctx.phone ? 0.8 : 1); show(g, n, X0 + b.w * xs[i] - 2, y, a, { size: F2, weight: 800, face: 'display' }); show(g, c, X0 + b.w * xs[i], y + (big ? 25 : 17), a, { size: s, color: theme.ink2, weight: 600 }); });
+    const tight = b.w < 330, y = b.y + (ctx.phone ? 18 : big ? 40 : 30), F = tight ? b.w / 14.5 : ctx.phone ? 25 : big ? 52 * Math.min(1, b.w / 780) : 38, s = tight ? 12.5 : ctx.phone ? 13 : 16, yr = Math.floor(sim.year + sim.t + 1e-6), gr = sim.growth, dbl = gr ? (Math.log(2) / Math.log(1 + Math.abs(gr) / 1000)) : 0, half = gr < 0 ? Math.log(2) / -Math.log(1 + gr / 1000) : dbl;
+    const xs = tight ? [0, 0.2, 0.458, 0.84] : ctx.phone ? [0, 0.195, 0.47, 0.84] : big ? [0, 0.21, 0.6, 0.86] : [0, 0.2, 0.54, 0.85];
+    const wide = widths(g, sim.name, s) > b.w * xs[1] - s / 2; if (wide && !(sim.t > 0)) show(g, sim.name, X0, y + (big ? 44 : 32), a, { size: s, color: theme.ink2, weight: 600 }); // a long name takes a line of its own
+    const pace = `${gr > 0 ? 'doubles' : 'halves'} in ${fmt.int(half)} years`;
+    const col = [[String(yr), sim.t > 0 ? 'simulated' : wide ? '' : sim.name], [b.w < 600 ? fmt.big(sim.P, 4).replace(' million', 'm').replace(' billion', 'bn') : fmt.big(sim.P, 4), 'people'], [(gr ? fmt.signed(gr / 10, 2) : '0') + '%', !gr ? 'a year: level' : half >= 1000 && (ctx.phone || widths(g, pace, s) > b.w * (xs[3] - xs[2]) - 10) ? 'nearly level' : pace], [fmt.num(median([...sim.N]) + 0, 0), 'median age']];
+    col.forEach(([n, c], i) => { const F2 = i && !ctx.phone ? F * 0.7 : i ? F * 0.8 : F * (ctx.phone ? 0.8 : 1); show(g, n, X0 + b.w * xs[i] - 2, y, a, { size: F2, weight: 800, face: 'display' }); show(g, c, X0 + b.w * xs[i], y + (big ? 25 : 17), a, { size: s, color: theme.ink2, weight: 600 }); });
     show(g, `${fmt.int(sim.U)} ${sim.U === 1 ? 'person' : 'people'}`, X0 + 12, base - 12, a, { size: ctx.phone ? 13 : 15, color: theme.ink2, halo: theme.ground }); dot(g, X0 + 4, base - 16.5, a * radius(sim.z * sim.U), theme.a('ink', 0.75));
   }
 
