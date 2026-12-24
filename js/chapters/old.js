@@ -299,7 +299,8 @@ export default async function (ctx) {
     else if (i <= 4) { people(side[0], world, FIRST, jump ? 0 : 900); people(side[1], world, i === 0 && jump ? FIRST : EST, jump ? 0 : 900); }
     if (i === 0 && jump) { v.to({ run: EST }, { dur: 3400, delay: 2300, ease: 'linear' }); open.to(all(1), { dur: 1000, stagger: r => r * 9 }); } else { v.set({ run: EST }); open.set(all(1)); }
     const drawn = i === 2 && prev < 2; // the line is drawn first, then the years ahead
-    v.to({ mid: +(i < 2), why: +(i === 1), heads: +(i !== 4) }, { dur: 600, delay: i === 0 && jump ? 1300 : 0 }); v.to({ pair: +(i === 2 || i === 3) }, { dur: 600, delay: drawn ? 2300 : 0 }); v.to({ law: +drawn }, { dur: 400 }); const quiet = i === 5 && back; v.to({ both: +((i > 4 || i === 3) && !quiet), say: +((i > 4 || i === 3) && !quiet) }, { dur: 500, delay: i === 3 && prev === 2 ? 2900 : 0 });
+    v.to({ mid: +(i < 2), why: +(i === 1), heads: +(i !== 4) }, { dur: 600, delay: i === 0 && jump ? 1300 : back ? 300 : 0 }); // the names wait until those of the calendar have gone
+    v.to({ pair: +(i === 2 || i === 3) }, { dur: 600, delay: drawn ? 2300 : 0 }); v.to({ law: +drawn }, { dur: 400 }); const quiet = i === 5 && back; v.to({ both: +((i > 4 || i === 3) && !quiet), say: +((i > 4 || i === 3) && !quiet) }, { dur: 500, delay: i === 3 && prev === 2 ? 2900 : 0 });
     ahead.to(all(+(i > 1)), drawn ? { dur: 1000, delay: 4000, stagger: r => r * 9 } : { dur: 600 }); if (!drawn) v.to({ future: +(i > 1) }, { dur: 500 }); else v.to({ future: 1 }, { dur: 1200, delay: 2700, ease: 'linear' });
     if (i === 4) { v.to({ fold: 1 }, { dur: 600 }); slide.to(all(1), { dur: 1100, delay: 450, stagger: r => (N - r) * 4 }); v.to({ front: END + 2 * SOFT }, { dur: 3200, delay: 1700, ease: 'linear' }); rule(null); }
     else { v.to({ front: FIRST }, { dur: 600 }); slide.to(all(0), { dur: 1000, delay: back ? 400 : 0 }); v.to({ fold: 0 }, { dur: 700, delay: back ? 1100 : 0 }); }

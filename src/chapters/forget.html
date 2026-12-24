@@ -27,7 +27,7 @@
       <div class="step"><div>
         <h3>Feed it nonsense</h3>
         <p>Now one column per year of age, and two absurd worlds. Above the line live only newborn girls. Below it, like a reflection, only women of 40. Both get the world’s birth and death rates of 2023.</p>
-        <p>After 100 years, <output data-out="d100">6.6%</output> of the women in one world would have to change their age to match the other. After 150 years it is <output data-out="d150">0.8%</output>.</p>
+        <p>After 100 years you can hardly tell the two worlds apart. To make their shapes equal, <output data-out="d100">6.6%</output> of the women in one would have to change their age. After 150 years it is <output data-out="d150">0.8%</output>.</p>
       </div></div>
       <div class="step"><div>
         <h3>Echoes</h3>
@@ -37,12 +37,13 @@
       <div class="step"><div>
         <h3>What survives</h3>
         <p>Turn the experiment round: the same start, different rates. With Niger’s of 2023 the world above ends up doubling every <output data-out="dbl">21</output> years. With South Korea’s the one below halves every <output data-out="hlv">22</output>.</p>
-        <p>The rates decide the shape, and the pace at which a population finally grows or shrinks. This pace is the <dfn>intrinsic growth rate</dfn> <i>r</i>, the only real number that solves Euler and Lotka’s equation. A population that has settled into its shape is called <dfn>stable</dfn>. Its size need not be.</p>
+        <p>The rates decide the shape, and the pace at which a population finally grows or shrinks. This pace is the <dfn>intrinsic growth rate</dfn> <i>r</i>. The line at the top is the equation it comes from.</p>
+        <p>A population that has settled into its shape is called <dfn>stable</dfn>. Its size need not be.</p>
       </div></div>
       <div class="step"><div>
         <h3>Even when the rates change</h3>
         <p>No country keeps its rates for a century. Take the women of Germany and Nigeria in 1950 and send both through Nigeria’s birth and death rates, year by year.</p>
-        <p>At the start <output data-out="g0">24%</output> would have to change their age to match the others. By 2020 it is <output data-out="g1">1.1%</output>. Populations that live through the same rates forget what made them different.</p>
+        <p>At the start the two are far apart: <output data-out="g0">24%</output> would have to change their age. By 2020 it is <output data-out="g1">1.1%</output>. Populations that live through the same rates forget what made them different.</p>
       </div></div>
       <div class="step"><div>
         <h3>Draw your own</h3>
@@ -59,7 +60,7 @@
         <p>Write the women of each age as a column of numbers <i>n</i>. One turn of the machine is one multiplication:</p>
         <math display="block"><mrow><mi>n</mi><mo stretchy="false">(</mo><mi>t</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mi>A</mi><mspace width="0.2em"/><mi>n</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></math>
         <p>The top row of the Leslie matrix <i>A</i> holds the daughters per woman of each age who live to the end of the turn. Just below the diagonal stand the shares of women who survive to the next age. Everything else is zero.</p>
-        <p>In the long run the population grows by the factor <i>e<sup>r</sup></i> every year. If <i>l</i>(<i>a</i>) is the share of girls who live to age <i>a</i>, and <i>m</i>(<i>a</i>) the number of daughters a woman has at that age, then <i>r</i> is the only real solution of</p>
+        <p>In the long run the population grows by the factor <i>e<sup>r</sup></i> every year. If <i>l</i>(<i>a</i>) is the share of girls who live to age <i>a</i>, and <i>m</i>(<i>a</i>) the number of daughters a woman has at that age, then <i>r</i> is the only real solution of the equation of Euler and Lotka:</p>
         <math display="block"><mrow><mn>1</mn><mo>=</mo><munder><mo>∑</mo><mi>a</mi></munder><msup><mi>e</mi><mrow><mo>−</mo><mi>r</mi><mi>a</mi></mrow></msup><mspace width="0.15em"/><mi>l</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo><mspace width="0.15em"/><mi>m</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></math>
         <p>The share of each age in the final shape follows from it. The constant <i>b</i>, the final birth rate, makes the shares add up to 1:</p>
         <math display="block"><mrow><mi>c</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo><mo>=</mo><mi>b</mi><mspace width="0.15em"/><msup><mi>e</mi><mrow><mo>−</mo><mi>r</mi><mi>a</mi></mrow></msup><mspace width="0.15em"/><mi>l</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></math>

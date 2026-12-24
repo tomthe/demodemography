@@ -3,6 +3,6 @@ export * from './core.js';
 export * from './draw.js';
 export { h } from './ui.js';
 export { you, TODAY, outlook } from './you.js';
-export { clock } from './scene.js';
+export { clock, beside, reading } from './scene.js';
 export * as data from './data.js';
 export * as demog from '../demog.js';

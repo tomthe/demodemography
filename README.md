@@ -16,9 +16,9 @@ One idea holds the page together: a person is a dot, a life is a line on the [Le
 | **Birth** | How many children make a generation? · Fewer or later? | total fertility rate, replacement level, net reproduction rate; the tempo effect and completed families |
 | **Movement** | Born somewhere else · Is there a law of moving? | migrant stocks and mirror statistics; migration schedules and the gravity model |
 | **Change** | The great transition · Why populations cannot brake · The population that forgets · Three moves to 2100 · When does old age begin? | the demographic transition; momentum; stable populations and the Leslie matrix; projections and their uncertainty; prospective age and dependency ratios |
-| **The frontier** | A landscape of mortality · More deaths than expected · The puzzle without a solution · Unfinished stories · Well, ill, well again · The family around you · What we do not know yet · Your line | Lexis surfaces; excess deaths and their baselines; age, period and cohort effects; censoring and Kaplan–Meier; multistate life tables and healthy life expectancy; kinship models; open questions |
+| **The frontier** | A landscape of mortality · More deaths than expected · The puzzle without a solution · The family around you · Unfinished stories · Well, ill, well again · What we do not know yet · Your line | Lexis surfaces; excess deaths and their baselines; age, period and cohort effects; kinship models; censoring and Kaplan–Meier; multistate life tables and healthy life expectancy; open questions |
 
-Whoever has only half an hour takes the short route that the page offers after the first chapter: eight chapters, the finale among them.
+Whoever has only half an hour takes the short route that the page offers after the first chapter: nine chapters, the finale among them.
 
 ## Look at it
 

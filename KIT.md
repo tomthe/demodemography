@@ -54,7 +54,7 @@ The seven parts open with full-screen posters: `js/chapters/openers.js`.
 ```
 
 Ground and accent come from the part: parts 1 to 4 are `light p1` ... `light p4`, parts 5 to 7 are `dark p5` ... `dark p7`.
-On wide screens the text column is on the left and `ctx.box` is the free area to its right. Below 1000 px the stage sticks to the top (56% of the height, 52% on phones) and the text scrolls under it: **every picture has to work in a 390 x 440 px stage too.**
+On wide screens the text column is on the left and `ctx.box` is the free area to its right. Below 1000 px the stage sticks to the top (56% of the height, 52% on phones) and the text scrolls under it: **every picture has to work in a 390 x 440 px stage too.** A phone held sideways (landscape, up to 999 px wide and 620 px high; `beside()` in `js/kit/scene.js`) shows the text on the left and the picture on the right, in a stage of about 460 x 390 px, laid out as on a phone.
 `<output data-out="e0"></output>` in the text is filled by `ctx.out('e0', '82.3')`, so text and picture always agree.
 
 ## The scene API
@@ -81,7 +81,7 @@ export default async function (ctx) {
 }
 ```
 
-* `ctx.g` 2D context in CSS pixels; `ctx.W, ctx.H`; `ctx.box {x, y, w, h, r, b, cx, cy}`; `ctx.compact` (stacked layout), `ctx.phone`.
+* `ctx.g` 2D context in CSS pixels; `ctx.W, ctx.H`; `ctx.box {x, y, w, h, r, b, cx, cy}`; `ctx.compact` (window below 1000 px), `ctx.phone` (stage below 600 px).
 * `ctx.step` current step; `ctx.stepTime` ms since it began (1e9 when motion is off). Choreograph with it: `ease.out(clamp((ctx.stepTime - i * 3) / 700))`.
 * `ui.country(..., { about: 'deaths' })` in charts of deaths, `about: 'people'` in charts of people: a note under the picker says where the UN's figures for that country are known to be weak or come from a model.
 * `outlook(c, born, now)` -> `{ f, m, ages, left }`: the ages that half of the women and half of the men of a birth year will pass if they are alive today, by cohort. Use it wherever the reader's own future appears, so that every chapter gives the same answer.
@@ -93,7 +93,7 @@ export default async function (ctx) {
 * `on` of a country picker returns its promise: if the figures do not arrive, the picker goes back and says so. If a whole chapter does not load, its text stays and the stage offers to try again.
 * On paper and without scripts (`css/plain.css`) the canvas is replaced by its `aria-label`, so that sentence must say what the first picture shows. An `<output>` needs its first value in the HTML.
 * Time comes from `ctx.now`, `ctx.stepTime`, `dt`. Never use `Date.now()`, `setTimeout`, CSS animations or `requestAnimationFrame` for motion: the reader can switch motion off, and tests freeze the clock.
-* `ctx.onPointer({ move(p), leave(), grab(p), drag(p), drop(p), tap(p) })`: return something truthy from `grab` only when the pointer is on something draggable (otherwise touch readers cannot scroll the page). `ctx.cursor('grab')`. Everything that can be dragged also has a slider or button.
+* `ctx.onPointer({ move(p), leave(), grab(p), drag(p), drop(p), tap(p) })`: return something truthy from `grab` only when the pointer is on something draggable (otherwise touch readers cannot scroll the page), and `'x'` when it moves only sideways: then a finger that goes up or down still scrolls. `ctx.cursor('grab')`. Everything that can be dragged also has a slider or button.
 * `ctx.tip.show(x, y, html)`, `ctx.tip.hide()`.
 * `ctx.add(tag, attrs, ...children)` puts HTML over the stage; `ctx.place(el, {left, top, right, bottom})`. Useful classes: `big` (hero number), `ghost` (huge faint year), `readouts`, `legend`, `hint` ("drag the curve").
 * `ctx.numbers(() => ({ caption, head: [...], rows: [[...]] }))` adds "The numbers behind the picture", a table of the current state. Every chapter with data has one.
@@ -153,7 +153,7 @@ node tools/shot.mjs <id> --step last --eval "..."               # after changing
 
 Every step is entered from its neighbour, as a reader would: from the step above, or with `--below` from the step after it, scrolling up. Look at the pictures at full size (`--step 3 --size desktop` gives one picture of 1440 x 900), not only at the overview: small overlaps are invisible in a contact sheet. The last step stays pinned longer than the others so that its controls can be used in peace.
 
-`node tools/labels.mjs <id>[,<id>] [--size short,phone]` records every label that a chapter draws, at the end of every step, and reports labels that collide, are cut off, lie under the buttons or the age rail, run into the text, or are too small. It does not see labels that lie on lines or dots. The size `short` (1185 x 640) is a low laptop window, where most collisions happen. The buttons take about 235 x 55 px at the top right on windows from 1000 px up, and lie at the bottom right below that.
+`node tools/labels.mjs <id>[,<id>] [--size short,phone]` records every label that a chapter draws, at the end of every step, and reports labels that collide, are cut off, lie under the buttons or the age rail, run into the text, or are too small. It does not see labels that lie on lines or dots. The size `short` (1185 x 640) is a low laptop window, where most collisions happen. `side` (844 x 390) is a phone held sideways. The buttons take about 235 x 55 px at the top right on windows from 1000 px up, and lie at the bottom right below that.
 
 `node tools/check.mjs --ch <id>` checks one chapter: text rules, every step on desktop and phone, every control, errors, empty pictures, speed. `node tools/check.mjs` does it for the whole built page.
 

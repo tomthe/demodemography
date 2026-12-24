@@ -7,19 +7,18 @@
 #forget .go .btn .ico { width: 18px; height: 18px; }
 
 /* the equation of Euler and Lotka, every term with its meaning underneath: two rows, one column to a term */
-#forget .euler { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; align-items: baseline; justify-items: center; gap: 7px 24px; color: var(--ink); }
+#forget .euler { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; align-items: baseline; justify-items: center; gap: 4px 18px; color: var(--ink); }
 #forget .euler span { display: contents; }
-#forget .euler math { font-size: 46px; line-height: 1; }
-#forget .euler small { font-size: 15.5px; line-height: 1.2; color: var(--ink-2); text-align: center; }
+#forget .euler math { font-size: 30px; line-height: 1; }
+#forget .euler small { font-size: 14px; line-height: 1.2; color: var(--ink-2); text-align: center; }
 
 @media (max-width: 999px) {
   #forget .readout b { font-size: 32px; }
   #forget .readout + .readout span { max-width: 15em; }
-  #forget .euler { gap: 5px 18px; }
-  #forget .euler math { font-size: 34px; }
-  #forget .euler small { font-size: 14px; }
+  #forget .euler { gap: 4px 14px; }
+  #forget .euler math { font-size: 26px; }
 }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 560px) and (max-width: 999px) and (max-height: 620px) and (orientation: landscape) {
   /* the buttons of the page cover the right half of the first line, so the second number gets a line of its own */
   #forget .readouts { display: block; }
   #forget .readout { display: flex; align-items: baseline; gap: 6px; }
@@ -31,7 +30,7 @@
   #forget .go .btn { min-height: 48px; padding: 8px 16px; font-size: 17px; gap: 8px; }
   #forget .go .btn .ico { width: 14px; height: 14px; }
   #forget .euler { gap: 3px 8px; }
-  #forget .euler math { font-size: 24px; }
+  #forget .euler math { font-size: 21px; }
   #forget .euler small { font-size: 13px; max-width: 5em; }
 }
-@media (max-width: 380px) { #forget .euler { gap: 3px 2px; } #forget .euler math { font-size: 22px; } }
+@media (max-width: 380px) { #forget .euler { gap: 3px 2px; } #forget .euler math { font-size: 20px; } }

@@ -5,6 +5,7 @@
 import { clamp, lerp, ease, smooth, fmt, font, text, line, dot, curve, callout, ageGradient, ageStrip, data, demog } from '../kit/index.js';
 
 const Y0 = 1751, Y1 = 2024, N = Y1 - Y0 + 1, BANDS = 21, CUT = 10; // 21 groups of five ages, the last is 100 and over; every middle piece has 10 segments
+const U0 = data.FIRST, U1 = data.EST;                  // the years of the UN's estimates
 const RICH = [72.7, 87.3]; // expected age at death of American men of 40, poorest and richest one per cent, 2001 to 2014 (Chetty et al. 2016)
 // Highest national life expectancy of women and men together, 1840 to 2023, in tenths of a year: same database, same countries as data/record.json
 const BOTH = '440451428439441460480448451480495497485487516504504502516499500476476476488504499479472493509497500497478476468498518531519504484496508510517517522525504510528526519540538540546516535546565550561551569569563583580580580589585584581590562585589617628629629632632628637631649653656660666665667670674677667670690687680684695700711715716725726732733734735734734736741736736735737739741742740741747746747749750753767761764766766766771771775778782786785790790793793794798797804806806806812815818819822820824826827830830827832834837839841842843844847846841842'.match(/.../g).map(d => d / 10);
@@ -26,28 +27,36 @@ export default async function (ctx) {
   const e0 = i => T[i].e0, l = (i, a) => T[i].lx[a];
   /** middle piece of a rope: ages at which 75, 70, ... 25 of 100 are alive */
   const PIECE = T.map(t => Float64Array.from({ length: CUT + 1 }, (_, p) => demog.ageAtSurvival(t, 0.75 - p / (2 * CUT))));
-  // Who made the years? Year by year, both directions averaged. YEARS[i][x] is what age x has added to life expectancy since 1751;
-  // GAP[i] holds the same for every point of the rope: how much higher it hangs at age a because of what changed in age group b.
-  const YEARS = [new Float64Array(101)], GAP = [new Float32Array(BANDS * 101)];
-  for (let i = 1; i < N; i++) {
-    if (i % 8 === 0) await ctx.pause(); const A = T[i - 1], B = T[i], d = demog.arriaga(A, B, { symmetric: true }), G = GAP[i - 1].slice(); YEARS.push(YEARS[i - 1].map((s, x) => s + d[x]));
+  // Who made the years? Year by year, both directions averaged. years[i][x] is what age x has added to life expectancy since the first year y0;
+  // gap[i] holds the same for every point of the rope: how much higher it hangs at age a because of what changed in age group b.
+  async function weave(T, y0) {
+  const n = T.length, years = [new Float64Array(101)], gap = [new Float32Array(BANDS * 101)];
+  for (let i = 1; i < n; i++) {
+    if (i % 8 === 0) await ctx.pause(); const A = T[i - 1], B = T[i], d = demog.arriaga(A, B, { symmetric: true }), G = gap[i - 1].slice(); years.push(years[i - 1].map((s, x) => s + d[x]));
     for (let x = 0; x < 100; x++) { const b = Math.floor(x / 5) * 101, f = A.lx[x] / B.lx[x] - A.lx[x + 1] / B.lx[x + 1], s = B.lx[x] / A.lx[x] - B.lx[x + 1] / A.lx[x + 1]; for (let a = x + 1; a <= 100; a++) G[b + a] += (B.lx[a] * f - A.lx[a] * s) / 2; }
-    GAP.push(G);
+    gap.push(G);
   }
-  const between = (arr, t) => { const i = clamp(Math.floor(t - Y0), 0, N - 1), k = t - Y0 - i, j = Math.min(N - 1, i + 1); return k > 0 ? x => lerp(arr[i][x], arr[j][x], k) : x => arr[i][x]; };
-  const ropeAt = t => between(T.map(q => q.lx), t), LX = T.map(q => q.lx);
+  return { y0, n, years, gap, lx: T.map(t => t.lx), thread: [] };
+  }
+  const SWEDEN = await weave(T, Y0); let D = SWEDEN;                 // D: the ropes in hand; only theLand() takes others, and puts these back
+  const between = (arr, t) => { const i = clamp(Math.floor(t - D.y0), 0, D.n - 1), k = t - D.y0 - i, j = Math.min(D.n - 1, i + 1); return k > 0 ? x => lerp(arr[i][x], arr[j][x], k) : x => arr[i][x]; };
+  const ropeAt = t => between(D.lx, t);
   /** years gained from y0 to y1 by the ages from a to b */
-  function gain(y0, y1, a = 0, b = 100) { const p = between(YEARS, y0), q = between(YEARS, y1); let s = 0; for (let x = a; x <= b; x++) s += q(x) - p(x); return s; }
+  function gain(y0, y1, a = 0, b = 100) { const p = between(D.years, y0), q = between(D.years, y1); let s = 0; for (let x = a; x <= b; x++) s += q(x) - p(x); return s; }
   const shares = (y0, y1) => { const all = gain(y0, y1); return [[0, 14], [15, 64], [65, 100]].map(([a, b]) => gain(y0, y1, a, b) / all); };
+
+  // The other ropes, loaded when they are chosen: death rates of women and men together, estimated by the United Nations
+  const LANDS = { WLD: { name: 'The world', said: 'The world gained 27 years in 73. More than half of them came from children under 15.' }, BGD: { name: 'Bangladesh', low: 1971, said: 'Bangladesh gained 37 years in 73. Six in ten of them came from children under 15. The rope falls deep in 1971, a year of war.' } };
+  async function ropesOf(id) { const c = await data.country(id), list = []; for (let y = U0; y <= U1; y++) { if (y % 8 === 0) await ctx.pause(); list.push(demog.lifeTable(c.mx(y))); } return weave(list, U0); }
 
   // ---------------------------------------------------------------- state
   // turn: age axis upright 0, lying 1 · sag: rope taut 0, hanging 1 · year: how far the threads are woven · film: the two eras, 0 to 1
-  // cut: pieces 0 on their ropes, 1 lying flat, 2 standing · rec: how far the record is told · t0 t1 a0 a1: the window of the time pictures
-  const v = ctx.values({ turn: 1, sag: 1, year: Y1, ropes: 1, film: 1, eras: 0, cut: 0, piece: 0, rec: R1, record: 0, now: 0, refs: 0, t0: Y0, t1: Y1, a0: 0, a1: 100 });
-  const st = { from: null, mine: null, pen: null, done: false };
+  // land: the same film for the world or for Bangladesh · cut: pieces 0 on their ropes, 1 lying flat, 2 standing · names: the words around them · one: the bar of 1840 · rec: how far the record is told · t0 t1 a0 a1: the window of the time pictures
+  const v = ctx.values({ turn: 1, sag: 1, year: Y1, ropes: 1, film: 1, eras: 0, land: 1, cut: 0, piece: 0, names: 0, one: 0, rec: R1, record: 0, now: 0, refs: 0, t0: Y0, t1: Y1, a0: 0, a1: 100 });
+  const st = { from: null, land: null, mine: null, pen: null, done: false };
 
   // ---------------------------------------------------------------- geometry
-  let L, thread = [];
+  let L;
   function layout() {
     const b = ctx.box, ph = ctx.phone, c = ctx.compact, head = ph ? 78 : c ? 94 : 130;
     L = { ph, c, x0: b.x + (ph ? 32 : 46), x1: b.r - (ph ? 8 : 26), y0: b.y + head, y1: b.b - (ph ? 34 : c ? 42 : 50), size: ph ? 13 : c ? 14 : 16, axis: ph ? 13 : 14, big: ph ? 30 : c ? 40 : 60, mid: ph ? 22 : c ? 28 : 40, head: b.y + (ph ? 28 : c ? 38 : 56) };
@@ -73,7 +82,7 @@ export default async function (ctx) {
 
   function threads(g, upTo, alpha) {
     if (alpha < 0.005) return; g.save(); g.strokeStyle = ageGradient(g, theme, L.x0, L.x1, 1, true); g.lineWidth = L.ph ? 0.6 : 0.9; g.globalAlpha *= alpha;
-    for (let i = 0; i < N && Y0 + i <= upTo; i++) g.stroke(thread[i] ||= ropePath(a => l(i, a))); g.restore();
+    for (let i = 0; i < D.n && D.y0 + i <= upTo; i++) g.stroke(D.thread[i] ||= ropePath(a => D.lx[i][a])); g.restore();
   }
   function rope(g, f, { width = L.ph ? 4 : 7, alpha = 1, color } = {}) {
     if (alpha < 0.005) return; const p = ropePath(f); g.save(); g.globalAlpha *= alpha; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = theme.ground; g.lineWidth = width + 4; g.stroke(p); g.strokeStyle = color || ageGradient(g, theme, L.x0, L.x1, 1, true); g.lineWidth = width; g.stroke(p); g.restore();
@@ -101,7 +110,7 @@ export default async function (ctx) {
   const ERAS = [{ from: 1900, to: 1950, run: [0.06, 0.34], move: [0.36, 0.58] }, { from: 2000, to: 2024, run: [0.62, 0.78], move: [0.8, 1] }];
   const part = ([a, b], t) => clamp((t - a) / (b - a));
   function layers(g, y0, y1, place) { // place(band) -> null to stay in the gap, or how far the layer has moved to its slot
-    const base = ropeAt(y0), p = between(GAP, y0), q = between(GAP, y1), lo = new Float64Array(101), hi = new Float64Array(101); for (let a = 0; a <= 100; a++) hi[a] = base(a);
+    const base = ropeAt(y0), p = between(D.gap, y0), q = between(D.gap, y1), lo = new Float64Array(101), hi = new Float64Array(101); for (let a = 0; a <= 100; a++) hi[a] = base(a);
     for (let b = 0; b < BANDS; b++) {
       let far = 0; for (let a = 0; a <= 100; a++) { lo[a] = hi[a]; const d = q(b * 101 + a) - p(b * 101 + a); hi[a] += d; far = Math.max(far, Math.abs(d)); } if (far < 1e-5) continue;
       const slot = place?.(b), k = slot ? slot.k : 0; if (slot && k <= 0) continue; const s = b * 5;
@@ -126,8 +135,20 @@ export default async function (ctx) {
       label(g, `${fmt.signed(all, 1)} years`, edge, top - size * 1.25, { ...side, size: L.ph && x > AX(40) ? 18 : L.mid, weight: 800, face: 'display' });
     });
   }
+  /** the world or Bangladesh: the rope of 1950 grows into that of 2023, then the layers move into one column */
+  function theLand(g) {
+    const Q = st.land, f = v.land, t = lerp(U0, U1, ease.inOut(part([0.03, 0.7], f))), on = part([0.72, 1], f); D = Q.ropes;
+    fade(g, v.eras, () => {
+      threads(g, U1, 0.13); layers(g, U0, t); const col = on > 0 ? column(g, U0, U1, AX(L.ph ? 5 : 7), b => ease.inOut(clamp(on * 1.9 - (b / BANDS) * 0.9)), { share: L.ph ? 0.35 : 0.4, years: 37.3 }) : null;
+      if (Q.low) fade(g, smooth(f * 12 - 11), () => { g.strokeStyle = theme.ink3; g.lineWidth = L.ph ? 1 : 1.3; g.stroke(ropePath(ropeAt(Q.low))); });
+      for (const y of [t, U0]) rope(g, ropeAt(y), { width: L.ph ? 1.8 : 2.5, color: theme.ink }); if (col) words(g, U0, U1, col, smooth(on * 4 - 3));
+      if (f < 1) label(g, String(Math.floor(t + 0.01)), AX(76), AY(ropeAt(t)(76)) - 12, { size: L.size + 2, weight: 700 });
+      fade(g, smooth(f * 12 - 11), () => { label(g, String(U1), AX(62), AY(ropeAt(U1)(62)) - 10); label(g, String(U0), AX(62) - 8, AY(ropeAt(U0)(62)) + 18, { align: 'right' }); if (Q.low) label(g, L.ph ? '1971, war' : '1971, a year of war', AX(L.ph ? 47 : 50), AY(L.ph ? 0.05 : 0.045), quiet({ halo: theme.ground })); });
+    });
+    D = SWEDEN; headline(g, [[Q.name, L.ph ? 'UN estimates. Colour: the age that made the gain' : 'UN estimates. Colour: the age whose better survival made the gain']], v.eras);
+  }
   function theEras(g) {
-    if (v.eras < 0.005) return; const s = st.from;
+    if (v.eras < 0.005) return; if (st.land) return theLand(g); const s = st.from;
     fade(g, v.eras, () => {
       threads(g, Y1, 0.13);
       const xs = [AX(L.ph ? 5 : 7), AX(L.ph ? 43 : 44)];
@@ -154,9 +175,10 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- step 3: the middle half
   function pieces(g) {
-    if (v.piece < 0.005) return; const flat = clamp(v.cut), up = clamp(v.cut - 1), wide = Math.max(L.ph ? 0.9 : 1.4, (X(1) - X(0)) * 0.86);
+    if (Math.max(v.piece, v.one) < 0.005) return; const flat = clamp(v.cut), up = clamp(v.cut - 1), wide = Math.max(L.ph ? 0.9 : 1.4, (X(1) - X(0)) * 0.86);
     fade(g, v.piece * (1 - flat), () => { threads(g, Y1, 0.1); for (const [s, q] of [[0.75, 'a quarter have died'], [0.25, 'three quarters have died']]) { line(g, L.x0, AY(s), L.x1, AY(s), theme.ink, 1.5); label(g, q, L.x1, AY(s) - 7, { align: 'right', size: L.axis }); } });
-    fade(g, v.piece, () => {
+    fade(g, 1, () => {
+      if (up >= 1) { g.beginPath(); g.rect(L.x0 - 1, L.y0 - 8, L.w + 2, L.h + 9); g.clip(); } // while the camera moves, nothing leaves the picture
       g.lineCap = 'butt'; g.lineJoin = 'round'; const lying = ageGradient(g, theme, L.x0, L.x1, 1, true), standing = ageGradient(g, theme, Y(0), Y(100));
       for (let i = 0; i < N; i++) {
         const P = PIECE[i], o = i / N, k = ease.inOut(clamp(up * 2.2 - o * 1.2)), th = k * Math.PI / 2, ox = lerp(L.x0, X(Y0 + i + 0.5), k), oy = lerp(AY(o + 0.5 / N), L.y1, k), r = lerp(L.w, L.h, k) / 100, cs = Math.cos(th) * r, sn = Math.sin(th) * r;
@@ -165,13 +187,13 @@ export default async function (ctx) {
         else if (k >= 1) { g.moveTo(ox, Y(P[0])); g.lineTo(ox, Y(P[CUT])); }
         else { g.moveTo(ox + P[0] * cs, oy - P[0] * sn); g.lineTo(ox + P[CUT] * cs, oy - P[CUT] * sn); }
         if (k <= 0) g.strokeStyle = lying; else if (k >= 1) g.strokeStyle = standing; else { const q = g.createLinearGradient(ox, oy, ox + 100 * cs, oy - 100 * sn); for (let j = 0; j <= 6; j++) q.addColorStop(j / 6, theme.age((j * 100) / 6)); g.strokeStyle = q; }
-        g.lineWidth = lerp(L.ph ? 0.8 : 1.3, wide, k); g.globalAlpha = v.piece * (flat < 1 ? lerp(0.55, 1, flat) : 1); g.stroke();
+        g.lineWidth = lerp(L.ph ? 0.8 : 1.3, wide, k); g.globalAlpha = (Y0 + i === R0 ? Math.max(v.piece, v.one) : v.piece) * (flat < 1 ? lerp(0.55, 1, flat) : 1); g.stroke();
       }
     });
     fade(g, v.piece * (up > 0 ? 1 : smooth(flat * 4 - 3)), () => { const k = ease.inOut(up); if (k >= 1) return; g.save(); g.translate(L.x0, L.y1); g.rotate((-k * Math.PI) / 2); ageStrip(g, 0, lerp(L.w, L.h, k), k > 0.5 ? -9 : 3, theme, {}); g.restore(); });
-    headline(g, [['The middle half', 'of all deaths, by age. Sweden']], v.piece);
+    headline(g, [['The middle half', 'of all deaths, by age. Sweden']], v.piece * v.names);
     fade(g, v.piece * smooth(flat * 6 - 5) * smooth(1 - up * 5), () => { label(g, '1751', AX(74), AY(0.005)); label(g, '2024', AX(95), AY(0.97)); }); // the pile while it lies: old years below, new ones on top
-    const k = v.piece * smooth(up * 5 - 4); if (k < 0.005) return;
+    const k = v.piece * v.names * smooth(up * 5 - 4); if (k < 0.005) return;
     fade(g, k, () => {
       const gr = ageGradient(g, theme, Y(0), Y(100)); g.fillStyle = gr; g.fillRect(L.x0 - 8, Y(100), 5, Y(0) - Y(100));
       for (const a of [0, 20, 40, 60, 80, 100]) text(g, a ? String(a) : L.ph ? '0' : 'age 0', L.x0 - 13, Y(a) + 5, quiet({ align: 'right' }));
@@ -193,12 +215,13 @@ export default async function (ctx) {
   const women = t => { const i = clamp(t - R0, 0, W.length - 1), j = Math.floor(i); return lerp(W[j], W[Math.min(j + 1, W.length - 1)], i - j); };
   for (const m of LIMITS) { const s = m.on === 'both' ? BOTH : W; m.broke = null; for (let i = m.y - R0; i < s.length; i++) if (s[i] > m.v) { m.broke = R0 + i; break; } }
   const FIT = rec.fit['1840-2000'], PACE = [FIT.perYear, rec.fit['2000-2023'].perYear], fit = t => FIT.at2000 + (t - 2000) * FIT.perYear;
+  const TOLD = 9000, DRAWN = (900 / TOLD) * (R1 - R0); // ms for the whole record; the straight line comes when the dots have reached 2000, in 900 ms
   function record(g) {
     if (v.record < 0.005) return; const t = v.rec, n = Math.min(W.length, Math.floor(t - R0 + 1e-6) + 1), small = v.now, r = lerp(L.ph ? 1.7 : L.c ? 2.4 : 3, L.ph ? 2.4 : 4, small);
     fade(g, v.record, () => {
       g.save(); if (small > 0) { g.beginPath(); g.rect(L.x0 - 1, 0, ctx.W, L.y1 + 8); g.clip(); }
       for (let a = 40; a <= 100; a += 10) { const k = smooth((Y(a) - L.y0 + 30) / 24) * smooth((L.y1 + 6 - Y(a)) / 6); fade(g, k, () => line(g, L.x0, Y(a), L.x1, Y(a), theme.rule, 1)); }
-      if (!small || v.now < 1) fade(g, 1 - small, () => { const e = Math.min(t, 2000); line(g, X(R0), Y(fit(R0)), X(e), Y(fit(e)), theme.accent, L.ph ? 1.5 : 2); });
+      if (!small || v.now < 1) fade(g, 1 - small, () => { const e = lerp(R0, 2000, ease.inOut(clamp((t - 2000) / DRAWN))); if (e > R0) line(g, X(R0), Y(fit(R0)), X(e), Y(fit(e)), theme.accent, L.ph ? 1.5 : 2); });
       curve(g, n, i => [X(R0 + i), Y(BOTH[i])], theme.ink3, L.ph ? 1.4 : 2);
       curve(g, n, i => [X(R0 + i), Y(W[i])], theme.ink, 1, { alpha: 0.35 }); g.fillStyle = theme.ink; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(X(R0 + i), Y(W[i]), r, 0, 6.2832); g.fill(); }
       for (const m of LIMITS) limit(g, m, t); g.restore();
@@ -212,7 +235,7 @@ export default async function (ctx) {
         label(g, 'women', X(2024), Y(88.9), { align: 'right', size: L.size - 1 }); label(g, L.ph || ctx.box.w < 720 ? 'both sexes' : 'women and men', X(2024), Y(L.ph ? 73.6 : L.c || ctx.box.w < 720 ? 77 : 80.5), { align: 'right', size: L.size - 1, color: theme.ink2 });
         dial(g);
       });
-      if (p && p.born >= 1850 && p.born <= R1) fade(g, small ? (p.born > 1952 ? 1 : 0) : done, () => { const y = p.born, a = women(y); dot(g, X(y), Y(a), L.ph ? 5 : 7, theme.you, theme.ground); label(g, L.ph ? 'you' : `you, born ${y}: ${fmt.num(a, 1)}`, X(y) - (L.ph ? 7 : 11), Y(a) - (L.ph ? 5 : 8), { color: theme.you, weight: 700, align: 'right' }); });
+      if (p && p.born >= 1850 && p.born <= R1) fade(g, small ? (p.born > 1952 ? 1 : 0) : done, () => { const y = p.born, a = women(y); dot(g, X(y), Y(a), L.ph ? 5 : 7, theme.you, theme.ground); label(g, L.ph || ctx.box.w < 720 ? 'you' : `you, born ${y}: ${fmt.num(a, 1)}`, X(y) - (L.ph ? 7 : 11), Y(a) - (L.ph ? 5 : ctx.box.w < 720 ? 3 : 8), { color: theme.you, weight: 700, align: 'right' }); });
     });
     const y = Math.floor(t + 1e-6), i = y - R0; headline(g, [[String(y), L.ph ? LAND[rec.who[i]] : `the record was held by ${LAND[rec.who[i]]}`, L.ph ? 84 : 200], [fmt.num(W[i], 1), 'years, women']], v.record * (1 - small));
   }
@@ -244,7 +267,7 @@ export default async function (ctx) {
   function yours(g) {
     if (v.now < 0.005) return; const m = st.mine;
     fade(g, smooth(v.now * 3 - 2), () => {
-      line(g, X(2016), Y(100), L.x1, Y(100), theme.ink, 1.5); label(g, '100 years', X(2016) - 8, Y(100) + 5, { align: 'right' }); if (!L.ph) label(g, L.c || ctx.box.w < 720 ? 'women, best country' : 'the record: women, best country', X(1952), Y(L.c ? 81 : ctx.box.w < 720 ? 82.5 : 84), quiet({ halo: theme.ground })); label(g, L.ph ? 'ceiling of 1990: 85' : ctx.box.w < 720 ? 'the ceiling of 1990, for both sexes: 85' : 'the ceiling of 1990, for women and men together: 85', X(R1) + (L.ph ? 12 : 24), Y(85) + 5, quiet({ size: L.ph ? 13 : 14, halo: theme.ground }));
+      line(g, X(2016), Y(100), L.x1, Y(100), theme.ink, 1.5); label(g, '100 years', X(2016) - 8, Y(100) + 5, { align: 'right' }); if (!L.ph) label(g, L.c || ctx.box.w < 720 ? 'women, best country' : 'the record: women, best country', X(1952), Y((L.c || ctx.box.w < 720) && ctx.you.get() ? 85.4 : L.c ? 81 : ctx.box.w < 720 ? 82.5 : 84), quiet({ halo: theme.ground })); label(g, L.ph ? 'ceiling of 1990: 85' : ctx.box.w < 720 ? 'the ceiling of 1990, for both sexes: 85' : 'the ceiling of 1990, for women and men together: 85', X(R1) + (L.ph ? 12 : 24), Y(85) + 5, quiet({ size: L.ph ? 13 : 14, halo: theme.ground }));
       fade(g, v.refs, () => {
         for (const r of refs) curve(g, END - R1 + 1, i => [X(R1 + i), Y(r(R1 + i))], theme.ink, 2, { dash: [0.1, 5.5] }); curve(g, END - R1, i => [X(R1 + 1 + i), Y(UN(R1 + 1 + i))], theme.ink3, 2, { dash: [0.1, 5.5] });
         const e = L.x1, o = { align: 'right', size: L.ph ? 13 : 15, haloWidth: 6 }, aside = (str, x, y, p) => { g.font = font(p.size, 600); const w = g.measureText(str).width; if (!m || !m.some((a, i) => X(R1 + i) > x - w - 4 && X(R1 + i) < x + 4 && Y(a) > y - p.size - 2 && Y(a) < y + 6)) label(g, str, x, y, p); }; // left out where the reader's line runs through it
@@ -264,7 +287,13 @@ export default async function (ctx) {
     const y = reachOf(m), h = hours(); ctx.out('result', `${y ? `You say ${y}` : 'You say not before 2100'}, at ${h < 0 ? 'minus ' : ''}${fmt.num(Math.abs(h), 1)} hours a day on average. The old pace gives ${WHEN[0]}, the pace since 2000 gives ${WHEN[1]}. In 2002 the authors of the record line expected 100 in about six decades, if it went on.`);
   }
   function finish() { st.done = true; v.to({ refs: 1 }, { dur: 900, delay: 200 }); verdict(); }
-  const start = ui.range(ctx.controls('.slide'), { label: 'Fifty years from', min: Y0, max: Y1 - 50, step: 1, value: 1900, format: y => `${y} to ${y + 50}`, on: y => { st.from = y; ctx.invalidate(); } });
+  const start = ui.range(ctx.controls('.slide'), { label: 'Fifty years from', min: Y0, max: Y1 - 50, step: 1, value: 1900, format: y => `${y} to ${y + 50}`, on: y => { st.from = y; st.land = null; where.set('SWE'); tell(); ctx.invalidate(); } });
+  const where = ui.choice(ctx.controls('.slide'), { label: 'Whose years', options: [['SWE', 'Sweden, any fifty years'], ['WLD', 'The world, 1950 to 2023'], ['BGD', 'Bangladesh, 1950 to 2023']], value: 'SWE', on: async id => {
+    if (id === 'SWE') { st.land = null; st.from = start.value; tell(); return ctx.invalidate(); }
+    const Q = LANDS[id]; try { Q.ropes ||= await ropesOf(id); } catch { if (where.value === id) { where.set(st.land ? (st.land === LANDS.WLD ? 'WLD' : 'BGD') : 'SWE'); ctx.out('whose', 'The figures did not arrive. Please try again.'); } return; }
+    if (where.value !== id || st.land === Q) return; st.land = Q; v.set({ land: 0 }); v.to({ land: 1 }, { dur: 5600, delay: 100, ease: 'linear' }); tell(); ctx.invalidate();
+  } });
+  const CALM = ctx.$('[data-out="whose"]').textContent, tell = () => { ctx.out('whose', st.land ? st.land.said : CALM); if (ctx.step === 1) ctx.describe(st.land ? `Survival curves of ${st.land.name === 'Bangladesh' ? 'Bangladesh' : 'the world'} for 1950 and 2023, UN estimates, with the gap between them coloured by the age whose better survival made it. ${st.land.said}` : SAY[1]); };
   const pace = ui.range(ctx.controls('.play'), { label: 'Hours gained every day', min: 0, max: 10, step: 0.1, value: 4, format: h => (st.mine ? fmt.num(h, 1) : 'draw or drag'), on: h => { st.mine = Array.from({ length: END - R1 + 1 }, (_, i) => NOW + (i * h) / 24); pace.set(h); finish(); ctx.invalidate(); } });
   const again = ui.button(ctx.controls('.play'), { label: 'Start again', kind: 'quiet', icon: 'again', on: () => { st.mine = null; st.done = false; v.to({ refs: 0 }, { dur: 300 }); pace.set(4); verdict(); ctx.invalidate(); } });
   verdict();
@@ -293,16 +322,24 @@ export default async function (ctx) {
     'The record from 1950 to 2023 with room to draw it on to 2100.'];
   function step(i, prev) {
     const fresh = prev < i && !ctx.still, near = prev >= 0 && Math.abs(i - prev) === 1, dur = near ? 700 : 0; ctx.tip.hide(); ctx.cursor(''); ctx.describe(SAY[i]); st.hover = null;
-    if (i !== 1 || prev !== 1) { st.from = null; start.set(1900); }
-    v.to({ ropes: +(i === 0), eras: +(i === 1), piece: +(i === 2), record: +(i > 2), now: +(i === LAST) }, { dur: i === LAST || prev === LAST ? 1100 : dur });
+    if (i === 1) { st.from = st.land = null; start.set(1900); where.set('SWE'); tell(); }
+    const enter = i === 3 && prev === 2, camera = enter && v.cut >= 2; // from the bars to the record: the words go, the window moves, and where Sweden's bar of 1840 stood its dot lands
+    if (camera) { v.to({ names: 0 }, { dur: 300 }); v.to({ piece: 0 }, { dur: 600, delay: 700 }); v.to({ one: 0 }, { dur: 350, delay: 1300 }); v.to({ record: 1 }, { dur: 250, delay: 1250 }); }
+    else if (enter) { v.to({ names: 0, piece: 0, one: 0 }, { dur: 250 }); v.to({ record: 1 }, { dur: 300, delay: 300 }); }
+    const told = v.record > 0.01, back = i === 2 && prev === 3;
+    if (prev === 3) { // the camera may be on its way: let go of what was still to come
+      v.set({ piece: v.piece, one: v.one, names: v.names, record: v.record });
+      if (back) { v.to({ record: 0 }, { dur: 150 }); v.to({ piece: 1, one: 1, names: 1 }, { dur: 450, delay: told ? 150 : 0 }); } else v.to({ piece: 0, one: 0, names: 0 }, { dur: 200 });
+    }
+    v.to({ ropes: +(i === 0), eras: +(i === 1), piece: +(i === 2), names: +(i === 2), one: +(i === 2), record: +(i > 2), now: +(i === LAST) }, { dur: i === LAST || prev === LAST ? 1100 : dur });
     v.set({ turn: v.turn, sag: v.sag, year: v.year, film: v.film, rec: v.rec, cut: v.cut }); // stop the film of the step before
-    v.to({ turn: 1, sag: 1, year: Y1, film: 1, rec: R1, cut: i < 2 ? 0 : 2 }, { dur: i < 2 && prev >= 2 ? 0 : dur ? 1 : 0 });
-    const far = L?.ph ? 2024 + 62 : 2024 + 74, win = i < 3 ? [Y0, far, 0, 100] : i === 3 ? [1838, L?.ph ? 2026 : 2028, 40, 90] : [1950, END, 66, 109]; v.to({ t0: win[0], t1: win[1], a0: win[2], a1: win[3] }, { dur: i === 2 || !near ? 0 : i === 3 && prev === 2 ? 0 : 1200 });
+    v.to({ turn: 1, sag: 1, year: Y1, film: 1, rec: R1, cut: i < 2 ? 0 : 2 }, { dur: i < 2 && prev >= 2 ? 0 : dur ? 1 : 0, delay: enter && !camera ? 260 : 0 });
+    const far = L?.ph ? 2024 + 62 : 2024 + 74, win = i < 3 ? [Y0, far, 0, 100] : i === 3 ? [1838, L?.ph ? 2026 : 2028, 40, 90] : [1950, END, 66, 109]; v.to({ t0: win[0], t1: win[1], a0: win[2], a1: win[3] }, camera ? { dur: 1000, delay: 300 } : enter ? { dur: 1, delay: 260 } : back ? { dur: told ? 1 : 450, delay: told ? 150 : 0 } : { dur: i === 2 || !near ? 0 : 1200 });
     if (!fresh) return;
     if (i === 0) { v.set({ turn: 0, sag: 0, year: Y0 }); v.to({ turn: 1 }, { dur: 900, delay: 250 }); v.to({ sag: 1 }, { dur: 1000, delay: 1200 }); v.to({ year: Y1 }, { dur: 9000, delay: 2900, ease: 'linear' }); }
     if (i === 1) { v.set({ film: 0 }); v.to({ film: 1 }, { dur: 9500, delay: 300, ease: 'linear' }); }
     if (i === 2) { v.set({ cut: 0 }); v.to({ cut: 1 }, { dur: 1100, delay: 1500 }); st.up = true; }
-    if (i === 3) { v.set({ rec: R0 }); v.to({ rec: R1 }, { dur: 9000, delay: 600, ease: 'linear' }); }
+    if (i === 3) { v.set({ rec: R0 }); v.to({ rec: R1 }, { dur: TOLD, delay: camera ? 1500 : 600, ease: 'linear' }); }
   }
   function frame() {
     const g = ctx.g; g.clearRect(0, 0, ctx.W, ctx.H);
@@ -312,10 +349,11 @@ export default async function (ctx) {
     theEras(g); pieces(g); record(g); yours(g);
     return (st.up && ctx.step === 2) || (ctx.step === LAST && !st.mine && !ctx.still);
   }
+  const other = () => { if (!st.land) return []; D = st.land.ropes; const row = [`${st.land.name}, ${U0} to ${U1}, UN estimates`, fmt.signed(gain(U0, U1), 1), ...[[0, 14], [15, 64], [65, 100]].map(q => fmt.signed(gain(U0, U1, ...q), 1))]; D = SWEDEN; return [row]; };
   ctx.numbers(() => {
     if (ctx.step >= 3) return { caption: 'Highest national life expectancy at birth, years', head: ['Year', 'Women', 'Country', 'Women and men'], rows: [1840, 1860, 1880, 1900, 1920, 1940, 1960, 1980, 2000, 2010, 2020, 2023].map(y => [y, fmt.num(W[y - R0], 1), data.capital(LAND[rec.who[y - R0]]), fmt.num(BOTH[y - R0], 1)]) };
-    if (ctx.step === 1) return { caption: 'Sweden: years of life expectancy gained, and the ages they came from', head: ['Years', 'Gain', 'Under 15', '15 to 64', '65 and over'], rows: [[1751, 1800], [1800, 1850], [1850, 1900], [1900, 1950], [1950, 2000], [2000, 2024], ...(st.from != null ? [[st.from, st.from + 50]] : [])].map(([a, b]) => [`${a} to ${b}`, fmt.signed(gain(a, b), 1), ...[[0, 14], [15, 64], [65, 100]].map(q => fmt.signed(gain(a, b, ...q), 1))]) };
+    if (ctx.step === 1) return { caption: 'Years of life expectancy gained in Sweden, and the ages they came from', head: ['Years', 'Gain', 'Under 15', '15 to 64', '65 and over'], rows: [[1751, 1800], [1800, 1850], [1850, 1900], [1900, 1950], [1950, 2000], [2000, 2024], ...(st.from != null ? [[st.from, st.from + 50]] : [])].map(([a, b]) => [`${a} to ${b}`, fmt.signed(gain(a, b), 1), ...[[0, 14], [15, 64], [65, 100]].map(q => fmt.signed(gain(a, b, ...q), 1))]).concat(other()) };
     return { caption: 'Sweden, women and men together, under the death rates of each year', head: ['Year', 'Life expectancy', 'Reach 65, of 100', 'Middle half of deaths'], rows: [1751, 1773, 1800, 1850, 1900, 1918, 1950, 2000, 2024].map(y => { const i = y - Y0; return [y, fmt.num(e0(i), 1), Math.round(100 * l(i, 65)), `${fmt.num(PIECE[i][0], 0)} to ${fmt.num(PIECE[i][CUT], 0)}`]; }) };
   });
-  return { step, frame, resize() { layout(); thread = []; } };
+  return { step, frame, resize() { layout(); for (const s of [SWEDEN, LANDS.WLD.ropes, LANDS.BGD.ropes]) if (s) s.thread = []; } };
 }

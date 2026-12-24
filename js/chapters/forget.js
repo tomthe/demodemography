@@ -334,7 +334,7 @@ export default async function (ctx) {
     const jump = prev < 0; back = prev > i; cut(); if (jump) before.forEach(a => a.fill(0));
     v.to({ lie: 1 }, i || back ? { dur: 1 } : { dur: 1100, delay: 700 }); i === LAST ? tellGame() : ctx.describe(WORDS[i]);
     v.to({ tower: +(i > 0) }, { dur: jump || prev > 1 ? 1 : 1500, ease: 'linear' }); v.to({ stand: +(i === 2) }, { dur: jump ? 1 : i === 2 ? 1700 : 1300, ease: 'inOut' });
-    v.to({ base: baseOf(i), play: +(i === LAST) }, { dur: jump ? 1 : 1100 }); euler.hidden = i !== 3; band.hidden = i === 3; go.hidden = i !== LAST; if (i !== LAST) hint.hidden = true;
+    v.to({ base: baseOf(i), play: +(i === LAST) }, { dur: jump ? 1 : 1100 }); euler.hidden = i !== 3; if (i !== 3) euler.style.opacity = 0; band.hidden = i === 3; go.hidden = i !== LAST; if (i !== LAST) hint.hidden = true;
     if (i === LAST) { asked = ctx.now + 2600; if (!touched) { intro = ctx.still ? 1 : 0; ringY = 0; } } else playing = false;
   }
   function frame(dt) {
@@ -346,6 +346,7 @@ export default async function (ctx) {
       if (i === 2) tell([String(k), later]);
       if (i > 2 && i < LAST) FILM[i].forEach((P, w) => trace(g, P[0], s.scale, v.base + (w ? G.gut : 0), w ? 1 : -1, 0.7 * smooth((ms - 1400) / 600)));
       if (i > 2 && i < LAST) { const a = i === 3 ? 72 : 60, y = v.base - FILM[i][0][0][a] * s.scale - 9; if (y > G.top + (ctx.compact ? 54 : 24) + G.size) text(g, i === 3 ? (short ? 'start' : 'both began like this') : '1950', X(a), y, { size: ctx.compact ? 14 : 15, color: theme.ink2, halo: theme.ground, alpha: smooth((ms - 1600) / 600) }); }
+      if (i === 3) euler.style.opacity = smooth((s.t - 120) / 30); // the equation waits until both shapes have settled
       if (i === 3) [NER, KOR].forEach((m, w) => tag(g, !w, [w ? 'With South Korea’s rates' : 'With Niger’s rates', `${w ? 'halves' : 'doubles'} every ${Math.round(Math.LN2 / Math.abs(m.r))} years, ${fmt.pct(sum(m.end.subarray(65)))} aged 65 or over`], on, true));
       if (i === 4) { tell([String(1950 + k), short ? '' : 'with Nigeria’s birth and death rates'], [pct(D[4][k]), short ? 'would have to change their age' : 'would have to change their age to match the other population']); tag(g, true, ['Began as Germany’s women of 1950'], on, true); tag(g, false, ['Began as Nigeria’s women of 1950'], on); }
       busy = game(g, i, ms) || busy;

@@ -1,1 +1,2 @@
+@media screen { #lifetable .answer.wait { visibility: hidden; } } /* step 3: until the beam lies level; on paper it is there */
 #lifetable .two.mine { color: var(--you); font-weight: 600; }

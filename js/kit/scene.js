@@ -81,6 +81,10 @@ class Theme {
 
 const MODULES = new URL('../chapters/', import.meta.url), TEST = typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
 const wait = ms => new Promise(r => setTimeout(r, ms));
+/** Does the text stand beside the picture? In wide windows, and on a phone held sideways (the end of css/base.css has the same numbers). */
+export const beside = () => innerWidth >= 1000 || (innerWidth >= 560 && innerHeight <= 620 && innerWidth > innerHeight);
+/** the line at which a step begins: 0.36 down the window, or 0.8 where the picture stands above the text */
+export const reading = () => innerHeight * (beside() ? 0.36 : 0.8);
 
 export class Scene {
   constructor(root) {
@@ -179,7 +183,7 @@ export class Scene {
     const r = this.stage.getBoundingClientRect(), W = Math.round(r.width), H = Math.round(r.height);
     const wide = innerWidth >= 1000, dpr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(7e6 / Math.max(1, W * H))));
     const changed = W !== this.W || H !== this.H || dpr !== this.dpr || !this.canvas.width;
-    this.W = W; this.H = H; this.dpr = dpr; this.compact = !wide; this.phone = innerWidth < 600;
+    this.W = W; this.H = H; this.dpr = dpr; this.compact = !wide; this.phone = W < 600;
     const cs = getComputedStyle(this.root), px = n => parseFloat(cs.getPropertyValue(n)) || 0;
     const gut = clamp(innerWidth * 0.05, 18, 84), col = wide && this.steps.length && !this.root.querySelector('.scrolly.full') ? gut + (px('--col') || 380) + clamp(innerWidth * 0.04, 28, 72) : gut;
     const flip = !!this.root.querySelector('.scrolly.flip'), left = flip ? gut : col, right = Math.max(flip ? col : gut, 34);

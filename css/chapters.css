@@ -3,7 +3,7 @@
 /* opening */
 #line .hero { left: var(--gutter); right: calc(var(--gutter) + 20px); top: clamp(54px, 8.5vh, 92px); color: var(--ink); transition: opacity .45s; }
 #line .hero.gone { opacity: 0; visibility: hidden; transition: opacity .45s, visibility 0s .45s; }
-#line .hero h1 { font-size: min(7.9vw, 124px); font-weight: 800; letter-spacing: -.035em; line-height: .92; margin-left: -.03em; text-shadow: 0 0 .06em var(--ground), 0 0 .06em var(--ground), 0 0 .14em var(--ground), 0 0 .14em var(--ground); }
+#line .hero h1 { font-size: min(7.9vw, 124px); font-weight: 800; letter-spacing: -.035em; line-height: .92; margin-left: -.03em; -webkit-text-stroke: .07em var(--ground); paint-order: stroke fill; }
 #line .hero-sub { display: grid; grid-template-columns: minmax(0, 35em) auto; gap: 14px 40px; align-items: center; margin-top: 20px; }
 #line .hero-sub p { font-size: 19px; line-height: 1.42; margin: 0; }
 #line .hero .hero-you { pointer-events: auto; justify-self: start; }
@@ -13,12 +13,16 @@
 #line .caught { font-weight: 600; margin-top: 16px; }
 @media (max-width: 999px) {
   #line .hero { top: clamp(52px, 8vh, 74px); }
-  #line .hero h1 { font-size: min(11vw, 84px); }
+  #line .hero h1 { font-size: min(11vw, 84px); line-height: 1.06; }
   #line .hero .hero-sub { display: none; }
   #line .step.hero-step { visibility: visible; min-height: 48svh; padding: 26px 0 40px; }
   #line .hero-step .hero-sub { grid-template-columns: minmax(0, 1fr); margin: 0; }
 }
 @media (max-width: 600px) { #line .hero h1 { font-size: 13.6vw; } #line .hero-step .hero-sub p { font-size: 18px; } }
+@media (min-width: 560px) and (max-width: 999px) and (max-height: 620px) and (orientation: landscape) {
+  #line .hero { top: 16px; left: 12px; right: 34px; } #line .hero h1 { font-size: min(7.5vw, 78px); max-width: 5.6em; line-height: 1.04; }
+  #line .step.hero-step { min-height: 100svh; padding: 0; } #line .hero-step .hero-sub p { font-size: 18px; }
+}
 
 /* flows */
 #flows .step .result { margin-top: 18px; font-weight: 600; }
@@ -47,13 +51,16 @@
 #standard .play { gap: 12px; margin-top: 12px; }
 
 /* gompertz */
-#gompertz .step .verdict { margin-top: 16px; font-size: 17px; }
+@media screen { #gompertz .answer.wait { visibility: hidden; } } /* step 6: until the two curves lie on each other; on paper it is there */
+@media (min-width: 1000px) and (max-height: 700px) { #gompertz .controls.play { grid-template-columns: 1fr 1fr; gap: 10px 22px; margin-top: 12px; } #gompertz .controls.play > :nth-child(n+3) { grid-column: 1 / -1; } } /* a low window: the two ages side by side, so that the year stays on the screen */
 #gompertz .step .controls + p { margin-top: 18px; }
 
 /* lifetable */
+@media screen { #lifetable .answer.wait { visibility: hidden; } } /* step 3: until the beam lies level; on paper it is there */
 #lifetable .two.mine { color: var(--you); font-weight: 600; }
 
 /* unfolding */
+#unfolding .slide .ctl:last-child .lab { display: none; } /* the heading of the step says it; the legend stays for screen readers */
 #unfolding .result { margin-top: 14px; min-height: 4.4em; font-weight: 500; }
 @media (max-width: 999px) { #unfolding .result { min-height: 3em; } }
 
@@ -111,19 +118,18 @@
 #forget .go .btn .ico { width: 18px; height: 18px; }
 
 /* the equation of Euler and Lotka, every term with its meaning underneath: two rows, one column to a term */
-#forget .euler { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; align-items: baseline; justify-items: center; gap: 7px 24px; color: var(--ink); }
+#forget .euler { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; align-items: baseline; justify-items: center; gap: 4px 18px; color: var(--ink); }
 #forget .euler span { display: contents; }
-#forget .euler math { font-size: 46px; line-height: 1; }
-#forget .euler small { font-size: 15.5px; line-height: 1.2; color: var(--ink-2); text-align: center; }
+#forget .euler math { font-size: 30px; line-height: 1; }
+#forget .euler small { font-size: 14px; line-height: 1.2; color: var(--ink-2); text-align: center; }
 
 @media (max-width: 999px) {
   #forget .readout b { font-size: 32px; }
   #forget .readout + .readout span { max-width: 15em; }
-  #forget .euler { gap: 5px 18px; }
-  #forget .euler math { font-size: 34px; }
-  #forget .euler small { font-size: 14px; }
+  #forget .euler { gap: 4px 14px; }
+  #forget .euler math { font-size: 26px; }
 }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 560px) and (max-width: 999px) and (max-height: 620px) and (orientation: landscape) {
   /* the buttons of the page cover the right half of the first line, so the second number gets a line of its own */
   #forget .readouts { display: block; }
   #forget .readout { display: flex; align-items: baseline; gap: 6px; }
@@ -135,10 +141,10 @@
   #forget .go .btn { min-height: 48px; padding: 8px 16px; font-size: 17px; gap: 8px; }
   #forget .go .btn .ico { width: 14px; height: 14px; }
   #forget .euler { gap: 3px 8px; }
-  #forget .euler math { font-size: 24px; }
+  #forget .euler math { font-size: 21px; }
   #forget .euler small { font-size: 13px; max-width: 5em; }
 }
-@media (max-width: 380px) { #forget .euler { gap: 3px 2px; } #forget .euler math { font-size: 22px; } }
+@media (max-width: 380px) { #forget .euler { gap: 3px 2px; } #forget .euler math { font-size: 20px; } }
 
 /* future */
 #future .big { font-size: clamp(44px, 4.6vw, 70px); }
@@ -147,10 +153,18 @@
 @media (min-width: 1000px) { #future .big.wide small { max-width: 27em; } }
 #future .again { margin-top: 18px; }
 @media (max-width: 999px) { #future .big small { margin-top: 5px; font-size: 14px; } #future .big small b { font-size: 21px; } }
-@media (max-width: 600px) { #future .big { font-size: 34px; } #future .big small { font-size: 13px; line-height: 1.2; max-width: 9em; } #future .big small b { font-size: 16px; } }
-#future .result { margin-top: 14px; min-height: 7.4em; font-size: 16.5px; line-height: 1.42; font-weight: 500; }
+@media (max-width: 600px), (min-width: 560px) and (max-width: 999px) and (max-height: 620px) and (orientation: landscape) { #future .big { font-size: 34px; } #future .big small { font-size: 13px; line-height: 1.2; max-width: 9em; } #future .big small b { font-size: 16px; } }
+#future .result { margin-top: 16px; min-height: 10.6em; font-size: 16.5px; line-height: 1.42; }
+#future .result p { font-size: inherit; line-height: inherit; margin: 0 0 .45em; }
+#future .result p:first-child { font-weight: 500; }
+#future .controls.undo { margin-top: 8px; }
+#future .step .aside { margin-top: 16px; font-size: 16.5px; line-height: 1.42; color: var(--ink-2); }
+#future .big strong { color: var(--accent); font-weight: 700; }
+#future .ratio { display: flex; align-items: center; gap: 14px; margin-top: 16px; font-size: 50px; }
+#future .ratio[hidden] { display: none; }
+#future .big .ratio small { margin: 0; max-width: 13.5em; }
 #future .controls.play { gap: 13px; }
-@media (max-width: 600px) { #future .big.wide small { max-width: 17em; } }
+@media (max-width: 600px), (min-width: 560px) and (max-width: 999px) and (max-height: 620px) and (orientation: landscape) { #future .big.wide small { max-width: 17em; } #future .result { min-height: 12em; } #future .ratio { margin-top: 9px; gap: 8px; font-size: 29px; } #future .big.wide .ratio small { max-width: 10.6em; } }
 
 /* old */
 #old .ctl[hidden] { display: none; }
@@ -158,7 +172,13 @@
 #old .two .controls { margin-top: 0; gap: 12px; grid-row: span 2; grid-template-rows: subgrid; align-content: start; }
 #old .two .ctl { align-content: start; }
 #old .two select { padding-right: 32px; }
-#old .step .verdict { margin-top: 16px; font-size: 17px; }
+#old .step .verdict { margin-top: 12px; font-size: 17px; line-height: 1.42; min-height: 4.26em; } /* room for three lines: the controls below stay where they are */
+@media (min-width: 1000px) and (max-height: 720px) {
+  #old .step .verdict { margin-top: 8px; font-size: 16px; }
+  #old .step .controls { gap: 9px; margin-top: 10px; }
+  #old .step > * > .controls > .ctl:has(.choice) { display: flex; align-items: center; gap: 14px; }
+  #old .two .controls { margin-top: 0; }
+}
 #old .step .mine { font-size: 17px; color: var(--you); }
 #old .mine[hidden] { display: none; }
 #old .why { display: grid; margin: 14px 0; }
@@ -179,15 +199,15 @@
 #apc .beliefs { display: grid; justify-items: start; gap: 2px; }
 #apc .beliefs p { margin: 0 0 2px; font-weight: 500; line-height: 1.3; color: var(--ink-2); }
 
+/* kin */
+#kin .result { margin-top: 16px; min-height: 5.4em; font-weight: 500; }
+
 /* censor */
 #censor .mine { color: var(--you); font-weight: 700; }
 #censor .stage { touch-action: pan-y; }
 
 /* states */
 #states .step .aside { font-size: 16px; color: var(--ink-2); }
-
-/* kin */
-#kin .result { margin-top: 16px; min-height: 5.4em; font-weight: 500; }
 
 /* unknown */
 #unknown .kind { color: var(--ink-2); font-size: .92em; }
@@ -234,6 +254,7 @@
 }
 @media (max-width: 600px) { #you .step.long > div { top: 56svh; } }
 @media (max-width: 999px) and (max-height: 700px) { #you .step.long > div { position: static; } }
+@media (min-width: 560px) and (max-width: 999px) and (max-height: 620px) and (orientation: landscape) { #you .step.long > div { position: sticky; top: 20svh; margin-bottom: 40svh; } }
 
 /* back */
 .back { background: var(--ground); color: var(--ink); position: relative; }

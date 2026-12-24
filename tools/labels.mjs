@@ -4,7 +4,7 @@
 import { createRequire } from 'node:module'; import { join } from 'node:path'; import { execSync } from 'node:child_process';
 import { serve } from './serve.mjs';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(join(execSync('npm root -g').toString().trim(), 'playwright')); }
-const SIZES = { desktop: [1440, 900], laptop: [1280, 720], short: [1185, 640], wide: [1920, 1080], pane: [720, 900], phone: [390, 844], small: [360, 640] };
+const SIZES = { desktop: [1440, 900], laptop: [1280, 720], short: [1185, 640], wide: [1920, 1080], pane: [720, 900], phone: [390, 844], small: [360, 640], side: [844, 390] };
 const a = process.argv.slice(2), opt = {}, pos = []; for (let i = 0; i < a.length; i++) a[i].startsWith('--') ? (opt[a[i].slice(2)] = a[i + 1] && !a[i + 1].startsWith('--') ? a[++i] : true) : pos.push(a[i]);
 const ids = (pos[0] || 'line').split(','), sizes = String(opt.size || 'desktop,laptop,short,pane,phone,small').split(','), ms = +(opt.ms || 9000), found = new Map();
 const srv = await serve(), browser = await pw.chromium.launch();
@@ -40,7 +40,8 @@ await Promise.all([0, 1, 2].map(async () => { while (at < jobs.length) {
   const [id, size] = jobs[at++], [width, height] = SIZES[size] || size.split('x').map(Number), c = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600 }), p = await c.newPage();
   await p.addInitScript(spy); if (opt.you) { const [b, k] = String(opt.you).split(','); await p.addInitScript(([b, k]) => localStorage.setItem('lifeline.you', JSON.stringify({ born: +b, country: k || 'DEU' })), [b, k]); }
   await p.goto(`http://127.0.0.1:${srv.port}/dev.html?test=1&shell=1&ch=${id}`); await p.waitForFunction(() => window.__page, null, { timeout: 20000 }); await p.evaluate(() => window.__page.ready());
-  const n = await p.evaluate(id => window.__page.scenes.find(s => s.id === id).steps.length || 1, id);
+  const n = await p.evaluate(id => { const s = window.__page.scenes.find(s => s.id === id); return s.state === 'failed' ? 0 : s.steps.length || 1; }, id);
+  if (!n) { found.set(`${id}: the chapter did not start`, [size]); await c.close(); continue; }
   for (let s = 0; s < n; s++) { if (opt.step != null && +opt.step !== s) continue;
     await p.evaluate(([id, s]) => window.__page.goto(id, s), [id, s]); if (opt.eval) { await p.evaluate(opt.eval); await p.waitForTimeout(400); } await p.evaluate(ms => { window.__page.advance(ms - 500, 60); window.__page.advance(500); }, ms);
     await p.evaluate(() => { window.__labels.length = 0; window.__listen = true; for (const s of window.__page.scenes) s.dirty = true; }); await p.evaluate(() => window.__page.advance(17)); await p.evaluate(() => { window.__listen = false; });

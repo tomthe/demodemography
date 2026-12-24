@@ -2,15 +2,13 @@
 
 import { clamp } from './core.js';
 import { words } from './words.js';
-import { Scene, clock } from './scene.js';
+import { Scene, clock, beside, reading } from './scene.js';
 import { h, fillCountries } from './ui.js';
 import { you, TODAY } from './you.js';
 
 export const scenes = [];
 const TEST = new URLSearchParams(location.search).has('test');
 let vh = innerHeight, lastY = -1, layoutDirty = true;
-/** the line at which a step begins: 0.36 down a wide window, 0.8 down a narrow one, where the picture stands above the text */
-const reading = () => innerHeight * (innerWidth >= 1000 ? 0.36 : 0.8);
 // When the window changes its shape all heights change, and the reader would be thrown into another step or chapter. So the page remembers what stood at the reading line.
 let place = null;
 function keepPlace(s) {
@@ -27,10 +25,14 @@ function backToPlace() {
 // Chapters grow when they are loaded (sliders, results). What the reader looks at must stay where it is: most browsers see to that, for Safari it is done here.
 const ANCHORS = CSS.supports('overflow-anchor', 'auto'); let wide = innerWidth;
 let aim = null; // the target of a jump keeps its place until the reader moves
-function aimAt(el) { aim = el && { el, top: null, until: performance.now() + 5000 }; }
+/** a target inside a closed note: older browsers do not open it by themselves */
+const unfold = el => { for (let d = el; (d = d.closest('details:not([open])')); ) d.open = true; return el; };
+function aimAt(el) { aim = el && { el, top: parseFloat(getComputedStyle(el).scrollMarginTop) || 0, at: null, until: performance.now() + 5000 }; }
 function hold() {
   if (!aim) return; if (performance.now() > aim.until) { aim = null; return; }
-  const top = aim.el.getBoundingClientRect().top; aim.top ??= top; if (Math.abs(top - aim.top) > 2) scrollBy(0, top - aim.top);
+  const top = aim.el.getBoundingClientRect().top, at = top + scrollY;
+  if (Math.abs(top - aim.top) > 2) { if (aim.at !== null && Math.abs(at - aim.at) < 1.5) { aim = null; return; } scrollBy(0, top - aim.top); } // nothing above has grown, so the reader has moved, with the scroll bar for instance; or the page ends here
+  aim.at = at;
 }
 
 function readScroll(force) {
@@ -118,7 +120,7 @@ function keys() {
   addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'].includes(e.key) || e.target.closest?.('input,select,textarea,dialog,[role=slider],.toc')) return;
     if (e.key.startsWith('Page') && !document.fullscreenElement) return;
-    const wide = innerWidth >= 1000, stops = [...document.querySelectorAll('.map, .part-card, .ch-head, .step, .ch-foot')].map(el => { const r = el.getBoundingClientRect(), t = r.top + scrollY; return el.classList.contains('step') ? t - (wide ? 0.04 : 0.5) * vh : el.classList.contains('ch-foot') ? t - vh * 0.3 : t; });
+    const wide = beside(), stops = [...document.querySelectorAll('.map, .part-card, .ch-head, .step, .ch-foot')].map(el => { const r = el.getBoundingClientRect(), t = r.top + scrollY; return el.classList.contains('step') ? t - (wide ? 0.04 : 0.5) * vh : el.classList.contains('ch-foot') ? t - vh * 0.3 : t; });
     const fwd = e.key === 'ArrowRight' || e.key === 'PageDown', y = scrollY, to = fwd ? stops.find(t => t > y + 12) : stops.filter(t => t < y - 12).pop();
     if (to != null) { e.preventDefault(); scrollTo({ top: to, behavior: clock.still ? 'auto' : 'smooth' }); }
   });
@@ -143,8 +145,9 @@ export async function start({ shell = true } = {}) {
   addEventListener('resize', () => { layoutDirty = true; aim = null; backToPlace(); for (const s of scenes) if (!s.asleep) s.resize(); });
   Scene.changed = () => { layoutDirty = true; };
   document.fonts?.ready.then(() => { layoutDirty = true; for (const s of scenes) s.dirty = true; });
-  if (location.hash.length > 1) requestAnimationFrame(() => { const el = document.getElementById(location.hash.slice(1)); el?.scrollIntoView(); aimAt(el); });
-  addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'), el = a && document.getElementById(a.getAttribute('href').slice(1)); aim = null; if (el) requestAnimationFrame(() => aimAt(el)); });
+  if (location.hash.length > 1) requestAnimationFrame(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { unfold(el).scrollIntoView(); aimAt(el); } });
+  addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'), el = a && document.getElementById(a.getAttribute('href').slice(1)); aim = null; if (el) { unfold(el); requestAnimationFrame(() => aimAt(el)); } });
+  addEventListener('hashchange', () => { const el = document.getElementById(location.hash.slice(1)); if (el && !aim && Math.abs(el.getBoundingClientRect().top) < innerHeight / 3) aimAt(el); }); // an address typed by hand; the way back to where one was reading is left alone
   for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, () => aimAt(null), { passive: true, capture: true });
 
   if (!TEST) { requestAnimationFrame(loop); return; }
@@ -157,7 +160,7 @@ export async function start({ shell = true } = {}) {
     /** scroll so that step i of a scene is active (i = -1: the chapter head) */
     async goto(id, i = 0) {
       const s = scenes.find(s => s.id === id) || scenes[0], el = i < 0 ? s.root : s.steps[i] || s.root;
-      const r = el.getBoundingClientRect(), wide = innerWidth >= 1000; scrollTo(0, r.top + scrollY - (i < 0 ? 0 : s.steps.length ? (wide ? 0.04 : 0.5) * innerHeight : 0));
+      const r = el.getBoundingClientRect(), wide = beside(); scrollTo(0, r.top + scrollY - (i < 0 ? 0 : s.steps.length ? (wide ? 0.04 : 0.5) * innerHeight : 0));
       await settle(); draw(clock.now); return { step: s.step, state: s.state, steps: s.steps.length };
     },
     /** advance the clock by ms in 60 fps steps, or in longer ones if a check only needs the end */

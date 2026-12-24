@@ -17,7 +17,7 @@
         <h3>Fourteen more turns</h3>
         <p>Keep turning. Rings are people who were not born when we started.</p>
         <p>In 2100 only the people over 75 were alive in 2025. For all the others the machine needs birth, death and migration rates that nobody has seen yet.</p>
-        <p>So the result is a <dfn>projection</dfn>: it says what follows if the assumptions hold. A forecast says what will happen.</p>
+        <p>So the result is a <dfn>projection</dfn>: it says what follows if the assumptions hold. A forecast says how likely that is.</p>
       </div></div>
       <div class="step"><div>
         <h3>All countries together</h3>
@@ -26,8 +26,9 @@
       </div></div>
       <div class="step"><div>
         <h3>How sure is that?</h3>
-        <p>Nobody knows the rates of 2060. So the UN runs its machine thousands of times and lets chance bend them. Here are <output data-out="runs">200</output> runs of our own, simplified version. Point at one to see what happened in it.</p>
-        <p>In 95 of 100 UN runs, between 9.0 and 11.4 billion people are alive in 2100. This is the <dfn>95% prediction interval</dfn>. For 2050 it is still narrow, because two thirds of the people of 2050 are already here.</p>
+        <p>Nobody knows the rates of 2060. So the UN runs its machine thousands of times and lets chance bend them. Here are <output data-out="runs">200</output> runs of our own, simplified version. Point at any of them.</p>
+        <p>In 95 of 100 UN runs, between 9.0 and 11.4 billion people are alive in 2100. This is the <dfn>95% prediction interval</dfn>. For 2050 it is narrow, because two thirds of the people of 2050 are already here.</p>
+        <p>With odds attached, the projection has become a forecast. It is right if the future is as changeable as the past.</p>
       </div></div>
       <div class="step"><div>
         <h3>How good were earlier projections?</h3>
@@ -39,7 +40,9 @@
         <h3>You are the statistician</h3>
         <p>Now <output data-out="land">Germany</output> is in the machine, with the UN’s assumptions. Bring it back to <output data-out="size">84.4 million</output> people in 2100, its size in 2025. Move one lever only.</p>
         <div class="controls play"></div>
-        <p class="result" aria-live="polite">13.5 million people too few in 2100.</p>
+        <div class="result" aria-live="polite"><p>13.5 million people too few in 2100.</p></div>
+        <div class="controls undo"></div>
+        <p class="aside">The smaller number is the old-age dependency ratio. It counts birthdays. It does not say who works, who pays or who needs care.</p>
       </div></div>
     </div>
   </div>
@@ -55,11 +58,18 @@
         <p>The three levers change the UN’s assumptions like this. Extra children per woman are phased in over ten years. Extra life expectancy grows in a straight line until 2100. Extra migrants come in equal numbers every year, half of them women, at the ages at which people usually move. A different timing would change the answers a little.</p>
         <p>In the 200 runs, births per woman and life expectancy wander at random inside the UN’s ranges for the world. The UN does this for every country, with a richer model.</p>
       </div></details>
+      <details><summary>Can migration stop ageing?</summary><div class="body">
+        <p>It can hold the number of people. Holding their ages is another matter, because people who come grow old as well.</p>
+        <p>On 1 January 2025 Germany had 40 people aged 65 and over for every 100 aged 20 to 64. To have 40 again in 2050, it would need about 1.5 million net arrivals a year more than the UN assumes, every year from 2025 on. It would then have 120 million people. If the same number went on arriving until 2100, there would be more than 200 million, and the ratio would be back up at 48.</p>
+        <p>This is our own calculation, with the machine of the last step. Birth and death rates follow the UN’s medium projection, for the people who arrive and for their children too. The extra migrants come at the ages at which people usually move.</p>
+        <p>The UN did this sum for eight countries in 2000, under the title <i>Replacement Migration</i>. It counted working age from 15 to 64. To keep the ratio of 1995 until 2050, Germany would have needed 3.4 million migrants a year and would have had 299 million people in the end. The authors wrote that this “seems out of reach”.</p>
+      </div></details>
       <details class="sources"><summary>Sources</summary><div class="body">
         <p>United Nations, <a href="https://population.un.org/wpp/"><i>World Population Prospects 2024</i></a>: population by age and sex, rates, and prediction intervals. Estimates end in 2023; the starting point of 2025 is already part of the medium projection. The intervals hold the middle 80% or 95% of the simulated futures. They do not cover wars, pandemics or errors in today’s figures. The UN’s own <a href="https://population.un.org/wpp/assets/Files/WPP2024_Summary-of-Results.pdf">summary of results</a> gives an 80% chance that the peak comes within this century.</p>
         <p>On the method of random runs: A. Raftery and others (2012), <a href="https://doi.org/10.1073/pnas.1211452109"><i>PNAS</i> 109(35)</a>.</p>
         <p>Old projections: <i>World Population Prospects</i>, editions of 1957 to 2015, medium variant, from the UN’s archive and printed volumes. The two before them, of 1951 and 1954, are left out. They were far too low, with 3.3 and 3.6 billion people for 1980, where today’s estimate is 4.4. The others are compared with the estimates of 2024, which may be revised themselves. Some lines do not start at zero, because the UN has since corrected the past as well. The country examples are chosen, not typical. The average error comes from National Research Council (2000), <a href="https://doi.org/10.17226/9828"><i>Beyond Six Billion</i></a>, chapter 2: 4.8% after five years and 17% after thirty, for projections by the UN and the World Bank.</p>
         <p>The first projection with this method: E. Cannan (1895), <a href="https://doi.org/10.2307/2956626"><i>Economic Journal</i> 5(20)</a>. A readable guide: B. O’Neill, D. Balk, M. Brickman and M. Ezra (2001), <a href="https://doi.org/10.4054/DemRes.2001.4.8">A guide to global population projections</a>, <i>Demographic Research</i> 4(8).</p>
+        <p>Migration and ageing: United Nations (2000), <a href="https://www.un.org/development/desa/pd/sites/www.un.org.development.desa.pd/files/unpd-egm_200010_un_2001_replacementmigration.pdf"><i>Replacement Migration: Is It a Solution to Declining and Ageing Populations?</i></a>, scenario V. A critical reply that agrees on the arithmetic: D. A. Coleman (2002), <a href="https://doi.org/10.1098/rstb.2001.1034"><i>Philosophical Transactions of the Royal Society B</i> 357(1420)</a>.</p>
         <p>Other teams see an earlier peak: S. Vollset and others (2020), <a href="https://doi.org/10.1016/S0140-6736(20)30677-2"><i>The Lancet</i> 396</a>, 9.7 billion in 2064; <a href="https://pure.iiasa.ac.at/id/eprint/19487">IIASA and the Wittgenstein Centre</a> (2024), 10.1 billion in 2080.</p>
       </div></details>
     </div>

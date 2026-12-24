@@ -24,10 +24,10 @@ export default async function (ctx) {
   const D = logs(deu.mx(2023)), FIT = demog.fitGompertz(D.map(Math.exp));
   const pooled = SPLIT.map(([a, b]) => { const d = new Float64Array(N), e = new Float64Array(N); for (let y = a; y <= b; y++) { const m = swe.mx(y), p = swe.pop(y); for (let x = 0; x < N; x++) { d[x] += m[x] * p[x]; e[x] += p[x]; } } return logs(d.map((v, x) => v / e[x])); });
 
-  const v = ctx.values({ turn: 0, field: 1, narrow: 0, rise: 0, top: 0.45, log: 0, fill: 1, stair: 0, climb: 0, more: 0, exact: 0, tilt: 0, ruler: 0, land: 0, swe: 0, wave: 0, pool: 0, slide: 0, play: 0 });
-  const own = ctx.series(N, D), cur = new Float64Array(N); // own: the curve of the play step, cur: the curve on the stage
+  const v = ctx.values({ turn: 0, field: 1, narrow: 0, rise: 0, top: 0.45, log: 0, fill: 1, stair: 0, climb: 0, more: 0, exact: 0, tilt: 0, ruler: 0, land: 0, swe: 0, wave: 0, pool: 0, slide: 0, play: 0, pair: 0 });
+  const own = ctx.series(N, D), oth = ctx.series(N, D), cur = new Float64Array(N); // own: the curve of the play step, oth: the same for the other sex, cur: the curve on the stage
   const you = () => { const a = ctx.you.get() && ctx.you.age(); return a >= 1 && a <= 90 ? Math.floor(a) : null; };
-  const st = { taps: null, push: null, done0: false, a: you() ?? 35, b: 0, id: 'DEU', year: 2023, sex: 'b', c: deu }; st.b = Math.min(100, st.a + 15);
+  const st = { taps: null, push: null, done0: false, a: you() ?? 35, b: 0, id: 'DEU', year: 2023, sex: 'b', c: deu, saw: {}, both: false, lies: false }; st.b = Math.min(100, st.a + 15);
 
   // ---------------------------------------------------------------- geometry
   let Q = {}; const text = (g, str, x, yy, o) => write(g, str, x, yy, { ...o, size: o.size * Q.z }); // the narrow layout on a tablet has larger type
@@ -165,6 +165,7 @@ export default async function (ctx) {
     if (v.wave > 0.05) { const o = (ctx.step === 5 ? 1 : 1 - v.slide / (NOW - OLD)) * clamp(v.wave * 3); trace(g, pooled[0], theme.a('ink', 0.45), 1.5, { alpha: o }); text(g, '1901 to 1910', px(ph ? 3 : 5), y(at(pooled[0], 5)) - (ph ? 8 : 8), { size: ph ? 13 : 15, weight: 600, color: theme.ink2, halo: theme.ground, alpha: o }); }
     if (moved > 0) drawPush(g, moved); g.restore();
   }
+  const answer = ctx.$('.answer'), lies = () => { if (st.lies) return; st.lies = true; answer.classList.remove('wait'); }; answer.classList.add('wait');
   const autoPush = () => (st.push != null ? st.push : ctx.step === 6 ? 10 * ease.inOut(clamp((ctx.stepTime - 7000) / 2600)) : 0);
   function drawPush(g, k) {
     const n = autoPush(), L = pooled[OLD], ph = Q.ph; g.save(); g.globalAlpha *= k; if (n > 0.2) trace(g, L, theme.a('ink', 0.3), 1.5, { from: 25 }); trace(g, L, theme.ground, ph ? 5 : 7, { shift: n, from: 25 }); trace(g, L, theme.ink, ph ? 2.2 : 3, { shift: n, from: 25 });
@@ -177,6 +178,10 @@ export default async function (ctx) {
   function drawPlay(g) {
     const k = v.play; if (k <= 0.01) return; const ph = Q.ph, q0 = at(own.v, st.a), q1 = at(own.v, st.b), x0 = px(st.a), x1 = px(st.b), y0 = y(q0), y1 = y(q1), r = q1 / q0, d = st.b - st.a, dn = d < 0, mine = you() === st.a, col = mine ? theme.you : theme.ink; g.save(); g.globalAlpha *= smooth(k * 3 - 2);
     title(g, st.c.name, `${Math.floor(st.year + 1e-6)}${{ b: '', f: ', women', m: ', men' }[st.sex]}, UN estimate`, 1);
+    if (v.pair > 0.01) { // the other sex as a thin line, named where neither age stands
+      trace(g, oth.v, theme.a('ground', 0.8), 4, { alpha: v.pair }); trace(g, oth.v, theme.a('ink', 0.75), 1.5, { alpha: v.pair }); const a = [28, 50, 74].map(x => [Math.min(Math.abs(x - st.a), Math.abs(x - st.b)), x]).sort((m, n) => m[0] - n[0]).pop()[1], men = st.sex === 'f';
+      text(g, men ? 'men' : 'women', px(a) + (men ? -8 : 8), y(at(oth.v, a)) + (men ? -8 : ph ? 17 : 22), { size: ph ? 13 : 16, weight: 700, color: theme.ink2, align: men ? 'right' : 'left', halo: theme.ground, alpha: v.pair });
+    }
     const under = dn && y1 > y0, yt = under ? y1 : y0; // the tread lies at the lower risk, away from the title
     for (const [c, w] of [[theme.ground, ph ? 6 : 8], [theme.ink, ph ? 2.6 : 3.4]]) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(under ? x0 : x1, yt); g.lineTo(x1, y1); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }
     const R = ph ? 7 : 11; dot(g, x0, y0, R, theme.age(st.a), col, 2.4); dot(g, x1, y1, R, theme.age(st.b), theme.ink, 2.4); const s = ph ? 13 : 16, up1 = r >= 1, far = Math.abs(x1 - x0) > (ph ? 60 : 90);
@@ -185,8 +190,11 @@ export default async function (ctx) {
     if (Math.abs(y1 - y0) > 44 && x1 > px(24)) text(g, `at ${ages(st.b)}`, x1 - R - 8, y1 - R - 4, { size: s, weight: 700, color: theme.ink, align: 'right', halo: theme.ground });
     const young = !dn && x1 - x0 < 110 && st.a >= 14 && st.a <= 22, west = st.a > 22, high = !west && y0 < ctx.box.y + (ph ? 66 : 120); text(g, `${mine ? 'you, ' : 'at '}${st.a}: ${fmt.oneIn(q0)}`, young ? x1 + 4 : x0 + (west ? -R - 8 : R + 8), young ? Math.min(y0, y1) - R - 6 : (!west && !dn && !high && x1 - x0 < 140 ? Math.min(y0, y1) : y0) + (west ? -R - 4 : dn || high ? R + s + 2 : -R - 10), { size: s, weight: 700, color: col, align: west || young ? 'right' : 'left', halo: theme.ground });
     if (hit()) { const t = ph ? [`Twice the risk ${fmt.num(d, d % 1 ? 1 : 0)} years on.`] : [`Twice the risk, ${fmt.num(d, d % 1 ? 1 : 0)} years on.`]; t.forEach((u, i) => text(g, u, px(ph ? 9 : 12), ctx.box.y + (ph ? 66 : 122) + i * s * 1.35, { size: ph ? 14 : 20, weight: 700, color: theme.accent, halo: theme.ground })); }
+    if (v.pair > 0.01) (ph || ctx.box.w < 720 || (st.a > 50 && y0 < ctx.box.y + 230) ? sexes() : [sexes().join(' ')]).forEach((u, i) => text(g, u, px(ph ? 9 : 12), ctx.box.y + (ph ? 84 : 150) + i * (ph ? 18 : 26), { size: ph ? 14 : 20, weight: 700, color: theme.accent, alpha: v.pair, halo: theme.ground }));
     g.restore();
   }
+  /** how the two sexes compare at the first age, in one sentence of two halves */
+  const sexes = () => { const o = at(oth.b, st.a) / at(own.b, st.a), r = st.sex === 'f' ? o : 1 / o, k = r < 1 ? 1 / r : r, w = st.a < 18 ? ['boy', 'girl'] : ['man', 'woman'], [hi, lo] = r < 1 ? [w[1], w[0]] : w; return k < 1.05 ? [`At ${st.a} a ${w[0]} and a ${w[1]}`, 'run about the same risk.'] : [`At ${st.a} a ${hi} has ${fmt.num(k, 1)} times`, `the risk of a ${lo}.`]; };
   const hit = () => { const r = at(own.b, st.b) / at(own.b, st.a); return st.b > st.a && r > 1.91 && r < 2.1; };
 
   // ---------------------------------------------------------------- controls
@@ -196,12 +204,12 @@ export default async function (ctx) {
   const climb = dur => { v.to({ climb: taps() }, { dur }); name(); say(); };
   const push = ui.range(ctx.controls('.push'), { label: 'Push the 1950s to the right', min: 0, max: 15, step: 0.5, value: 0, format: x => `${fmt.num(x, x % 1 ? 1 : 0)} ${x === 1 ? 'year' : 'years'}`, on: x => { st.push = x; say(); } });
   const box = ctx.controls('.play'), verdict = ctx.$('.verdict'), ages = x => fmt.num(x, x % 1 ? 1 : 0);
-  const A = ui.range(box, { label: 'Your age, or any other', min: 0, max: 95, step: 1, value: st.a, on: x => { st.a = x; say(); } }), B = ui.range(box, { label: 'The second age', min: 0, max: 100, step: 0.5, value: st.b, format: ages, on: x => { st.b = x; say(); } });
-  const where = ui.country(box, { value: ctx.home, about: 'deaths', on: id => load(id) }), sex = ui.choice(box, { label: 'Of', options: [['b', 'everyone'], ['f', 'women'], ['m', 'men']], value: 'b', on: x => { st.sex = x; show(600); } });
+  const A = ui.range(box, { label: 'The first age', min: 0, max: 95, step: 1, value: st.a, on: x => { st.a = x; say(); } }), B = ui.range(box, { label: 'The second age', min: 0, max: 100, step: 0.5, value: st.b, format: ages, on: x => { st.b = x; say(); } });
+  const where = ui.country(box, { value: ctx.home, about: 'deaths', on: id => load(id) }), sex = ui.choice(box, { label: 'Of', options: [['b', 'everyone'], ['f', 'women'], ['m', 'men']], value: 'b', on: x => { st.sex = x; if (x !== 'b') { if (st.saw.age !== st.a) st.saw = { age: st.a }; st.saw[x] = true; st.both ||= !!(st.saw.f && st.saw.m); } show(600); v.to({ pair: +(st.both && x !== 'b') }, { dur: 400, delay: x === 'b' ? 0 : 500 }); } });
   ui.scrub(box, { label: 'Year', min: 1950, max: 2023, value: 2023, speed: 12, on: x => { st.year = x; show(0); } });
   let turn = 0; async function load(id) { const me = ++turn, c = await data.country(id); if (me !== turn) return; st.id = id; st.c = c; show(900); ctx.invalidate(); }
   if (ctx.home !== 'DEU') load(ctx.home).catch(e => console.warn(e)); // the reader's age belongs on the reader's curve
-  function show(dur) { own.to(logs(st.c.mx(st.year, st.sex)), { dur }); say(); }
+  function show(dur) { own.to(logs(st.c.mx(st.year, st.sex)), { dur }); if (st.sex !== 'b') oth.to(logs(st.c.mx(st.year, st.sex === 'f' ? 'm' : 'f')), { dur }); say(); }
   function say() {
     const f = demog.fitGompertz(own.b.map(Math.exp)), who = { b: '', f: ' for women', m: ' for men' }[st.sex];
     verdict.textContent = `From 35 to 90 the risk in ${st.c.the} doubles every ${fmt.num(f.doubling, 1)} years on average${who}.`;
@@ -209,7 +217,7 @@ export default async function (ctx) {
       'The chance of dying within a year at every age, on an ordinary axis: flat until about 60, then a wall that reaches 43% at 100.', `A staircase of seven-year steps up the wall. After ${n} ${n === 1 ? 'step' : 'steps'} from age 50 the chance of dying is ${pct(at(D, FROM + n * TREAD))}.`,
       'The same curve on a logarithmic axis: high at birth, lowest at 10, a rise between 14 and 20, then a straight ramp to 100.', 'A straight line lies along the ramp from 35 to 90. The risk doubles every seven years.',
       'Sweden. Between 1901 and 1960 the part of the risk that is the same at every adult age falls from 5.6 to 0.6 in 1,000, while the part that grows with age hardly changes.', 'Sweden. Since the 1950s the curve has moved to the right by about ten years.',
-      `${st.c.name}, ${Math.floor(st.year)}. At ${st.a} the chance of dying within a year is ${fmt.oneIn(at(own.b, st.a))}, at ${st.b} it is ${fmt.num(at(own.b, st.b) / at(own.b, st.a), 1)} times as high.`][Math.max(0, ctx.step)]);
+      `${st.c.name}, ${Math.floor(st.year)}. At ${st.a} the chance of dying within a year is ${fmt.oneIn(at(own.b, st.a))}, at ${st.b} it is ${fmt.num(at(own.b, st.b) / at(own.b, st.a), 1)} times as high.${st.both && st.sex !== 'b' ? ` ${sexes().join(' ')}` : ''}`][Math.max(0, ctx.step)]);
   }
   ctx.numbers(() => ctx.step === LAST ? { caption: `${st.c.name}, ${Math.floor(st.year)}: chance of dying within a year`, head: ['Age', 'Percent', 'One in'], rows: [0, 1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100].map(a => [a, fmt.num(at(own.b, a) * 100, 3), fmt.oneIn(at(own.b, a)).replace('1 in ', '')]) }
     : ctx.step >= 5 ? { caption: 'Sweden: the risk of adults in two parts, deaths per 1,000 a year', head: ['Years', 'Same at all ages', 'Growing part, at 60', 'It doubles every'], rows: SPLIT.map(r => [`${r[0]} to ${r[1]}`, fmt.num(r[2], 1), fmt.num(r[3], 1), fmt.num(r[4], 1) + ' years']) }
@@ -228,7 +236,7 @@ export default async function (ctx) {
     *resize() { layout(); v.set({ top: ctx.step === 0 || ctx.step === 1 || ctx.step < 0 ? Q.wall : Q.near }); yield; yield* plant(); },
     sleep() { field = null; },
     step(i, prev) {
-      const from = prev >= 0 ? prev : i, back = prev > i; st.done0 = i > 0 || back; if (i === 2) st.taps = null; if (i === 6) { st.push = null; push.set(0); } if (i !== 2) st.taps = null;
+      const from = prev >= 0 ? prev : i, back = prev > i; st.done0 = i > 0 || back; if (i === 2) st.taps = null; if (i === 6) { st.push = back ? 10 : null; push.set(st.push || 0); } if (i > 6 || (i === 6 && (back || ctx.still))) lies(); if (i !== 2) st.taps = null;
       v.to({ turn: 1 }, { dur: 900 }); v.to({ field: i === 0 ? 1 : 0 }, { dur: 600 });
       v.to({ narrow: i >= 1 ? 1 : 0 }, { dur: 900 }); v.to({ rise: i >= 1 ? 1 : 0 }, { dur: 1700, delay: i >= 1 && !back ? 400 : 0, ease: 'linear' });
       v.to({ top: i >= 2 ? Q.near : Q.wall }, { dur: 1300 }); v.to({ stair: i >= 2 && i <= 4 ? 1 : 0 }, { dur: 500, delay: i === 2 && !back ? 1100 : 0 });
@@ -244,6 +252,7 @@ export default async function (ctx) {
     frame() {
       const g = ctx.g; g.clearRect(0, 0, ctx.W, ctx.H); mixCurve();
       if (ctx.step === 2 && st.taps == null && taps() !== v.target('climb')) climb(1100); if (ctx.step === 6 && st.push == null && Math.abs(push.value - autoPush()) > 0.26) push.set(autoPush());
+      if (ctx.step === 6 && v.slide > 6.9 && autoPush() >= 9 && autoPush() <= 10.6) lies();
       drawRisk(g); drawWall(g); drawAges(g); const busy = crowd(g); drawSweden(g); drawStair(g); drawRuler(g); drawLand(g); if (v.log > 0.9 && v.swe < 0.3 && v.play < 0.3) title(g, 'Germany', '2023, UN estimate', smooth(v.log * 10 - 9) * (1 - smooth(v.swe * 4)) * (1 - smooth(v.play * 4))); drawPlay(g);
       return (ctx.step === 0 && busy) || (ctx.step === 2 && st.taps == null && taps() < TAPS) || (ctx.step === 6 && st.push == null && ctx.stepTime < 9700);
     },

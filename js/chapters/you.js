@@ -1,10 +1,10 @@
 // The finale. The diagram of chapter 1 once more, then a zoom out to everybody who was ever born, back in, and a sunrise.
 // One line, or one point, is ten million people. The zoom hangs on the scrollbar: z = 0 is chapter 1's view of 150 years, z = 1 shows 192,000 years.
 
-import { clamp, lerp, ease, smooth, follow, fmt, mix, text, line, dot, ageGradient, ageLUT, h, data, demog, TODAY, outlook } from '../kit/index.js';
+import { clamp, lerp, ease, smooth, follow, fmt, mix, text, line, dot, ageGradient, ageLUT, h, data, demog, TODAY, outlook, reading } from '../kit/index.js';
 import { askYou } from '../kit/app.js';
 
-const NOW = TODAY, MID = NOW - 0.5, ONE = 1e7, SPAN = 190000 + NOW, EXAMPLE = { born: 1985, country: 'DEU' };
+const NOW = TODAY, MID = NOW - 0.5, ONE = 1e7, SPAN = 190000 + NOW, EXAMPLE = { born: 1985, country: 'DEU' }, ANNA = { b: 1900.3, end: 84.4 }; // (as in line.js)
 // (MID: the data count years from the middle of one to the middle of the next)
 // Population Reference Bureau 2022: year, billions born up to then, people alive (the growth between two rows spreads the births)
 const PRB = [[-190000, 0, 2], [-50000, 7.8561, 2e6], [-8000, 8.99389, 5e6], [1, 55.01922, 300e6], [1200, 81.61057, 450e6], [1650, 94.39257, 500e6], [1750, 97.5645, 795e6], [1850, 101.61074, 1265e6], [1900, 104.51098, 1656e6], [1950.5, 107.90118, 2499e6]];
@@ -56,7 +56,7 @@ export default async function (ctx) {
     const put = (k, s) => { ctx.$('.t-' + k).innerHTML = s; }, { mine, born, age, cut } = me, y = Math.floor(age), Y = Math.floor(cut), early = born < 1950, bn = x => fmt.num(x / 1e9, 1) + ' billion', c100 = x => Math.round(x * 100);
     const then = w.at('pop', Y), here = w.count(NOW - cut, Infinity, MID), younger = c100(w.younger(age, MID));
     put('again', mine ? 'Here you are again' : 'One line again');
-    put('line', mine ? `This is the green line of the first chapter. It began in ${born}${y < 1 ? '' : ` and has climbed for ${y} year${y > 1 ? 's' : ''}, at the same speed as everybody’s`}.` : `This is the diagram of the first chapter. You have not drawn your own line yet, so an example stands in for it: somebody born in Germany in ${born}.`);
+    put('line', mine ? `This is the green line of the first chapter. It began in ${born}${y < 1 ? '' : ` and has climbed for ${y} year${y > 1 ? 's' : ''}, at the same speed as everybody’s`}. The thin line is Anna, who lived to 84.` : `This is the diagram of the first chapter. You have not drawn your own line yet, so an example stands in for it: somebody born in Germany in ${born}. The thin line is Anna, who lived to 84.`);
     put('far', `How long will it be? Nobody can say that of one person, only of many. Of the people born that year in ${c.the} and alive today, half of the women are expected to pass ${Math.floor(o.f)} and half of the men ${Math.floor(o.m)}, by the UN’s projection.`);
     ctx.$('.t-ask').replaceChildren(h('button', { type: 'button', class: mine ? 'link' : 'btn', onclick: askYou }, mine ? 'Change year or country' : 'Draw my own line'), mine ? '' : h('small', {}, 'Year and country stay in your browser.'));
     put('came', mine && !early ? 'Who was here when you came' : `Who was here in ${Y}`);
@@ -66,22 +66,31 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- two cameras: chapter 1's, and the same with room for labels on the right
-  const v = ctx.values({ room: 0, crowd: 0, cut: 0, dawn: 0, pan: 0 });
+  const v = ctx.values({ home: 1, anna: 1, room: 0, crowd: 0, cut: 0, dawn: 0, pan: 0 });
   let z = 0, moving = false, C0, C1, C5, run = false, hover = -1; const dawnText = ctx.$('.dawn');
   function fit(t0, t1, a1, pad) { const b = ctx.box, W = b.w - pad.l - pad.r, H = b.h - pad.t - pad.b, s = Math.min(W / (t1 - t0), H / a1); return { x: b.cx + ((pad.l - pad.r) / 2) + ((t1 - t0) / 2 - (t1 - NOW)) * s, y: b.cy + (pad.t - pad.b) / 2 + (a1 / 2) * s, s }; } // x of today, y of age 0, px per year
   const between = (p, q, k) => ({ x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k), s: Math.exp(lerp(Math.log(p.s), Math.log(q.s), k)) });
 
+  // Step 0: the line is lived once more. The clock starts when the picture fills the window: 'wait', then the time of the start, then null
+  const LIVED = 3300, DOTS = [3700, 1500], WIDE = 3; let tale = null, held = null, runFrom = NOW, named = -1e9;
+  /** how far the line has come after t ms, and the camera that goes along: at first it shows a third of the years, and the ground never moves */
+  function living1(t) {
+    const p = clamp((t - 300) / (LIVED - 300)), u = clamp((t - 300) / 3700), k = lerp(u, smooth(u), 0.6), s = (C0.s * WIDE) / (1 + (WIDE - 1) * k), b = ctx.box; // the width of the view grows evenly
+    return { t, k, front: p < 1 ? me.b + me.age * p : NOW, c: { x: lerp(b.x + b.w * (ctx.phone ? 0.46 : 0.36), C0.x, k) + me.age * (1 - p) * s, y: C0.y, s } };
+  }
+  function telling() { if (tale == null) return null; const t = tale === 'wait' ? 0 : ctx.now - tale; if (ctx.still || t > DOTS[0] + DOTS[1] + 200) return (tale = null); return living1(Math.max(0, t)); }
+
   /** where the scrollbar wants the zoom: out along step 2, back in along step 4 */
   function wanted() {
     if (ctx.still) return ctx.step === 2 || ctx.step === 3 ? 1 : 0;
-    const y = innerHeight * (innerWidth >= 1000 ? 0.36 : 0.8), way = (i, part) => { const r = ctx.steps[i].getBoundingClientRect(); return clamp((y - r.top) / (r.height * part)); };
+    const y = reading(), way = (i, part) => { const r = ctx.steps[i].getBoundingClientRect(); return clamp((y - r.top) / (r.height * part)); };
     const out = way(2, 0.92), back = way(4, 0.7); return (back > 0 ? 1 - back : out) ** 1.5; // more of the way for the first thousand years, where most happens
   }
 
   // ---------------------------------------------------------------- everything that depends on the zoom
   let G;
-  function look() {
-    const b = ctx.box, c = between(C0, C1, v.room), T0 = (c.x - b.x) / c.s, T = T0 * (SPAN / T0) ** z, right = lerp(c.x, b.r - 4, smooth(z / 0.3)), W = right - b.x, s = W / T;
+  function look(told) {
+    const b = ctx.box, own = between(C0, C1, v.room), c = told ? told.c : held && v.home < 1 ? between(held.c, own, v.home) : own, T0 = (c.x - b.x) / c.s, T = T0 * (SPAN / T0) ** z, right = lerp(c.x, b.r - 4, smooth(z / 0.3)), W = right - b.x, s = W / T;
     const u = smooth(Math.log(T / 230) / Math.log(4200 / 230)), lo = E(NOW - T), top = b.y + (ctx.phone ? 74 : ctx.compact ? 84 : 104), base = lerp(c.y, Math.max(c.y, b.b - 30), smooth(z / 0.35)), bot = base - 10;
     // time runs linearly at first; further out the same width holds the same number of births. Both begin and end at the same edges, so nothing flies in
     const X = (t, e) => right - W * lerp((NOW - t) / T, (ALL - e) / (ALL - lo), u);
@@ -115,26 +124,37 @@ export default async function (ctx) {
   }
 
   /** the reader's line, drawn as in chapter 1; far away it is a point with a number */
-  function mine(g, th, c, foot, k = 1, front = NOW, dots = 1, rightLabel) {
+  function mine(g, th, c, foot, k = 1, front = NOW, dots = 1, rightLabel, told) {
     const col = me.mine ? th.you : th.ink, a = clamp(front - me.b, 0, me.age), s = c.s, x0 = foot[0], y0 = foot[1], x = x0 + a * s, y = y0 - a * s, far = smooth((z - 0.35) / 0.25);
     g.save(); g.globalAlpha *= k; g.lineCap = 'butt';
     line(g, x0, y0, x, y, th.ground, 9); line(g, x0, y0, x, y, col, 4);
     // the future thins out like the people born in the same year; it has no end
-    if (me.left && dots > 0.01 && front >= NOW) { const da = Math.max(0.2, 7 / s / Math.SQRT2), k0 = g.globalAlpha; for (let e = a + da; e < 112; e += da) { const l = me.left(e); if (l < 0.02) break; g.globalAlpha = k0 * l * dots; dot(g, x0 + e * s, y0 - e * s, 1.7, col); } g.globalAlpha = k0; }
-    if (a * s > 5) dot(g, x0, y0, 5, col, th.ground, 2); dot(g, x, y, lerp(8, ctx.phone ? 5 : 7, far), col, th.ground, 3);
-    const name = me.mine ? `You, ${Math.floor(me.age)}` : `Born in ${me.born}`, o = { size: 18, weight: 700, color: col, halo: th.ground, haloWidth: 7 };
-    if (front >= NOW) { if (rightLabel) text(g, name, x + (me.age < 22 ? 11 : 15), y + (me.age < 22 ? (ctx.phone ? -26 : -14) : 6), o); else text(g, name, x - 14, y - 10, { ...o, align: 'right', alpha: 1 - far }); }
+    if (me.left && dots > 0.01 && front >= NOW) { const da = Math.max(0.2, 7 / s / Math.SQRT2), k0 = g.globalAlpha, end = told ? a + ((ctx.W - x) / s) * clamp((told.t - DOTS[0]) / DOTS[1]) : 112; for (let e = a + da; e < Math.min(112, end); e += da) { const l = me.left(e); if (l < 0.02) break; g.globalAlpha = k0 * l * dots; dot(g, x0 + e * s, y0 - e * s, 1.7, col); } g.globalAlpha = k0; }
+    if (a * s > 5) dot(g, x0, y0, 5, col, th.ground, 2); dot(g, x, y, lerp(8, ctx.phone ? 5 : 7, far) * (told ? ease.out(clamp(told.t / 300)) : 1), col, th.ground, 3);
+    const name = me.mine ? `You, ${Math.floor(a)}` : `Born in ${me.born}, ${Math.floor(a)}`, o = { size: 18, weight: 700, color: col, halo: th.ground, haloWidth: 7 };
+    const say = (told ? smooth((told.t - 150) / 250) : 1) * (ctx.step === 4 && z >= NAMES ? 0 : smooth((ctx.now - named - 1500) / 300)); // on the way back Anna is named first
+    if (front >= NOW || told) { if (rightLabel) text(g, name, x + (me.age < 22 ? 11 : 15), y + (me.age < 22 ? (ctx.phone ? -26 : -14) : 6), o); else text(g, name, x - 14, y - 10, { ...o, align: 'right', alpha: (1 - far) * say }); }
     if (far > 0) { const n = `about number ${Math.min(117, Math.round(me.e))} billion`; text(g, me.mine ? 'You,' : `Born in ${me.born},`, x - 16, y - 5, { ...o, size: ctx.phone ? 15 : 18, align: 'right', alpha: far }); text(g, n, x - 16, y + (ctx.phone ? 12 : 16), { ...o, size: ctx.phone ? 15 : 18, align: 'right', alpha: far }); }
     g.restore();
   }
 
+  /** Anna of the first chapter: a thin line in ink */
+  const NAMES = 0.36; // the zoom at which a life is long enough again to have a name
+  function anna(g, th, c, foot, k) {
+    k *= z >= NAMES ? 0 : smooth((ctx.now - named) / 250); if (k <= 0.01) return; const [x0, y0] = foot, x = x0 + ANNA.end * c.s, y = y0 - ANNA.end * c.s, left = ctx.box.x + (ctx.compact ? 25 : -2);
+    g.save(); g.beginPath(); g.rect(left, 0, ctx.W, ctx.H); g.clip(); g.globalAlpha *= k; const w = lerp(1.5, 2.5, smooth(z / 0.1)); line(g, x0, y0, x, y, th.ground, w + 3.5); line(g, x0, y0, x, y, th.ink, w); if (x0 > left) dot(g, x0, y0, 3, th.ink); dot(g, x, y, 4, th.ink, th.ground, 2); // (a little stronger in the crowd)
+    text(g, 'Anna, 1900 to 1984', x - 11, y - 4, { size: ctx.phone ? 14 : 16, weight: 600, color: th.ink, align: 'right', halo: th.ground }); g.restore();
+  }
+
   /** the grid of chapter 1 */
-  function grid(g, th, c, k, room = 0) { // room: 1 takes away the years that stand too close to “today” and to 2100
-    if (k <= 0.01) return; const { W, H, box: b } = ctx, { x: xn, y: y0, s } = c, x0 = b.x + (ctx.compact ? 24 : 0), dT = s > 7.5 ? 10 : 20, dA = s > 5 ? 10 : 20;
+  function grid(g, th, c, k, room = 0, told) { // room: 1 takes away the years that stand too close to “today” and to 2100
+    if (k <= 0.01) return; const { W, H, box: b } = ctx, { x: xn, y: y0, s } = c, x0 = b.x + (ctx.compact ? 24 : 0), dT = s > 7.5 ? 10 : 20, dA = s > 5 ? 10 : 20, go = (v, dense, end) => (!told || end || v % 20 === 0 ? 1 : clamp((s - dense) * 0.7)), tx = told ? xn - (NOW - told.front) * s : 0, year = told ? smooth((told.t - 150) / 250) * (1 - smooth((told.t - LIVED - 200) / 300)) : 0; // the tens go when the view gets wide
     g.save(); g.globalAlpha *= k;
-    for (let a = 0; a <= Math.min(110, y0 / s); a += dA) { const y = y0 - a * s; line(g, x0, y, W, y, th.rule, 1); text(g, a ? String(a) : 'age 0', x0 - 8, y + 5, { size: 14, color: th.ink2, align: 'right' }); }
-    for (let t = Math.ceil((NOW - (xn - x0) / s) / dT) * dT; xn + (t - NOW) * s < W; t += dT) { const x = xn + (t - NOW) * s; line(g, x, y0, x, 0, th.rule, 1); if (x < W - 40) text(g, String(t), x, y0 + 21, { size: 14, color: th.ink2, align: 'center', alpha: t === 2100 || Math.abs(x - xn) < 44 ? 1 - room : 1 }); }
-    line(g, x0, y0, W, y0, th.ink3, 1.5); g.restore();
+    for (let a = 0; a <= Math.min(110, y0 / s); a += dA) { const y = y0 - a * s, q = go(a, 5, C0.s > 5); g.save(); g.globalAlpha *= q; line(g, x0, y, W, y, th.rule, 1); text(g, a ? String(a) : 'age 0', x0 - 8, y + 5, { size: 14, color: th.ink2, align: 'right' }); g.restore(); }
+    for (let t = Math.ceil((NOW - (xn - x0) / s) / dT) * dT; xn + (t - NOW) * s < W; t += dT) { const x = xn + (t - NOW) * s, q = go(t, 7.5, C0.s > 7.5); g.save(); g.globalAlpha *= q; line(g, x, y0, x, 0, th.rule, 1); if (x < W - 40) text(g, String(t), x, y0 + 21, { size: 14, color: th.ink2, align: 'center', alpha: (t === 2100 || Math.abs(x - xn) < 44 ? 1 - room : 1) * (1 - year * smooth((56 - Math.abs(x - tx)) / 12)) }); g.restore(); }
+    line(g, x0, y0, W, y0, th.ink3, 1.5);
+    if (year > 0) { line(g, tx, y0, tx, y0 - (told.front - me.b) * s, theme.ink3, 1.5, [3, 4]); text(g, String(Math.floor(told.front)), tx, y0 + 22, { size: 18, weight: 800, face: 'display', color: th.ink, align: 'center', alpha: year }); }
+    g.restore();
   }
 
   /** years under the zooming picture; a label that comes too close to a more important one fades */
@@ -171,7 +191,7 @@ export default async function (ctx) {
   function morning(g) {
     const b = ctx.box, c = between(C0, C5(me.age), v.pan), at = a => [c.x + a * c.s, c.y - a * c.s], t = ctx.stepTime - START, a = clamp(t / CLIMB) * reach;
     g.fillStyle = day.ground; g.fillRect(0, 0, ctx.W, ctx.H); grid(g, day, c, 1, v.pan);
-    g.save(); g.beginPath(); g.rect(ctx.compact ? Math.max(b.x + 24, v.pan > 0.9 ? c.x - 8 : 0) : b.x - 2, 0, ctx.W, ctx.H); g.clip(); mine(g, day, c, [c.x - me.age * c.s, c.y], 1, NOW, 1 - v.pan, v.pan > 0.5); g.restore();
+    g.save(); g.beginPath(); g.rect(ctx.compact ? Math.max(b.x + 24, v.pan > 0.9 ? c.x - 8 : 0) : b.x - 2, 0, ctx.W, ctx.H); g.clip(); anna(g, day, c, [c.x + (ANNA.b - NOW) * c.s, c.y], 1 - clamp(v.pan * 3)); mine(g, day, c, [c.x - me.age * c.s, c.y], 1, NOW, 1 - v.pan, v.pan > 0.5); g.restore();
     const k = clamp((v.pan - 0.8) / 0.2); if (k > 0) {
       const [x2, y2] = at(reach); g.save(); g.globalAlpha = k; line(g, x2, c.y, x2, y2 - (ctx.phone ? 34 : 60), day.ink, 1.5); line(g, c.x, c.y + 6, c.x, c.y - 100 * c.s, day.ink3, 1.5, [3, 4]);
       if (!ctx.phone) text(g, 'UN projection', x2, y2 - 68, { size: 14, color: day.ink2, align: 'center' }); text(g, '2100', x2, c.y + 22, { size: 16, weight: 800, color: day.ink, align: 'center', halo: day.ground, haloWidth: 9 }); text(g, 'today', c.x, c.y + 22, { size: 16, weight: 800, color: day.ink, align: 'center', halo: day.ground, haloWidth: 9 }); g.restore();
@@ -185,35 +205,39 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- steps
-  const RUN = 5400, SAYS = ['The diagram of the first chapter once more: one life line climbs to today, and dots thin out beyond it.', 'About 1,300 life lines, one for ten million people. At the year of birth a vertical cut; at today brackets for the people who were here then and those who came since.', 'The view pulls back. More and more years fit in, the lines shorten and spread out in order of birth.', 'Everybody who was ever born as about 11,800 points in order of birth. Only a narrow strip at the right, one in fourteen, is alive and in colour.', 'The view moves back in to one point, which becomes a line again.', 'Night gives way to a white morning. At today a yellow dot starts at age 0 and climbs along a dotted line towards the year 2100.'];
+  const RUN = 5400, SAYS = ['The diagram of the first chapter once more: one life line climbs to today, and dots thin out beyond it. A thin line further left is Anna’s, 1900 to 1984.', 'About 1,300 life lines, one for ten million people. At the year of birth a vertical cut; at today brackets for the people who were here then and those who came since.', 'The view pulls back. More and more years fit in, the lines shorten and spread out in order of birth.', 'Everybody who was ever born as about 11,800 points in order of birth. Only a narrow strip at the right, one in fourteen, is alive and in colour.', 'The view moves back in to one point, which becomes a line again.', 'Night gives way to a white morning. At today a yellow dot starts at age 0 and climbs along a dotted line towards the year 2100.'];
   function step(i, prev) {
-    const quick = prev < 0 ? 0 : 1; run = i === 1 && prev === 0; hover = -1; ctx.tip.hide();
+    const quick = prev < 0 ? 0 : 1; run = i === 1 && prev === 0; hover = -1; ctx.tip.hide(); runFrom = NOW;
+    if (i === 0) tale = prev < 0 && !ctx.still ? 'wait' : null; else if ((held = telling())) { tale = null; runFrom = held.front; v.set({ home: 0 }); v.to({ home: 1 }, { dur: 700 * quick }); } // whoever scrolls on early is taken along
+    v.to({ anna: +(i === 0 || i >= 4) }, { dur: 500 * quick });
     v.to({ room: +(i >= 1 && i <= 3) }, { dur: 700 * quick }); v.to({ cut: +(i === 1 || i === 2) }, { dur: 500 * quick, delay: run ? 500 : 0 }); v.to({ crowd: +(i >= 1 && i <= 4) }, { dur: 600 * quick, delay: run ? 500 : 0 }); // in step 4 the zoom itself fades the others out
     if (i === 5) { v.to({ dawn: 1 }, { dur: 3400 * quick, ease: smooth }); v.to({ pan: 1 }, { dur: 1500 * quick, delay: 3300 * quick }); } else v.to({ dawn: 0, pan: 0 }, { dur: 900 * quick });
     ctx.describe(SAYS[i]);
   }
   /** the clock of step 1: back to the year of birth, a moment of stillness, then forward to today */
-  function clockwork() { if (!run || ctx.still || ctx.step !== 1) return NOW; const t = ctx.stepTime; return t < 700 ? lerp(NOW, me.cut, ease.inOut(t / 700)) : lerp(me.cut, NOW, ease.inOut(clamp((t - 1500) / (RUN - 1500)))); }
+  function clockwork() { if (!run || ctx.still || ctx.step !== 1) return NOW; const t = ctx.stepTime; return t < 700 ? lerp(runFrom, me.cut, ease.inOut(t / 700)) : lerp(me.cut, NOW, ease.inOut(clamp((t - 1500) / (RUN - 1500)))); }
 
   let told = -1;
   ctx.tick(dt => {
     const to = wanted(), was = z; z = ctx.still || Math.abs(to - z) < 2e-4 ? to : follow(z, to, dt, 110); moving = z !== to;
+    if (tale === 'wait' && ctx.stage.getBoundingClientRect().top < innerHeight * 0.25) tale = ctx.now;
+    if (was >= NAMES && z < NAMES) named = ctx.step === 4 && !ctx.still ? ctx.now : -1e9;
     if (ctx.step === 5) { const s = Math.floor(ctx.now / 200); if (s !== told) { told = s; const n = Math.floor((ctx.now / 1000) * pace.b); ctx.out('births', fmt.int(n)); ctx.out('deaths', fmt.int((ctx.now / 1000) * pace.d)); ctx.out('see', fmt.int(n * pace.see)); } }
     return z !== was;
   });
 
   function frame() {
-    const { g, W, H } = ctx, front = clockwork(); let busy = run && front < NOW ? true : run && ctx.stepTime < RUN + 600;
-    look(); const tall = BANDS.reduce((n, b) => n + b[1] * H, 0), edge = H - v.dawn * (H + tall); // the upper edge of the first band
+    const { g, W, H } = ctx, told = telling(), front = told ? told.front : clockwork(); let busy = !!told || ctx.now - named < 1900 || (run && front < NOW ? true : run && ctx.stepTime < RUN + 600);
+    look(told); const tall = BANDS.reduce((n, b) => n + b[1] * H, 0), edge = H - v.dawn * (H + tall); // the upper edge of the first band
     ctx.root.classList.toggle('dark', v.dawn < 0.55); ctx.root.classList.toggle('p7', v.dawn < 0.55); ctx.root.classList.toggle('light', v.dawn >= 0.55); ctx.root.classList.toggle('p1', v.dawn >= 0.55);
     dawnText.style.opacity = ctx.step === 5 ? smooth((v.dawn - 0.78) / 0.2) : 1;
     g.clearRect(0, 0, W, H);
     if (v.dawn < 1) {
       g.save(); g.beginPath(); g.rect(0, 0, W, Math.max(0, edge)); g.clip();
-      const near = 1 - clamp(z / 0.05), fade = ctx.step === 4 ? smooth(z / 0.3) : 1; g.globalAlpha = 1; const keep = v.crowd; grid(g, theme, G.c, 1 - clamp(z / 0.035));
-      if (near > 0) { const { x, y, s } = G.c; g.globalAlpha = near; line(g, x, y, x, y - 104 * s, theme.ink3, 1.5, [3, 4]); text(g, 'today', x - 6, y - 104 * s + 4, { alpha: (NOW - me.cut) * s < 80 ? 1 - v.cut : 1, size: 14, color: theme.ink2, align: 'right', halo: theme.ground }); g.globalAlpha = 1; }
+      const near = 1 - clamp(z / 0.05), fade = ctx.step === 4 ? smooth(z / 0.3) : 1; g.globalAlpha = 1; const keep = v.crowd; grid(g, theme, G.c, 1 - clamp(z / 0.035), 0, told);
+      if (near > 0) { const { x, y, s } = G.c; g.globalAlpha = near; line(g, x, y, x, y - 104 * s, theme.ink3, 1.5, [3, 4]); const old = Math.abs(104 - me.age) * s < 40; text(g, 'today', old ? Math.min(x + 6, W - 40) : x - 6, y - 104 * s + 4, { alpha: old ? 1 - v.room : (NOW - me.cut) * s < 80 ? 1 - v.cut : 1, size: 14, color: theme.ink2, align: old ? 'left' : 'right', halo: theme.ground }); /* out of the way of a reader over 90 */ g.globalAlpha = 1; }
       if (fade < 1) v._c.crowd.v = keep * fade; years(g, clamp((z - 0.035) / 0.035)); crowd(g, front); numbers(g); if (fade < 1) v._c.crowd.v = keep; guard(g, front);
-      g.beginPath(); g.rect(ctx.box.x - 2, 0, W, H); g.clip(); const f = [G.X(me.b, me.e), G.Y(0.46)]; mine(g, theme, { s: G.s }, f, 1, front, (1 - v.room) * (1 - smooth(z / 0.12)));
+      g.beginPath(); g.rect(ctx.box.x - 2, 0, W, H); g.clip(); const f = [G.X(me.b, me.e), G.Y(0.46)]; anna(g, theme, { s: G.s }, [G.X(ANNA.b, E(ANNA.b)), G.Y(0.16)], v.anna); mine(g, theme, { s: G.s }, f, 1, front, (1 - v.room) * (1 - smooth(z / 0.12)), false, told);
       g.restore();
     }
     if (v.dawn > 0) {
@@ -226,7 +250,7 @@ export default async function (ctx) {
 
   function resize() {
     const p = ctx.phone, c = ctx.compact, b = ctx.box;
-    C0 = fit(c ? (p ? 1902 : 1880) : 1878, 2027, 106, { l: c ? 26 : 8, r: 6, t: 26, b: 50 }); C1 = fit(p ? 1936 : c ? 1900 : 1890, 2027, 106, { l: c ? 26 : 8, r: p ? 92 : 134, t: 26, b: 50 });
+    C0 = fit(c ? (p ? 1899 : 1880) : 1878, 2027, 106, { l: c ? 26 : 8, r: 6, t: 26, b: 50 }); C1 = fit(p ? 1936 : c ? 1900 : 1890, 2027, 106, { l: c ? 26 : 8, r: p ? 92 : 134, t: 26, b: 50 });
     const x = b.x + (c ? 34 : 60), s = Math.min((b.r - x - (p ? 34 : 70)) / reach, (C0.y - b.y - 20) / 84); C5 = a => ({ x, y: C0.y, s: Math.min(s, (C0.y - b.y - 10) / (a + 4)) });
   }
   ctx.onPointer({
@@ -239,5 +263,5 @@ export default async function (ctx) {
   });
   ctx.numbers(() => ({ caption: 'Births since 190,000 BC. Up to 1950 the Population Reference Bureau’s estimate, then with the UN’s births added; the people alive are the PRB’s and, from 1950 on, the UN’s. 2026 is a projection.', head: ['up to', 'born, billion', 'share of all', 'alive, billion', 'dead per living person'], rows: [...PRB.slice(1, 9).map(([y, e, p]) => [y, e, p / 1e9]), ...[1950, 1968, 1985, 2000, 2010, 2026].map(y => [y, E(y + 0.5), w.at('pop', y) / 1e9])].map(([y, e, p]) => [y < 0 ? fmt.int(-y) + ' BC' : y === 1 ? 'year 1' : y, fmt.num(e, 1), fmt.pct(e / ALL), fmt.num(p, p < 0.1 ? 3 : 2), fmt.num((e - p) / p, p < 0.1 ? 0 : 1)]) }));
   await setMe(); z = wanted();
-  return { step, frame, resize, you: setMe };
+  return { step, frame, resize, you() { const r = setMe(); if (me.mine && ctx.step === 0 && tale !== 'wait' && !ctx.still) tale = ctx.now + 200; return r; } }; // a new year: that line is lived, too
 }

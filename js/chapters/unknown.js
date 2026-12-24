@@ -104,7 +104,7 @@ export default async function (ctx) {
   }
   const verdict = () => { const near = [...TEAMS].sort((a, b) => Math.hypot((a.year - my.year) / 20, a.bn - my.bn) - Math.hypot((b.year - my.year) / 20, b.bn - my.bn))[0], t = my.year + 0.5, lo = range(0, t), hi = range(3, t); return my.year < NOW + 2 ? 'Nobody here expects it so soon.' : my.bn < lo - 0.05 ? `Below the UN’s range for ${my.year}. Closest: ${near.short}.` : my.bn > hi + 0.05 ? `Above the UN’s range for ${my.year}.` : `Closest to yours: ${near.short}.`; };
   /** the sentence at which the picture stops */
-  const nobody = (g, x, y, alpha, o = {}) => block(g, ['Nobody', 'knows.'], x, y, { size: ph ? 30 : 64, weight: 800, face: 'display', color: theme.ink, leading: 1.02, alpha, ...o });
+  const nobody = (g, x, y, alpha, o = {}) => block(g, o.one ? ['Nobody knows.'] : ['Nobody', 'knows.'], x, y, { size: ph ? 30 : 64, weight: 800, face: 'display', color: theme.ink, leading: 1.02, alpha, ...o });
 
   // ---------------------------------------------------------------- 2: 51 countries from one start
   function births(g) {
@@ -149,7 +149,7 @@ export default async function (ctx) {
     const last = Math.min(F0, best - 110); g.beginPath(); lives.forEach((d, j) => { const e = Math.min(d - 110, F0), x = X(field[j], d); g.moveTo(x, y0); g.lineTo(x + e * py, y0 - e * py); }); g.strokeStyle = theme.age(100, 0.62); g.lineWidth = thick; g.stroke();
     g.beginPath(); const r = clamp((band / n) * 1.4, ph ? 1.1 : 1.6, 4); lives.forEach((d, j) => { const e = d - 110; if (e > F0) return; const x = X(field[j], d) + e * py, y = y0 - e * py; g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.2832); }); g.fillStyle = live; g.fill();
     if (F0 < best - 110) { const r1 = clamp(r * 1.2, 1.6, 5); g.beginPath(); lives.forEach((d, j) => { if (d - 110 <= F0) return; alive++; const x = X(field[j], d) + F0 * py, y = y0 - F0 * py; g.moveTo(x + r1, y); g.arc(x, y, r1, 0, 6.2832); }); g.fillStyle = theme.ink; g.fill(); }
-    if (field.length) { const x = X(field[field.length - 1], best), few = F0 >= 99 ? 1 : smooth((F0 - (best - 110) + 3) / 3); line(g, x, y0, x + last * py, y0 - last * py, theme.a('ink', few), ph ? 2 : 3.5); if (F0 >= best - 110) dot(g, x + last * py, y0 - last * py, ph ? 4 : 7, live, theme.ink, 1.5); }
+    if (field.length) { const x = X(field[field.length - 1], best), few = F0 >= 99 ? 1 : smooth((F0 - (best - 110) + 3) / 3); line(g, x, y0, x + last * py, y0 - last * py, theme.a('ink', few), ph ? 2 : 3.5); if (ctx.step === 4) st.white = { x, y: y0, p: py, best }; if (F0 >= best - 110) dot(g, x + last * py, y0 - last * py, ph ? 4 : 7, live, theme.ink, 1.5); }
     g.restore();
     const yc = Y(CALMENT); const xc = lerp(x0 - (ph ? 10 : 20), L + (ph ? 40 : 60), v.play); line(g, xc, yc, R, yc, theme.ink, 1.5); text(g, ph ? 'Calment, 122.4' : 'Jeanne Calment, 122.4', xc, yc - (ph ? 6 : 9), { size: ph ? 13 : 17, weight: 700, color: theme.ink, halo: theme.ground });
     if (field.length && F0 >= best - 110) { const x = X(field[field.length - 1], best) + (best - 110) * py, y = Y(best), near = Math.abs(y - yc) < 26 ? (y > yc ? 14 : 0) : 0; text(g, fmt.num(Math.floor(best * 10) / 10, 1), x - (ph ? 9 : 16), y + (ph ? 5 : 8) + near, { size: ph ? 17 : 28, weight: 800, face: 'display', color: theme.ink, align: 'right', halo: theme.ground }); }
@@ -178,27 +178,35 @@ export default async function (ctx) {
   }
   let busy = false;
   function life(g) {
-    if (v.life <= 0.01) return; g.save(); g.globalAlpha = v.life; const size = ph ? 13 : 14, y0 = B - (ph ? 20 : 34), x0 = L + (ph ? 34 : 52), top = T + 8, p = Math.min((y0 - top) / 106, (R - x0 - 8) / 104), Y = a => y0 - a * p, X = a => x0 + (ph ? 6 : 14) + a * p, ink = { size: ph ? 13 : 17, color: theme.ink, halo: theme.ground, leading: 1.2 };
-    for (const a of [0, 20, 40, 60, 80, 100]) { line(g, x0, Y(a), Math.min(R, X(a)), Y(a), theme.rule, 1); text(g, a, x0 - 8, Y(a) + 5, { size, color: theme.ink2, align: 'right' }); } text(g, 'age', x0 - 8, Y(106) + 4, { size, weight: 600, color: theme.ink2, align: 'right' });
-    const born = Math.floor(NOW) - 40; for (const a of ph ? [0, 40, 80] : [0, 20, 40, 60, 80, 100]) text(g, born + a, X(a), y0 + (ph ? 17 : 22), { size, color: a > 40 ? theme.ink3 : theme.ink2, align: 'center' });
+    if (v.life <= 0.01) return; g.save(); g.globalAlpha = v.life; const size = ph ? 13 : 14, y0 = B - (ph ? 20 : 34), x0 = L + (ph ? 34 : 52), top = T + 8, p1 = Math.min((y0 - top) / 106, (R - x0 - 8) / 104);
+    // coming from step 4 the view draws back along the longest life: from its last years after 110 to a whole life, of which only the first forty years are certain
+    const z = st.z, tz = z && !ctx.still ? ctx.now - z.at : 1e9, on = (at, dur) => smooth((tz - at) / dur), away = z ? ease.inOut(clamp((tz - 250) / 1200)) : 1, p = away < 1 ? z.p * (p1 / z.p) ** away : p1, w = away < 1 && z.p !== p1 ? (z.p - p) / (z.p - p1) : 1, x110 = lerp(z ? z.x : 0, x0 + (ph ? 6 : 14) + 110 * p1, w), y110 = lerp(z ? z.y : 0, y0 - 110 * p1, w), Y = a => y110 - (a - 110) * p, X = a => x110 + (a - 110) * p, rest = v.life * on(1900, 400); if (tz < 2900) busy = true;
+    const ink = { size: ph ? 13 : 17, color: theme.ink, halo: theme.ground, leading: 1.2 };
+    for (const a of [0, 20, 40, 60, 80, 100]) { if (Y(a) > ctx.H) continue; line(g, x0, Y(a), clamp(X(a), x0, R), Y(a), theme.rule, 1); text(g, a, x0 - 8, Y(a) + 5, { size, color: theme.ink2, align: 'right' }); } text(g, 'age', x0 - 8, Y(106) + 4, { size, weight: 600, color: theme.ink2, align: 'right', alpha: on(1450, 300) });
+    const born = Math.floor(NOW) - 40; for (const a of ph ? [0, 40, 80] : [0, 20, 40, 60, 80, 100]) text(g, born + a, X(a), y0 + (ph ? 17 : 22), { size, color: a > 40 ? theme.ink3 : theme.ink2, align: 'center', alpha: on(1450, 300) });
     // the pile at the left, the crowd on its way
     const c = st.crowd, t = (ctx.now - st.many) / 1000, reach = c ? (ctx.still ? 200 : 40 + Math.max(0, t - 0.2) * 19) : 0, half = ph ? 7 : 15, rr = Math.min(p * 0.45, 3.2), gap = p * 0.96;
-    if (c) {
+    g.globalAlpha = rest; if (c) {
       const top1 = Math.min(105, reach); g.beginPath(); for (let a = 40; a <= top1; a += 1) g.lineTo(X(a) - half * S[a | 0] * 0.7, Y(a) - half * S[a | 0] * 0.7); for (let a = Math.floor(top1); a >= 40; a--) g.lineTo(X(a) + half * S[a] * 0.7, Y(a) + half * S[a] * 0.7); g.closePath(); g.fillStyle = ageGradient(g, theme, Y(0), Y(100), 0.5); g.fill();
       for (const [a, j, u] of c.list) { const q = clamp((reach - a - u) / 14); if (q <= 0) { busy = true; continue; } if (q < 1) busy = true; dot(g, lerp(X(a + 0.5), x0 + rr + 2 + j * gap, ease.out(q)), Y(a + 0.5), rr, theme.age(a)); }
     }
-    const o = smooth(c ? 1 : 0.55); curve(g, 66, i => { const a = 40 + i; return [x0 + 2 + (S[a] - S[Math.min(106, a + 1)]) * 1000 * gap, Y(a + 0.5)]; }, theme.a('ink', o), ph ? 1.3 : 2);
-    block(g, ph ? ['the line: what', 'the rates foretell'] : ['the line: what the death rates', 'foretell for ten thousand'], x0 + (ph ? 49 : 47) * gap, Y(94), { ...ink, size: ph ? 13 : 15, color: theme.ink2 });
+    g.globalAlpha = v.life; const o = smooth(c ? 1 : 0.55); curve(g, Math.ceil(66 * clamp((tz - 1900) / 700)), i => { const a = 40 + i; return [x0 + 2 + (S[a] - S[Math.min(106, a + 1)]) * 1000 * gap, Y(a + 0.5)]; }, theme.a('ink', o), ph ? 1.3 : 2);
+    block(g, ph ? ['the line: what', 'the rates foretell'] : ['the line: what the death rates', 'foretell for ten thousand'], x0 + (ph ? 49 : 47) * gap, Y(94), { ...ink, size: ph ? 13 : 15, color: theme.ink2, alpha: on(2400, 300) });
     // the one
     const g40 = ageGradient(g, theme, Y(0), Y(100)); line(g, X(0), Y(0), X(40), Y(40), g40, ph ? 4 : 7); const to = st.single, s = to == null ? 40 : ctx.still ? to : Math.min(to, 40 + Math.max(0, ctx.now - st.one) * 0.03), stopped = to != null && s >= to; if (to != null && !stopped) busy = true;
+    if (tz < 1900) { // the rest of the long life: a line, then dots, then nothing
+      const q = clamp((tz - 1450) / 450), a = lerp(z.best, 40, ease.inOut(q)), solid = v.life * (1 - smooth(q * 3)); g.globalAlpha = solid; const low = tz < 500 ? 110 - 12 * smooth((tz - 220) / 280) : 40; line(g, X(low), Y(low), X(a), Y(a), theme.ink, ph ? 2 : 3.5);
+      g.globalAlpha = v.life * 0.7 * smooth(q * 3) * smooth((1 - q) * 4); dots(g, 2, i => [X(lerp(40, a, i)), Y(lerp(40, a, i))], theme.ink, ph ? 1.3 : 2.2); g.globalAlpha = solid; dot(g, X(a), Y(a), ph ? 4 : 7, theme.age(100), theme.ink, 1.5);
+    }
+    g.globalAlpha = rest;
     for (const a of st.before) dot(g, X(a), Y(a), ph ? 2.5 : 4, theme.age(a), theme.ground, 1);
-    if (to != null) dots(g, 60, i => { const a = lerp(40, s, i / 59); return [X(a), Y(a)]; }, theme.ink, ph ? 1.3 : 2.2); dot(g, X(s), Y(s), ph ? 5 : 9, theme.age(s), theme.ink, ph ? 1.2 : 2);
-    if (s < 41) { const a = X(40) + (ph ? 12 : 22); text(g, 'today, 40 years old', a, Y(40) + 6, { ...ink, weight: 700 }); }
-    const x = R, y = Y(ph ? 24 : 21); if (to == null) nobody(g, x, y - (ph ? 26 : 50), 1, { align: 'right' }); else {
-      text(g, Math.floor(s), x, y, { size: ph ? 44 : 96, weight: 800, face: 'display', color: theme.age(s), align: 'right', halo: theme.ground }); text(g, stopped ? 'one life ends at this age' : 'one life', x, y + (ph ? 18 : 30), { ...ink, align: 'right' });
+    if (to != null) dots(g, 60, i => { const a = lerp(40, s, i / 59); return [X(a), Y(a)]; }, theme.ink, ph ? 1.3 : 2.2); g.globalAlpha = v.life; dot(g, X(s), Y(s), (ph ? 5 : 9) * ease.out(clamp((tz - 1700) / 300)), theme.age(s), theme.ink, ph ? 1.2 : 2); g.globalAlpha = rest;
+    if (s < 41) text(g, ph ? 'today, 40' : 'today, 40 years old', X(40) - (ph ? 11 : 20), Y(40) + 6, { ...ink, weight: 700, align: 'right' });
+    const x = R, y = Y(ph ? 24 : 21), since = ctx.now - st.one; if (to == null || since < 250) nobody(g, x, Y(8), to == null ? on(2000, 400) : 1 - since / 250, { align: 'right', one: true, size: ph ? 27 : clamp(p1 * 10, 38, 64) }); if (to != null) {
+      g.globalAlpha = rest * smooth((since - 200) / 200); text(g, Math.floor(s), x, y, { size: ph ? 44 : 96, weight: 800, face: 'display', color: theme.age(s), align: 'right', halo: theme.ground }); text(g, stopped ? 'one life ends at this age' : 'one life', x, y + (ph ? 18 : 30), { ...ink, align: 'right' });
       if (stopped && st.before.length) text(g, 'before: ' + st.before.slice(0, 5).map(Math.floor).join(', '), x, y + (ph ? 36 : 56), { ...ink, color: theme.ink2, align: 'right' });
     }
-    if (c && reach > 105) { const few = ctx.compact, at = x0 + (few ? 26 : 58), yy = Y(few ? 57 : 51), k = ctx.still ? 1 : smooth((reach - 105) / 8); text(g, fmt.num(c.mean, 1), at, yy, { size: ph ? 24 : 46, weight: 800, face: 'display', color: theme.ink, halo: theme.ground, alpha: k }); block(g, [few ? 'average of 10,000' : 'average age, ten thousand lives', ...(st.means.length ? ['before: ' + st.means.slice(0, few ? 2 : 3).map(m => fmt.num(m, 1)).join(', ')] : [])], at, yy + (ph ? 16 : 26), { ...ink, size: ph ? 13 : 16, alpha: k }); const w = text(g, '10 people, simulated', R, Y(1), { size, color: theme.ink2, alpha: k, align: 'right' }); dot(g, R - w - 9, Y(1) - 4, rr, theme.age(80)); if (reach < 114) busy = true; }
+    if (c && reach > 105) { const few = ctx.compact, at = x0 + (few ? 26 : 58), yy = Y(few ? 57 : 51), k = ctx.still ? 1 : smooth((reach - 105) / 8); text(g, fmt.num(c.mean, 1), at, yy, { size: ph ? 24 : 46, weight: 800, face: 'display', color: theme.ink, halo: theme.ground, alpha: k }); block(g, [few || p1 < 6 ? 'average of 10,000' : 'average age, ten thousand lives', ...(st.means.length ? ['before: ' + st.means.slice(0, few ? 2 : 3).map(m => fmt.num(m, 1)).join(', ')] : [])], at, yy + (ph ? 16 : 26), { ...ink, size: ph ? 13 : 16, alpha: k }); const w = text(g, '10 people, simulated', R, Y(1), { size, color: theme.ink2, alpha: k, align: 'right' }); dot(g, R - w - 9, Y(1) - 4, rr, theme.age(80)); if (reach < 114) busy = true; }
     g.restore();
   }
 
@@ -264,14 +272,15 @@ export default async function (ctx) {
     if (i === 2) { st.fly = near && fresh && P ? [P.x(NOW), P.y(today)] : null; if (fresh) { // the tip of the world’s line becomes the start of the 51
       v.set({ burst: 0, next: 0 }); v.to({ burst: 1 }, { dur: 3000, delay: near ? 500 : 0, ease: 'linear' }); v.to({ next: 1 }, { dur: 1500, delay: near ? 4600 : 4000, ease: 'linear' }); } else v.set({ burst: 1, next: 1 }); }
     if (i === 3) { v.to({ n: 3, b: 0, a1: roof() }, { dur: d }); gather(); st.run = fresh ? ctx.now + 300 : -1e9; }
-    if (i === 4) { const same = box.querySelector('input[type=radio]')?.checked; v.to({ n: crowd.value, b: same === false ? RISE : 0, a1: ph ? 138 : 134 }, { dur: near ? 1300 : 0 }); gather(); }
-    if (i === 3 && prev < 3) v.set({ play: 0 }); if (i === 3 || i === 4) v.to({ play: on(4) }, { dur: near ? 1100 : 0 });
-    if (i === 5 && st.single == null) { st.auto = fresh; if (!fresh) { one(); many(); } }
+    if (i === 4) { const same = box.querySelector('input[type=radio]')?.checked; v.to({ n: crowd.value, b: same === false ? RISE : 0, a1: ph ? 138 : 134 }, { dur: near && prev < 4 ? 1300 : 0 }); gather(); }
+    if (i === 3 && prev < 3) v.set({ play: 0 }); if (i === 3 || i === 4) v.to({ play: on(4) }, { dur: near && prev < 5 ? 1100 : 0 });
+    if (i === 5 && (st.z = near && fresh && st.white ? { ...st.white, at: ctx.now } : null)) v.set({ life: 1 });
+    if (i === 5 && st.single == null) { st.auto = fresh; if (!fresh) { one(); many(); st.one = st.many = -1e9; } }
     if (i === LAST) { if (fresh) { v.set({ lit: 0 }); v.to({ lit: 1 }, { dur: 3600, delay: near ? 300 : 0, ease: 'linear' }); } else v.set({ lit: 1 }); }
   }
   function frame() {
     const g = ctx.g, s = ctx.step; g.clearRect(0, 0, ctx.W, ctx.H); busy = false; aim();
-    if (st.auto && s === 5 && ctx.stepTime > 2600) { st.auto = false; one(); }
+    if (st.auto && s === 5 && ctx.stepTime > (st.z ? 4400 : 2600)) { st.auto = false; one(); }
     earth(g); peak(g); births(g); if (s === 2 && st.fly && ctx.stepTime < 620 && !ctx.still) { const k = ease.inOut(ctx.stepTime / 620); dot(g, lerp(st.fly[0], F.x(0), k), lerp(st.fly[1], F.y(1.45), k), ph ? 6 : 10, theme.ink); } limit(g); life(g); knowing(g);
     return (s === 0 && st.arrive && ctx.stepTime < 3900) || (s === 1 && ctx.stepTime < 2100) || (s === 2 && ctx.stepTime < 6500) || (s === 3 && ctx.now - st.run < AT[Math.min(40, Math.ceil(roof() - 110) + 1)] + 400 && !ctx.still) || (s === 5 && (busy || st.auto));
   }

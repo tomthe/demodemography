@@ -10,7 +10,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), at = (...p) =>
 const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const word = n => (n <= 20 ? NUMBER[n] : `twenty-${NUMBER[n - 20]}`);
 /** The way through for people with half an hour: chapters that also stand on their own feet, in the order of the page. */
-const ROUTE = ['line', 'risk', 'pyramid', 'lifetable', 'tempo', 'migration', 'momentum', 'you'];
+const ROUTE = ['line', 'risk', 'pyramid', 'lifetable', 'tempo', 'migration', 'transition', 'momentum', 'you'];
 /** the description of the picture also stands on its stage, where css/plain.css can print it for readers on paper and without scripts */
 const described = html => html.replace(/<div class="stage">(\s*<canvas[^>]*? aria-label="([^"]*)")/g, (m, rest, says) => `<div class="stage" data-says="${says}">${rest}`);
 const attr = (html, name) => (html.match(new RegExp(`${name}="([^"]*)"`)) || [])[1];
