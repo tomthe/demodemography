@@ -175,7 +175,7 @@ export class Scene {
       this.$$('output').forEach(o => o.closest('[aria-live]') || o.setAttribute('aria-live', 'off')); // numbers inside sentences and sliders change many times a second; a screen reader must not announce each
       this._bindPointer();
       this.state = 'ready'; this._resized();
-      const meet = p => { this._away = false; if (this._laying) this.work(Infinity); this._call('you', p); this.dirty = true; }; you.on(meet); if (you.get() !== reader) meet(you.get()); // (somebody has said who they are, or changed it, while the chapter was being set up)
+      const meet = p => { this._away = false; if (this._bare) { this._late = () => meet(p); return; } if (this._laying) this.work(Infinity); this._call('you', p); this.dirty = true; }; you.on(meet); if (you.get() !== reader) meet(you.get()); // (somebody has said who they are, or changed it, while the chapter was being set up)
       if (this._wantStep != null) this.goto(this._wantStep);
       Scene.changed?.();
     })().catch(e => { this.state = 'failed'; console.error(`[${this.id}]`, e); this._sorry(plain); }));
@@ -192,7 +192,7 @@ export class Scene {
   work(ms) {
     const it = this._laying, end = performance.now() + ms; let done = false; if (!it) return;
     try { do done = it.next().done; while (!done && performance.now() < end); } catch (e) { done = true; console.error(`[${this.id}] resize:`, e); this._err = e; }
-    if (done && this._laying === it) { this._laying = null; this.dirty = true; if (this._wantStep != null) this.goto(this._wantStep); }
+    if (done && this._laying === it) { this._laying = null; this.dirty = true; const late = this._late; this._late = null; late?.(); if (this._wantStep != null) this.goto(this._wantStep); }
   }
 
   /** canvas size, device pixels, and `box`: the part of the stage that the reading column leaves free. Column, gutter and gap are measured, because they shrink in narrow windows (css/base.css) */
@@ -217,8 +217,10 @@ export class Scene {
 
   /** calls one of the chapter's own functions; a mistake in one chapter must not stop the others or the page's scrolling */
   _call(name, ...args) { try { const r = this.api?.[name]?.(...args); if (typeof r?.then === 'function') r.then(null, e => console.warn(`[${this.id}] ${name}: ${e.message}`)); return r; } catch (e) { const m = `${name}: ${e.message}`; if (this._err?.message !== e.message) console.error(`[${this.id}] ${name}:`, e); this._err = e; this._said = m; } }
+  /** asleep, and never laid out: the reader has only flown past while the chapter was being set up. It hears of steps and readers when it has a layout */
+  get _bare() { return this.asleep && !this._slept; }
   goto(i) {
-    this._wantStep = i; if (this.state !== 'ready' || this._laying || i === this.step) return;
+    this._wantStep = i; if (this.state !== 'ready' || this._laying || this._bare || i === this.step) return;
     const prev = this.step; this.step = i; this._t0 = clock.now; this.dirty = true; this.tip.hide();
     this.steps.forEach((s, k) => s.classList.toggle('on', k === i));
     this._call('step', i, prev);
@@ -228,7 +230,9 @@ export class Scene {
     const el = e.target.closest?.('.step'), k = this.steps.indexOf(el); if (k < 0 || this.state !== 'ready' || !e.target.closest('button, input, select, label')) return;
     const q = e.target.closest('input, select') || e.target.closest('label')?.control, is = q && (/^(checkbox|radio)$/.test(q.type) ? 'checked' : 'value'), chosen = q?.[is];
     if (k !== this.step || this._held) this._held = { k, top: el.getBoundingClientRect().top }; this.goto(k);
-    if (q && q[is] !== chosen) q[is] = chosen; // the step may have put its controls back to their beginning; what the reader has just chosen counts
+    if (!q || q[is] === chosen) return; q[is] = chosen; if (e.type !== 'click') return; // the step may have put its controls back to their beginning; what the reader has just chosen counts
+    // Who clicks on what was chosen before gets no change from the browser. Then the chapter hears of it from here.
+    const said = ['input', 'change'], heard = () => { clearTimeout(t); for (const s of said) q.removeEventListener(s, heard); }, t = setTimeout(() => { heard(); q.dispatchEvent(new Event(said[+(q.type !== 'range')], { bubbles: true })); }); for (const s of said) q.addEventListener(s, heard);
   }
   /** the step that belongs on the stage when step k has reached the reading line */
   onStage(k) {

@@ -143,18 +143,23 @@ function buildDock() {
   let was = scrollY; addEventListener('scroll', () => { const y = scrollY, end = document.documentElement.scrollHeight - innerHeight - y < 80; if (Math.abs(y - was) < 8 && !end) return; dock.classList.toggle('away', y > was && y > innerHeight * 0.6 && !end); was = y; }, { passive: true }); // only narrow windows act on .away
 }
 
-/** Right and left arrow keys walk through the steps, for talks and for people who dislike scrolling. A block of text that is higher than the window gets more than one stop. */
+/** Right and left arrow keys walk through the steps, for talks and for people who dislike scrolling. What is higher than the window, or than its part below the picture, gets more than one stop. */
 function keys() {
-  let goal = 0, until = 0; // where the last key is still taking the page
+  let goal = null, until = 0; // where the last key is still taking the page. A chapter may arrive on the way and move everything, so it is the block that counts, and which of its stops
   addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'].includes(e.key) || e.target.closest?.('input,select,textarea,dialog,[role=slider],.scroll[tabindex],math[tabindex],.toc')) return;
     if (e.key.startsWith('Page') && !document.fullscreenElement) return;
-    const stops = []; let was = null; for (const el of document.querySelectorAll('.map, .part-card, .ch-head, .press, .step, .ch-foot')) {
-      const step = el.classList.contains('step'), t = el.getBoundingClientRect().top + scrollY - vh * (step ? (!beside() ? 0.5 : el.matches(':first-child') ? 0 : 0.04) : el.classList.contains('ch-foot') ? 0.3 : 0);
-      if (was && !was.step) for (let q = was.t; t - q > vh + 12; ) stops.push((q += 0.86 * vh)); stops.push(t); was = { step, t };
+    const stops = []; let was = null; const stop = (t, el) => stops.push({ t, el, n: stops.at(-1)?.el === el ? stops.at(-1).n + 1 : 0 }); for (const el of document.querySelectorAll('.map, .part-card, .ch-head, .press, .step, .ch-foot')) {
+      const step = el.classList.contains('step'), top = el.getBoundingClientRect().top + scrollY; let t = top - vh * (step ? (!beside() ? 0.5 : el.matches(':first-child') ? 0 : 0.04) : el.classList.contains('ch-foot') ? 0.3 : 0);
+      if (was && !was.step) for (let q = was.t; t - q > vh + 12; ) stop((q += 0.86 * vh), was.el);
+      if (step) { // all its words, below the picture or below the buttons at the top: from one stop if they fit, else from several
+        const r = el.firstElementChild.getBoundingClientRect(), lid = beside() ? 52 : el.closest('.scrolly')?.querySelector('.stage')?.offsetHeight || 0, first = r.top + scrollY - lid - 12, last = r.bottom + scrollY - vh + 20;
+        t = Math.min(Math.max(t, Math.min(last, first)), first); if (t < 20) t = 0; stop(t, el); for (let q = t; last - q > 8; ) stop((q = Math.min(last, q + 0.86 * (vh - lid))), el);
+      } else stop(t, el);
+      was = { step, t, el };
     }
-    const fwd = e.key === 'ArrowRight' || e.key === 'PageDown', y = performance.now() < until ? goal : scrollY, to = fwd ? stops.find(t => t > y + 12) : stops.filter(t => t < y - 12).pop();
-    if (to != null) { e.preventDefault(); goal = to; until = performance.now() + 900; scrollTo({ top: to, behavior: clock.still ? 'auto' : 'smooth' }); }
+    const fwd = e.key === 'ArrowRight' || e.key === 'PageDown', y = (performance.now() < until && stops.filter(s => s.el === goal.el && s.n <= goal.n).pop()?.t) || scrollY, to = fwd ? stops.find(s => s.t > y + 12) : stops.filter(s => s.t < y - 12).pop();
+    if (to) { e.preventDefault(); goal = to; until = performance.now() + 900; scrollTo({ top: to.t, behavior: clock.still ? 'auto' : 'smooth' }); }
   });
 }
 
