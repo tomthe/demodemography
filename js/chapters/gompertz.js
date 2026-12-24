@@ -85,13 +85,13 @@ export default async function (ctx) {
     for (const a of Q.ph ? [10, 30, 50, 70, 90] : [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]) { const r = ((a + 0.5) / N) * len, d = Q.size + (Q.ph ? 8 : 11); text(g, String(a), Q.x0 + Math.cos(th) * r + Math.sin(-th) * d, yy + Math.sin(th) * r + Math.cos(th) * d, { size: Q.size, weight: 600, color: theme.ink2, align: 'center' }); }
     text(g, 'age', Q.x0 - (Q.ph ? 10 : 14), yy + Q.size + (Q.ph ? 8 : 11), { size: Q.size, weight: 600, color: theme.ink2, align: 'right', alpha: smooth(k * 4 - 3) });
   }
-  function rule(g, q, str, alpha, soft) { const yy = y(q); if (alpha <= 0.01 || yy < 4 || yy > Q.floor + 1) return; g.save(); g.globalAlpha *= alpha * smooth((Q.floor - yy) / 14); line(g, Q.x0, yy, ctx.box.r, yy, theme.rule, soft ? 0.8 : 1.4); if (str) text(g, str, Q.x0 - 8, yy + Q.size * 0.35, { size: Q.size, weight: 500, color: theme.ink2, align: 'right' }); g.restore(); }
+  function rule(g, q, str, alpha, soft) { const yy = y(q); if (alpha <= 0.01 || yy < 4 || yy > Q.floor + 1) return; g.save(); g.globalAlpha *= alpha * smooth((Q.floor - yy) / 14); line(g, Q.x0, yy, ctx.box.r, yy, theme.rule, soft ? 0.8 : 1.4); if (str && !(Q.named > 0.05 && Math.abs(yy + Q.size * 0.35 - Q.titleY) < Q.size)) text(g, str, Q.x0 - 8, yy + Q.size * 0.35, { size: Q.size, weight: 500, color: theme.ink2, align: 'right' }); g.restore(); }
   function drawRisk(g) {
-    const on = v.rise * (1 - v.log), far = smooth((v.top - 0.06) / 0.1);
+    const on = v.rise * (1 - v.log), far = smooth((v.top - 0.06) / 0.1); Q.titleY = ctx.box.y - (Q.ph ? 8 : 26); Q.named = smooth(v.rise * 3 - 2) * (1 - v.stair * (1 - v.log)); // while the axis is stretched, its numbers pass its title
     for (const q of [0.1, 0.2, 0.3, 0.4]) rule(g, q, fmt.pct(q), on * far); for (const q of [0.02, 0.03]) rule(g, q, fmt.pct(q), on * (1 - far)); rule(g, 0.01, '1%', v.rise * (1 - far));
     const k = v.climb > 0 || ctx.step > 2 ? smooth(v.more * 2) : 0; for (let e = -8; e <= 5; e++) if (e) rule(g, 0.01 * 2 ** e, '', k, true); // every one of these lines is twice the one below
     for (const q of [0.0001, 0.001, 0.1]) rule(g, q, fmt.pct(q, q < 0.001 ? 2 : q < 0.01 ? 1 : 0), smooth(v.log * 2 - 1));
-    const w = text(g, 'chance of dying within a year', ctx.box.x, ctx.box.y - (Q.ph ? 8 : 26), { size: Q.size, weight: 600, color: theme.ink2, alpha: smooth(v.rise * 3 - 2) * (1 - v.stair * (1 - v.log)) }); Q.head = [ctx.box.x, 0, ctx.box.x + w, ctx.box.y - (Q.ph ? 4 : 22)];
+    const w = text(g, 'chance of dying within a year', ctx.box.x, Q.titleY, { size: Q.size, weight: 600, color: theme.ink2, alpha: Q.named }); Q.head = [ctx.box.x, 0, ctx.box.x + w, ctx.box.y - (Q.ph ? 4 : 22)];
   }
 
   // ---------------------------------------------------------------- the curve

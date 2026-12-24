@@ -347,8 +347,8 @@ export default async function (ctx) {
       ages(g, o, v.nga * (ph ? solo : 1), v.trio > 0.5 ? 80 : 90); if (!(ctx.step === 5 && v.morph < 1)) crowd(g, NGA, o, T, { a: v.nga, open: v.wings, live: main.live, land: 'NGA' });
       outline(g, NGA, o, v.trace * v.nga * smooth((T - NOW) / 8), v.wings > 0.5 && !ctx.compact ? '2024' : ''); holes(g, NGA, o, v.wings * v.nga); brake(g, NGA, o, T, v.cut * v.nga * lerp(1, 0.35, v.wings)); year(g, T, source(T), words(v.nga));
       if (solo > 0.01) {
-        const S = scales(q, 1950, 2100, 0, 4e8); g.save(); g.globalAlpha = solo; graph(g, NGA, q, T, S, ph ? (v.near > 0.5 ? [1950] : [1950, 2100]) : [1950, 2000, 2050, 2100], ph ? ['2024'] : ['the switch,', '2024']);
-        const kg = v.cut * (ctx.step === 1 || st.guess != null ? 1 : 0) * smooth((T - 2029) * 1.2); guess(g, S, kg);
+        const S = scales(q, 1950, 2100, 0, 4e8), kg = v.cut * (ctx.step === 1 || st.guess != null ? 1 : 0) * smooth((T - 2029) * 1.2); g.save(); g.globalAlpha = solo; graph(g, NGA, q, T, S, ph ? (v.near > 0.5 || (kg > 0 && st.guess == null) ? [1950] : [1950, 2100]) : [1950, 2000, 2050, 2100], ph ? ['2024'] : ['the switch,', '2024']);
+        guess(g, S, kg);
         // what stands on the chart when the step has come to rest: the number over it, the switch with its words, the curve and, once the years have run, the two names. The guess finds a place between them
         const c = ph ? 0 : smooth((T - 2062) / 10), xs = S.x(NOW), first = ctx.step < 2, along = (name, to, r) => path(NGA, name, S, NOW, to).map(([x, y]) => [x - r, y - r, x + r, y + r]), taken = [...headline(g, q, million(NGA.at('total', T)), 'people in Nigeria'), [xs - (ph ? 38 : 78), q.y, xs - 4, q.y + (ph ? 12 : 36)], [xs - 4, q.y, xs + 4, q.base], ...along('total', first ? 2030 : 2100, first ? 8 : 3)];
         if (!first && !ph) taken.push([S.x(2031), S.y(4e7) - 11, S.x(2031) + 88, S.y(4e7) + 3]); text(g, 'alive in 2024', S.x(2031), S.y(4e7), { size: 14, color: theme.ink, alpha: c });

@@ -101,7 +101,7 @@ export default async function (ctx) {
   const deep = y => lerp(0.8, 1.2, y);
   function* resize() {
     const b = ctx.box, head = ctx.phone ? 52 : ctx.compact ? 66 : 96;
-    R = { x: ctx.compact ? 10 : 26, y: b.y + head - (ctx.compact ? 12 : 18) }; R.w = b.r - R.x + (ctx.compact ? 4 : 10); R.h = ctx.H - (ctx.compact ? 10 : 10 + ctx.H * 0.04) - R.y; /* beside the text the stage still stands that much too low when the first step is read */ u = Math.sqrt((R.w * R.h) / N);
+    R = { x: ctx.compact ? 10 : 26, y: b.y + head - (ctx.compact ? 12 : 18) }; R.w = b.r - R.x + (ctx.compact ? 4 : 10); R.h = ctx.H - (ctx.compact ? 10 : 22) - R.y; u = Math.sqrt((R.w * R.h) / N);
     const W = R.w / u, H = R.h / u, r = demog.rng(7), size = y => deep(y / H), place = p => ({ C: p.C, x: p.x.map(x => R.x + x * u), y: p.y.map(y => R.y + y * u) });
     const a = yield* settle(people, W, H, r, size); A = place(a); B = place(yield* settle(people, W, H, r, size, a.C));
     // the formation: labels beside it where there is room, above and below it on a phone

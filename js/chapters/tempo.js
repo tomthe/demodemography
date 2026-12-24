@@ -188,20 +188,21 @@ export default async function (ctx) {
   const at = (a, y) => { const i = clamp(y - Y0, 0, NY - 1.001), j = Math.floor(i); return lerp(a[j], a[j + 1], i - j); };
 
   /** one country: the rate as a line, the generations as dots. C holds what is known, D the values drawn at the moment */
-  function chart(g, C, D, q, { k = 1, ans = 1, small = false, title = 0, side = 0 } = {}) {
+  function chart(g, C, D, q, { k = 1, ans = 1, small = false, title = 0, side = 0, words = 1 } = {}) {
     if (k <= 0.01) return; const S = place(q), ph = L.ph, sz = ph ? 12.5 : 14, bold = { size: ph ? 13 : 16, weight: 600, color: theme.ink, halo: theme.ground }; g.save(); g.globalAlpha *= k;
     for (const t of small && ph ? [1, 2, 3] : [1, 1.5, 2, 2.5, 3]) { if (t < lo() || t > hi()) continue; line(g, q.x, S.y(t), q.r, S.y(t), theme.rule, 1); if (!side || L.k) text(g, t.toFixed(1), q.x - 8, S.y(t) + 5, { size: sz, color: theme.ink2, align: 'right'}); }
     let dip = 10; if (small) for (let i = 10; i < C.nP; i++) if (C.tfr[i] < C.tfr[dip]) dip = i; if (C.id === 'ESP') dip = 38;
     const said = S.y(C.tfr[dip]) + (L.k ? 18 : 26), wide = ph ? 50 : 58, taken = t => small && said > q.b + sz * 0.3 + 3 && Math.abs(S.x(t) + (t === 1960 ? 14 : 0) - S.x(Y0 + dip) + (dip > 58 ? wide - 13 : 0)) < wide; // in a low picture the words under the lowest point reach down to the years and take the place of one
-    for (const t of small ? [1960, 1980, 2000, 2020] : [1960, 1970, 1980, 1990, 2000, 2010, 2020]) if ((!ph || t % 20 === 0) && !taken(t)) text(g, String(t), S.x(t), q.b + sz + 6, { size: sz, color: theme.ink2, align: t === 1960 ? 'left' : 'center' });
+    for (const t of small ? [1960, 1980, 2000, 2020] : [1960, 1970, 1980, 1990, 2000, 2010, 2020]) if ((!ph || t % 20 === 0) && !taken(t)) text(g, String(t), S.x(t), q.b + sz + 6, { size: sz, color: theme.ink2, align: t === 1960 ? 'left' : 'center', alpha: side ? words : 1 });
     curve(g, C.nP, i => [S.x(Y0 + i), S.y(D.tfr[i])], theme.ink, ph ? 2.2 : small ? 2.6 : 3);
     for (let j = C.from; j < C.nC; j++) { const e = ease.inOut(clamp(ans * 1.8 - ((j - C.from) / NB) * 0.8)); if (ans <= 0) break; dot(g, S.x(D.x[j]), S.y(lerp(at(D.tfr, D.x[j]), D.y[j], e)), (ph ? 3.4 : small ? 4.6 : 6.5) * clamp(ans * 6), theme.age(D.a[j])); }
     // what the picture says in numbers
     const say = (X, Y, s, o = {}) => text(g, s, X, Y, { ...bold, ...o }), tip = (y, s, dx, dy, o) => { const X = S.x(y), Y = S.y(D.tfr[y - Y0]); dot(g, X, Y, ph ? 3.5 : 5, theme.ink, theme.ground, 2); say(X + dx, Y + dy, s, o); };
-    if (small) {
-      const b = Math.max(C.from, 15), e = C.id === 'CZE' ? 35 : C.nC - 1, f = smooth(ans * 2 - 1), low = C.y[e] < 1.75, X = S.x(D.x[e]), Y = S.y(D.y[e]);
+    if (small && words > 0.01) {
+      g.save(); g.globalAlpha *= words; const b = Math.max(C.from, 15), e = C.id === 'CZE' ? 35 : C.nC - 1, f = smooth(ans * 2 - 1), low = C.y[e] < 1.75, X = S.x(D.x[e]), Y = S.y(D.y[e]);
       tip(Y0 + dip, `${C.tfr[dip].toFixed(2)} in ${Y0 + dip}`, dip > 58 ? -6 : 0, L.k ? 18 : 26, { align: dip > 58 ? 'right' : 'center' });
       if (f > 0) { const slim = ctx.box.w < 290; say(low || slim ? q.r : X + (ph ? 6 : 4), low ? Math.min(Y - (ph ? 16 : 34), S.y(Math.max(...C.tfr.slice(48, C.nP))) - 14) : Y - (ph ? 10 : 16), `${slim && low ? '' : 'born in '}${B0 + e}: ${C.y[e].toFixed(2)}`, { align: low || slim ? 'right' : 'left', alpha: f }); if (low) say(S.x(D.x[b]) + 6, S.y(D.y[b]) - (ph ? 10 : 16), `born in ${B0 + b}: ${C.y[b].toFixed(2)}`, { alpha: f }); }
+      g.restore();
     }
     if (title > 0.01) { const T1 = ph ? 21 : L.k ? 26 : Math.min(34, (q.r - q.x + 10) / 9.3), name = NOTE[C.id] || C.name; g.font = font(T1, 900, 'display'); text(g, name, q.x, q.y - (ph ? 14 : 20), { size: T1 * Math.min(1, (q.r - q.x + 26) / g.measureText(name).width), weight: 900, face: 'display', color: theme.ink, alpha: title }); text(g, NOTE[C.id] ? C.name : 'children per woman', q.x + 1, q.y - (ph ? 14 : 20) - T1 * 1.12, { size: ph ? 13 : 16, weight: 600, color: theme.ink2, alpha: title }); }
     g.restore();
@@ -304,10 +305,10 @@ export default async function (ctx) {
       const model = 1 - v.real, k = smooth(model * 2 - 1); let busy = false;
       if (model > 0.001) busy = invented(g, k, dt);
       if (v.real > 0.001) {
-        const D = { tfr: rate.v, x: gx.v, y: gy.v, a: ga.v }, d = smooth(v.duo), kr = smooth(v.real * 2.2 - 1.2);
+        const D = { tfr: rate.v, x: gx.v, y: gy.v, a: ga.v }, d = smooth(v.duo), kr = smooth(v.real * 2.2 - 1.2), words = smooth(d * 8 - 7); // the words come when the two charts stand, and go before they slide over each other
         if (v.real < 1) curve(g, 90, n => top(n / 89, smooth(v.real)), theme.ink, L.ph ? 2.2 : 3, { alpha: smooth(v.real * 3) * (1 - kr) });
-        if (d > 0.01) { const mixed = (a, b) => a.map((q, n) => lerp(q, b[n], d)); chart(g, ESP, { tfr: mixed(SWE.tfr, ESP.tfr), x: mixed(SWE.x, ESP.x), y: mixed(SWE.y, ESP.y), a: mixed(SWE.a, ESP.a) }, rect(full, halves[1], d), { k: kr * smooth(d * 2), small: d > 0.6, title: smooth(d * 3 - 2), side: 1 }); }
-        chart(g, st.left, D, rect(full, halves[0], d), { k: kr, ans: v.ans, small: d > 0.6, title: smooth(d * 3 - 2) }); sweden(g, v.mark * kr);
+        if (d > 0.01) { const mixed = (a, b) => a.map((q, n) => lerp(q, b[n], d)); chart(g, ESP, { tfr: mixed(SWE.tfr, ESP.tfr), x: mixed(SWE.x, ESP.x), y: mixed(SWE.y, ESP.y), a: mixed(SWE.a, ESP.a) }, rect(full, halves[1], d), { k: kr * smooth(d * 2), small: d > 0.6, title: words, side: 1, words }); }
+        chart(g, st.left, D, rect(full, halves[0], d), { k: kr, ans: v.ans, small: d > 0.6, title: words, words }); sweden(g, v.mark * kr * smooth(1 - 3 * d));
       }
       // the paper
       const real = v.target('real') > 0.5, gone = clamp(v.duo * 3), out = clamp(1 - gone); paper.style.opacity = out; paper.style.visibility = out ? '' : 'hidden'; old.style.setProperty('--struck', v.strike * 100 + '%'); old.style.color = mix(theme.ink, theme.ink3, v.strike);
