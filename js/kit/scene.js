@@ -18,7 +18,7 @@ export const clock = {
 const pick = e => (typeof e === 'function' ? e : EASE[e] || EASE.inOut);
 
 /** Named numbers that glide to new targets: v.to({zoom: 2}, {dur: 900, delay: 0, ease: 'inOut'}); read v.zoom. */
-class Values {
+export class Values {
   constructor(init) {
     this._c = {};
     for (const k in init) { this._c[k] = { v: init[k], b: init[k], on: false }; Object.defineProperty(this, k, { get: () => this._c[k].v, set: x => this.set({ [k]: x }), enumerable: true }); }
@@ -27,8 +27,9 @@ class Values {
     for (const k in target) {
       const c = this._c[k]; if (!c) throw new Error('unknown animated value: ' + k);
       if (clock.still || dur <= 0) { c.v = c.b = target[k]; c.on = false; this._dirty = true; continue; }
-      if (c.b === target[k] && (c.on || c.v === c.b)) { const t0 = clock.now + delay; if (c.on && clock.now < c.t0 && t0 < c.t0) { c.t0 = t0; c.d = dur; c.e = pick(ease); } continue; } // on its way already; one that still waits may start sooner
-      c.a = c.v; c.b = target[k]; c.t0 = clock.now + delay; c.d = dur; c.e = pick(ease); c.on = true;
+      const first = c.said !== clock.now, t0 = clock.now + delay; c.said = clock.now;
+      if (c.b === target[k] && (c.on || c.v === c.b)) { if (first && c.on && clock.now < c.t0 && t0 < c.t0) { c.t0 = t0; c.d = dur; c.e = pick(ease); } continue; } // on its way already. What still waits since an earlier step may start sooner; within one step the first word counts, so that `v.to(rest)` at its end leaves the films alone
+      c.a = c.v; c.b = target[k]; c.t0 = t0; c.d = dur; c.e = pick(ease); c.on = true;
     }
     return this;
   }
