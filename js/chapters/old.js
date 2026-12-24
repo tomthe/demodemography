@@ -328,7 +328,7 @@ export default async function (ctx) {
   }
   ctx.onPointer({
     move: point, tap: point, leave: () => { if (ctx.now === touched) return; hot = null; ctx.tip.hide(); }, // a finger leaves right after its tap
-    grab: p => ctx.step === LAST && p.y > top - 10 && p.y < bottom() + 30 && Math.abs(p.x - lineX(side[p.x < cx ? 0 : 1])) < (p.touch ? 18 : 10),
+    grab: p => ctx.step === LAST && p.y > top - 10 && p.y < bottom() + 30 && Math.abs(p.x - lineX(side[p.x < cx ? 0 : 1])) < (p.touch ? 18 : 10) && 'x',
     drag: p => { const x = (Math.abs(p.x - cx) - gut) / k; st.ruler === 'end' ? bars.end.set(Math.round(EDGE - x), true) : bars.birth.set(Math.round(x), true); },
   });
 

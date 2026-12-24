@@ -112,7 +112,7 @@ export class Scene {
   controls(sel) { let c = this.$(sel || '.controls'); if (!c) { c = h('div', { class: 'controls' }); (this.steps[this.steps.length - 1]?.firstElementChild || this.root).append(c); } return c; }
   /** what the picture currently shows, for screen readers */
   describe(textStr) { this.canvas.setAttribute('aria-label', textStr); }
-  /** pointer handlers: {move(p), leave(), grab(p) -> truthy to start a drag, drag(p), drop(p), tap(p)}; p = {x, y, dx, dy} in stage px */
+  /** pointer handlers: {move(p), leave(), grab(p) -> truthy to start a drag ('x' if only sideways counts), drag(p), drop(p), tap(p)}; p = {x, y, dx, dy} in stage px */
   onPointer(handlers) { this._handlers.push(handlers); this.stage.classList.add('live'); }
   cursor(c) { this.stage.style.cursor = c || ''; }
   /** "The numbers behind the picture": fn() -> {caption, head: [...], rows: [[...]]}, built when opened */
@@ -202,7 +202,7 @@ export class Scene {
     el.addEventListener('pointermove', e => { const p = pos(e); P.over = true; moved += Math.abs(p.dx) + Math.abs(p.dy); if (grabbed) each('drag', p); else if (ours(e)) each('move', p); else each('leave', p); this.dirty = true; });
     el.addEventListener('pointerleave', () => { P.over = false; if (!grabbed) each('leave'); this.dirty = true; });
     el.addEventListener('pointerdown', e => { if (!ours(e) || e.button > 0) return; const p = pos(e); P.down = true; sx = p.x; sy = p.y; moved = 0; grabbed = each('grab', p) || null; if (grabbed) { try { el.setPointerCapture(e.pointerId); } catch {} if (!p.touch) e.preventDefault(); } this.dirty = true; });
-    el.addEventListener('touchstart', e => { if (grabbed) e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchstart', e => { if (grabbed && grabbed !== 'x') e.preventDefault(); }, { passive: false }); // 'x': dragged sideways only, so with touch-action: pan-y a finger can still scroll from here
     const up = e => { if (!P.down) return; P.down = false; const p = pos(e); if (grabbed) each('drop', p); if (moved < 8 && Math.hypot(p.x - sx, p.y - sy) < 8 && e.type !== 'pointercancel') each('tap', p); grabbed = null; this.dirty = true; };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }

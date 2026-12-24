@@ -371,6 +371,7 @@ export default async function (ctx) {
     if (i === LAST && my) { const y = my.year, n = my.P[y - START].total, [lo, hi] = [0, 3].map(b => bound(I, my.place, 'pop', b, y - 0.5)); say(fmt.big(n), `people in ${my.the} in ${y},<br>${!my.moved.length ? 'UN medium projection' : my.done && ctx.compact ? 'reached with one lever' : !(hi > 0) ? 'with your assumptions' : n > hi || n < lo ? 'outside the UN’s 95% range' : 'inside the UN’s 95% range'}`); }
     return on;
   }
+  let touched = -1;
   ctx.onPointer({
     move(p) {
       const old = aim; aim = null;
@@ -379,7 +380,8 @@ export default async function (ctx) {
       if (ctx.step === LAST && my) { const y = p.x > own.x + (own.r - own.x) * 0.45 && p.x < own.r + 12 && p.y > own.y - 20 && p.y < own.base + 20 ? clamp(Math.round(START + ((p.x - ownX(START)) / (ownX(END) - ownX(START))) * (END - START)), START, END) : END; if (y !== my.year) { my.year = y; ctx.invalidate(); } }
       if (old !== aim) ctx.invalidate();
     },
-    leave() { aim = null; if (my) my.year = END; },
+    tap(p) { this.move(p); touched = ctx.now; },
+    leave() { if (ctx.now === touched) return; aim = null; if (my) my.year = END; }, // a finger leaves right after its tap
   });
   ui.button(ctx.controls('.again'), { label: 'Turn it again', kind: 'quiet', icon: 'again', on: () => { since = ctx.now - LEAD; seen = false; } });
   const box = ctx.controls('.play'), answer = ctx.$('.result'), knob = {};

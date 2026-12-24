@@ -2,7 +2,7 @@
 // as ropes, as the gap between two ropes coloured by the age that made it, and cut to their middle half and stood upright.
 // The last two steps show the record of the best country, with time to the right and years of life upwards.
 
-import { clamp, lerp, ease, smooth, fmt, text, line, dot, curve, callout, ageGradient, ageStrip, data, demog } from '../kit/index.js';
+import { clamp, lerp, ease, smooth, fmt, font, text, line, dot, curve, callout, ageGradient, ageStrip, data, demog } from '../kit/index.js';
 
 const Y0 = 1751, Y1 = 2024, N = Y1 - Y0 + 1, BANDS = 21, CUT = 10; // 21 groups of five ages, the last is 100 and over; every middle piece has 10 segments
 const RICH = [72.7, 87.3]; // expected age at death of American men of 40, poorest and richest one per cent, 2001 to 2014 (Chetty et al. 2016)
@@ -246,8 +246,8 @@ export default async function (ctx) {
       line(g, X(2016), Y(100), L.x1, Y(100), theme.ink, 1.5); label(g, '100 years', X(2016) - 8, Y(100) + 5, { align: 'right' }); if (!L.ph) label(g, L.c || ctx.box.w < 720 ? 'women, best country' : 'the record: women, best country', X(1952), Y(L.c ? 81 : ctx.box.w < 720 ? 82.5 : 84), quiet({ halo: theme.ground })); label(g, L.ph ? 'ceiling of 1990: 85' : ctx.box.w < 720 ? 'the ceiling of 1990, for both sexes: 85' : 'the ceiling of 1990, for women and men together: 85', X(R1) + (L.ph ? 12 : 24), Y(85) + 5, quiet({ size: L.ph ? 13 : 14, halo: theme.ground }));
       fade(g, v.refs, () => {
         for (const r of refs) curve(g, END - R1 + 1, i => [X(R1 + i), Y(r(R1 + i))], theme.ink, 2, { dash: [0.1, 5.5] }); curve(g, END - R1, i => [X(R1 + 1 + i), Y(UN(R1 + 1 + i))], theme.ink3, 2, { dash: [0.1, 5.5] });
-        const e = L.x1, o = { align: 'right', size: L.ph ? 13 : 15, haloWidth: 6 }; label(g, L.ph ? `6 h a day: ${WHEN[0]}` : `six hours a day: 100 in ${WHEN[0]}`, X(L.ph ? 2077 : 2070), Y(L.ph ? 105 : 103), o); label(g, L.ph ? `3 h a day: ${WHEN[1]}` : `three hours a day: 100 in ${WHEN[1]}`, e, Y(L.ph ? 81.5 : 87.7), o); label(g, L.ph ? 'UN projection: 97.4' : 'UN projection for Japan: 97.4 in 2100', e, Y(L.ph ? 87.6 : 90), { ...o, color: theme.ink2 });
-        
+        const e = L.x1, o = { align: 'right', size: L.ph ? 13 : 15, haloWidth: 6 }, aside = (str, x, y, p) => { g.font = font(p.size, 600); const w = g.measureText(str).width; if (!m || !m.some((a, i) => X(R1 + i) > x - w - 4 && X(R1 + i) < x + 4 && Y(a) > y - p.size - 2 && Y(a) < y + 6)) label(g, str, x, y, p); }; // left out where the reader's line runs through it
+        aside(L.ph ? `6 h a day: ${WHEN[0]}` : `six hours a day: 100 in ${WHEN[0]}`, X(L.ph ? 2077 : 2070), Y(L.ph ? 105 : 103), o); aside(L.ph ? `3 h a day: ${WHEN[1]}` : `three hours a day: 100 in ${WHEN[1]}`, e, Y(L.ph ? 81.5 : 87.7), o); aside(L.ph ? 'UN projection: 97.4' : ctx.box.w < 720 ? 'UN projection for Japan: 97.4' : 'UN projection for Japan: 97.4 in 2100', e, Y(L.ph ? 87.6 : 90), { ...o, color: theme.ink2 });
       });
       if (m) {
         curve(g, m.length, i => [X(R1 + i), Y(m[i])], theme.ground, 8); curve(g, m.length, i => [X(R1 + i), Y(m[i])], theme.you, L.ph ? 3.4 : 4.5, { dash: [0.1, L.ph ? 6 : 8] });

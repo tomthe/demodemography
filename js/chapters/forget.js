@@ -209,9 +209,10 @@ export default async function (ctx) {
       const p = at(t), q = at(t + 1); film.size[t] = n; film.d[t] = demog.dissimilarity(p, M.end); if (film.d[t] >= FORGOTTEN) film.gone = t + 1; if (n > 0.001) film.empty = t + 1;
       demog.leslieStep(p, M.L, q); const s = sum(q); film.growth[t] = s - 1; n *= s; if (s) for (let a = 0; a < N; a++) q[a] /= s;
     }
-    film.none = !n0; film.dies = n * Math.exp(-M.r * (T + 1)) < 0.001; film.end = film.dies ? film.empty : film.gone; film.stop = Math.min(T, film.dies ? film.end + 4 : Math.max(50, film.end + 30));
+    film.none = !n0; film.dies = n * Math.exp(-M.r * (T + 1)) < 0.001; film.end = film.dies ? film.empty : film.gone; film.stop = Math.min(T, film.dies ? film.end + 4 : Math.max(50, film.end + 30)); if (ctx.step === LAST) tellGame();
   }
   const PRESET = { city: () => Float64Array.from(CITY, c => parseInt(c, 36)), newborn: () => only(0), forty: () => only(40), upside: () => Float64Array.from(M.end).reverse(), home: async () => (await data.country(ctx.home)).pop(2023, 'f'), nothing: () => draft.map(() => 0) };
+  const tellGame = () => ctx.describe(`${WORDS[LAST]}${film.none || film.dies ? '' : ` This one is forgotten after ${film.gone} years.`}`);
   function rewind() { year = fit = rest = 0; playing = false; foresee(); ctx.invalidate(); }
   async function load(name) { const p = share(await PRESET[name]()); cut(); draft.set(p); asked = ctx.now; rewind(); }
   function span() { T = Math.ceil((limit(M) * 1.25) / 5) * 5; slider.bounds(0, T); ctx.out('limit', String(limit(M))); }
@@ -327,7 +328,7 @@ export default async function (ctx) {
     'A population that can be drawn with the finger, one column for each year of age, and a line of time that shows after how many years its shape is forgotten.'];
   function step(i, prev) {
     const jump = prev < 0; back = prev > i; cut(); if (jump) before.forEach(a => a.fill(0));
-    v.to({ lie: 1 }, i || back ? { dur: 1 } : { dur: 1100, delay: 700 }); ctx.describe(WORDS[i]);
+    v.to({ lie: 1 }, i || back ? { dur: 1 } : { dur: 1100, delay: 700 }); i === LAST ? tellGame() : ctx.describe(WORDS[i]);
     v.to({ tower: +(i > 0) }, { dur: jump || prev > 1 ? 1 : 1500, ease: 'linear' }); v.to({ stand: +(i === 2) }, { dur: jump ? 1 : i === 2 ? 1700 : 1300, ease: 'inOut' });
     v.to({ base: baseOf(i), play: +(i === LAST) }, { dur: jump ? 1 : 1100 }); euler.hidden = i !== 3; band.hidden = i === 3; go.hidden = i !== LAST; if (i !== LAST) hint.hidden = true;
     if (i === LAST) { asked = ctx.now + 2600; if (!touched) { intro = ctx.still ? 1 : 0; ringY = 0; } } else playing = false;

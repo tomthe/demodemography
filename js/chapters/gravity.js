@@ -264,7 +264,8 @@ export default async function (ctx) {
     if (hot == null || N.state === 'home') { hot = null; return ctx.tip.hide(); } const a = N.at[hot], n = x => (x >= 1e6 ? fmt.num(x / 1e6, 1) + ' million' : fmt.int(Math.round(x / 100) * 100)), sends = N.state === 'real' ? null : N.arrive(...N.state)[hot];
     ctx.tip.show(p.x, p.y, `<b>${N.p[hot].name}</b><br>${sends == null ? '' : `the law sends ${n(sends)}<br>`}${W ? 'living there' : 'really arrived'}: ${n(N.into[hot])}<br>Lit: the ${n(N.out[hot])} ${W ? 'born there' : 'who left'}`);
   }
-  ctx.onPointer({ move: point, tap: point, leave: () => { hot = null; ctx.tip.hide(); } });
+  let touched = -1; // a finger leaves right after its tap
+  ctx.onPointer({ move: point, tap(p) { point(p); touched = ctx.now; }, leave: () => { if (ctx.now === touched) return; hot = null; ctx.tip.hide(); } });
 
   ctx.numbers(() => {
     if (ctx.step < 2) return { caption: 'Moves to another municipality within Sweden, per 1,000 people of that age, 2024', head: ['Age', 'Everyone', 'Women', 'Men'], rows: [1, 5, 10, 14, 17, 18, 19, 20, 21, 22, 23, 24, 25, 30, 35, 40, 50, 60, 70, 80, 90].map(a => [a, ...['both', 'women', 'men'].map(s => fmt.num(S.between[s][a], 1))]) };
@@ -277,6 +278,7 @@ export default async function (ctx) {
   function step(i, prev) {
     plan = []; hot = null; ctx.tip.hide(); const down = prev < i;
     if (i < 2) {
+      ctx.describe(i ? 'Moves into Tokyo in 1970 by age above a line, moves out of it below. 63 of 100 who came and 39 of 100 who left were aged 15 to 29.' : 'A wall of people of every age. Those who moved within a year fall out of it and form a curve with its peak at 21.');
       if (i === 0 && prev < 0 && !ctx.still) { v.set({ turn: 0, wall: 0, fade: 0, fall: 0, split: 0, pile: 1, map: 0, note: 0, cap: 0 }); v.to({ turn: 1 }, { dur: 900, ease: 'linear' }); v.to({ wall: 1 }, { dur: 1100, delay: 750, ease: 'linear' }); v.to({ fade: 1 }, { dur: 800, delay: 2300 }); v.to({ fall: 1 }, { dur: 1500, delay: 2800, ease: 'linear' }); v.to({ note: 1 }, { dur: 600, delay: 4100 }); }
       else { v.set({ turn: 1, wall: 1, fade: 1, fall: 1 }); v.to({ split: +(i === 1) }, { dur: 1600, ease: 'linear' }); v.to({ note: +(i === 0), cap: +(i === 1) }, { dur: 400, delay: 0 }); v.to({ cap: 0, note: 0 }, { dur: 200 }); v.to(i ? { cap: 1 } : { note: 1 }, { dur: 500, delay: prev === 2 ? 300 : 1400 }); v.to({ pile: 1, map: 0 }, { dur: 600 }); if (prev >= 2) v.set({ split: i }); }
       return;
@@ -290,8 +292,8 @@ export default async function (ctx) {
     if (i === 5) { sweden(2, 0); if (down && !ctx.still) { setLaw(WLD, 'home', 0); v.set({ now: SWE.score(1, 1) }); v.to({ now: 0, w0: 0, w1: 0, w2: 0 }, { dur: 500 }); later(2300, () => world(0)); later(4700, () => world(1)); later(7100, () => world(2)); } else world(2); }
     if (i === 6) { const go = () => { setLaw(WLD, 'real', 1800, 1200); v.to({ now: 1 }, { dur: 800 }); };
       if (ctx.still || WLD.state === 'real' || String(WLD.state) === '1,1') go(); else { world(2, down ? 900 : 0); later(down ? 1900 : 900, go); } }                 // a fast reader sees the law first, too
-    if (i === LAST) play(false);
-    ctx.describe(['', '', 'Sweden: 58 of 100 moves placed in the right county if every county gets the same share.', 'Sweden: 74 of 100 with shares by size.', 'Sweden: 85 of 100 with size divided by distance.', 'The world: 12, 13 and 21 of 100 people in the right country.', 'Everybody where they really live: the ring of the United States fills, India empties.', ''][i] || 'Sweden and the world');
+    if (i === LAST) return play(false);
+    ctx.describe(['', '', 'Sweden: 58 of 100 moves placed in the right county if every county gets the same share.', 'Sweden: 74 of 100 with shares by size.', 'Sweden: 85 of 100 with size divided by distance.', 'The world: 12, 13 and 21 of 100 people in the right country.', 'Everybody where they really live: the ring of the United States fills, India empties.'][i]);
   }
   const spotAll = () => P.forEach(spot);
 

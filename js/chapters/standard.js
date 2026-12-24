@@ -46,7 +46,7 @@ export default async function (ctx) {
   function layout() {
     const b = ctx.box, ph = ctx.phone, co = ctx.compact, side = ph ? 76 : co ? 128 : 150, gap = ph ? 60 : co ? 84 : 116, thin = ph ? 22 : 30, half = b.h / 2 - gap / 2, wide = b.h / 2 - thin / 2, head = ph ? 58 : co ? 74 : 96;
     const L = Math.min((wide - head) / 0.692, (wide - (ph ? 20 : 28)) / 0.88);
-    Q = { side, x0: b.x + side, W: b.w - side, cy: b.cy, gap, thin, half, head, L, u1: L / 17.74, k: v.k, num: ph ? 25 : co ? 34 : 46, name: ph ? 15 : 21, small: ph ? 12.5 : 14 };
+    Q = { side, x0: b.x + side, W: b.w - side, cy: b.cy, gap, thin, half, head, L, u1: L / 17.74, k: v.k, num: ph ? 25 : co ? 34 : 46, name: ph ? 15 : 21, small: ph ? 13 : 14 };
   }
   const X = [new Float64Array(N + 1), new Float64Array(N + 1)], T = [0, 0], part = [new Float64Array(N), new Float64Array(N)]; // edges of the bars in 0..1, totals, contributions by age
   function measure() {
@@ -152,7 +152,11 @@ export default async function (ctx) {
       const str = hidden ? String(Math.round(clamp((v.beads * 3400 - 900) / (165 * [12, 5][i] + 500)) * [12, 5][i])) : fmt.num(T[i], 1), name = hidden ? ['Country A', 'Country B'][i] : P[S[i].id].name, size = fit(g, name, Q.name, Q.x0 - ctx.box.x - (ctx.phone ? 6 : 10));
       const sub = v.fall > 0.5 ? '' : hidden ? 'of 1,000 died' : ctx.phone ? 'per 1,000' : 'deaths per 1,000', yn = up ? end - 10 - Q.small * 1.25 * (sub ? 1 : 0) : end + n * 0.86 + 6;
       text(g, str, x, yn, { size: n, weight: 700, face: 'display', color: theme.ink, align, halo: theme.ground }); if (sub) text(g, sub, x, yn + Q.small * 1.35, { size: Q.small, color: theme.ink2, weight: 500, halo: theme.ground });
-      const y = up ? yn - n * 0.92 : yn + Q.small * 1.35 + Q.name * 1.2; text(g, name, x, y, { size, weight: 700, color: theme.ink, align, halo: theme.ground });
+      const y = up ? yn - n * 0.92 : yn + Q.small * 1.35 + Q.name * 1.2;
+      if (size < Q.name * (ctx.phone ? 0.87 : 0.75)) { // a long name takes two or three lines
+        const z = ctx.phone ? 13 : 16, room = Q.x0 - ctx.box.x + 8; g.font = font(z, 700); const rows = name.split(' ').reduce((l, w) => { const s = l[l.length - 1]; if (s && g.measureText(s + ' ' + w).width < room) l[l.length - 1] = s + ' ' + w; else l.push(w); return l; }, []);
+        rows.forEach((s, j) => text(g, s, x, y + (up ? j - rows.length + 1 : j) * z * 1.2, { size: z, weight: 700, color: theme.ink, align, halo: theme.ground }));
+      } else text(g, name, x, y, { size, weight: 700, color: theme.ink, align, halo: theme.ground });
       if (st.guess === i && v.fall < 0.5 && ctx.step < 2) { const yy = up ? y - Q.name * 1.1 : y + Q.name * 1.05; text(g, 'your guess', x, yy, { size: Q.small, weight: 700, color: theme.you }); }
     }
     g.restore();
@@ -230,8 +234,8 @@ export default async function (ctx) {
     ctx.describe(`Deaths per 1,000 people, by the UN’s estimates for ${YEAR}: ${a.name} ${fmt.num(rate(a.id, a.id))}, ${b.name} ${fmt.num(rate(b.id, b.id))}. With the ages of ${P[std0()].the}: ${fmt.num(rate(a.id, std0()))} and ${fmt.num(rate(b.id, std0()))}.`);
   }
   function answer(g) {
-    if (ctx.step !== LAST) return; const q = meet(), ph = ctx.phone, x = Q.x0 + (ph ? 14 : 24), y = edge(0) - (S[0].h.v[N - 1] * Q.k) * 0.58, size = ph ? 14 : ctx.compact ? 16 : 20; if (!q || st.far < q.at) return;
-    const [hi, lo] = q.top ? [st.ids[1], st.ids[0]] : st.ids, where = Math.abs(q.at - 2 / 3) < 0.012 ? 'Just past two thirds of the way' : `${Math.round(q.at * 100)}% of the way`, lines = [`${where},`, `${P[hi].the} comes out`, `below ${P[lo].the}.`]; lines.forEach((s, j) => text(g, s, x, y + (j - 1) * size * 1.25, { size, weight: 700, color: theme.ink, halo: theme.ground, alpha: v.sky }));
+    if (ctx.step !== LAST) return; const q = meet(), ph = ctx.phone, x = Q.x0 + (ph ? 14 : 24), top = edge(0) - S[0].h.v[N - 1] * Q.k, size = ph ? 14 : ctx.compact ? 16 : 20; if (!q || st.far < q.at) return;
+    const [hi, lo] = q.top ? [st.ids[1], st.ids[0]] : st.ids, where = Math.abs(q.at - 2 / 3) < 0.012 ? 'Just past two thirds of the way' : `${Math.round(q.at * 100)}% of the way`, lines = [`${where},`, `${P[hi].the} comes out`, `below ${P[lo].the}.`]; g.font = font(size, 700); if (g.measureText(lines[1]).width > Q.x0 + Q.W - x - (ph ? 20 : 40)) lines.splice(1, 2, P[hi].the, `comes out below ${P[lo].the}.`); if (g.measureText(lines[2]).width > Q.x0 + Q.W - x - 8) lines.splice(0, 3, P[hi].the[0].toUpperCase() + P[hi].the.slice(1), 'comes out below', `${P[lo].the}.`); lines.forEach((s, j) => text(g, s, x, top + (S[0].h.v[N - 1] * Q.k > 160 ? S[0].h.v[N - 1] * Q.k * 0.42 - size * 1.25 : size * 1.4) + j * size * 1.25, { size, weight: 700, color: theme.ink, halo: theme.ground, alpha: v.sky }));
   }
 
   const hint = ctx.add('div', { class: 'hint' }, 'drag the cloth');

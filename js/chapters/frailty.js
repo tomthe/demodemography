@@ -88,7 +88,7 @@ export default async function (ctx) {
   ui.choice(ctx.controls('.size'), { label: 'People aged 105 in each study', options: [[300, '300'], [1000, '1,000'], [3800, '3,800']], value: 300, on: n => { st.n = +n; runs(); fan(0); } });
   runs();
   const fan = delay => { v.set({ fan: 0 }); v.to({ fan: OLD.n }, { dur: 2600, delay, ease: t => t }); };
-  const box = ctx.controls('.play'), again = () => { v.to({ ka: p.k, za: p.z, sa: p.s, hi: Math.max(1.95, LN(p.k * p.z) + 0.3) }, { dur: 260, ease: 'out' }); go(groups(p), { dur: 260, ease: 'out' }); };
+  const box = ctx.controls('.play'), tell = () => { const q = meanAB(85, p.k, p.z, p.s) / meanAB(85, 1, AB.zB, AB.share) - 1; ctx.describe(`Two groups with sliders for group A. At 85 its death rate is ${fmt.num(Math.abs(q) * 100, 0)}% ${q < 0 ? 'below' : 'above'} that of B.`); }, again = () => { tell(); v.to({ ka: p.k, za: p.z, sa: p.s, hi: Math.max(1.95, LN(p.k * p.z) + 0.3) }, { dur: 260, ease: 'out' }); go(groups(p), { dur: 260, ease: 'out' }); };
   const knobs = [
     ui.range(box, { label: 'Everyone in A: times the risk in B', min: 1, max: 2, step: 0.05, value: p.k, format: x => fmt.num(x, 2), on: x => { p.k = x; again(); } }),
     ui.range(box, { label: 'The frail in A: times the risk of its robust', min: 2.5, max: 12, step: 0.1, value: p.z, format: x => fmt.num(x, 1), on: x => { p.z = x; again(); } }),
@@ -230,11 +230,11 @@ export default async function (ctx) {
     if (b < 0) ctx.tip.hide(); else ctx.tip.show(q.x, q.y, `<b>${fmt.num(Math.exp(Z.v[b]), 1)} times</b> the average risk, for life. Dies at ${Math.floor(T.v[b])}.`);
   }, leave() { ctx.tip.hide(); } });
 
-  const SAY = ['Life lines of 1,000 people from the age of 50, in two lanes. The lines of the frail end sooner, and the average risk of those still alive sinks.', 'The same lanes, tilted into straight ramps of a rising death rate. The rate of the crowd bends from the upper ramp to the lower one.', 'Two hundred lanes, one for each person. The upper lanes empty first. A hill of those still alive moves down with age.', 'Death rates of French women born 1881 to 1890. They bend away from Gompertz’s straight line after 95 and follow the curve of the model.', 'A hundred simulated studies of people aged 105 and over, each a line. Many cannot tell a rising risk from a level one.', 'Two groups. The average risk in A starts above that in B and falls below it at 84.', 'Two groups with sliders for group A.'];
+  const SAY = ['Life lines of 1,000 people from the age of 50, in two lanes. The lines of the frail end sooner, and the average risk of those still alive sinks.', 'The same lanes, tilted into straight ramps of a rising death rate. The rate of the crowd bends from the upper ramp to the lower one.', 'Two hundred lanes, one for each person. The upper lanes empty first. A hill of those still alive moves down with age.', 'Death rates of French women born 1881 to 1890. They bend away from Gompertz’s straight line after 95 and follow the curve of the model.', 'A hundred simulated studies of people aged 105 and over, each a line. Many cannot tell a rising risk from a level one.', 'Two groups. The average risk in A starts above that in B and falls below it at 84.'];
   return {
     resize() { const b = ctx.box, ph = ctx.phone; l = b.x + (ph ? 24 : 42); rgt = b.r - (ph ? 0 : 6); top = b.y + (ph ? 12 : 16); base = b.b - (ph ? 22 : 32); },
     step(i, prev) {
-      const jump = prev < 0 || Math.abs(i - prev) > 1, on = (...s) => (s.includes(i) ? 1 : 0), dur = prev === 4 && i === 5 ? 1200 : i === 4 || prev === 4 ? 1500 : 1700; ctx.tip.hide(); ctx.describe(SAY[i]);
+      const jump = prev < 0 || Math.abs(i - prev) > 1, on = (...s) => (s.includes(i) ? 1 : 0), dur = prev === 4 && i === 5 ? 1200 : i === 4 || prev === 4 ? 1500 : 1700; ctx.tip.hide(); i === 6 ? tell() : ctx.describe(SAY[i]);
       const view = i === 6 ? { ...VIEW[6], hi: Math.max(1.95, LN(p.k * p.z) + 0.3) } : VIEW[i]; jump ? v.set(view) : v.to(view, { dur, delay: i === 1 ? 500 : 0 });
       const layout = i === 0 ? twoLanes(LANE) : i === 1 ? twoLanes(0.27) : i < 5 ? manyLanes() : groups(i === 5 ? { k: 1, z: AB.zA, s: AB.share } : p); // the lanes of step 4 are out of sight
       if (jump) { Z.set(layout[0]); T.set(layout[1]); } else go(layout, { dur: i === 6 || prev === 6 ? 900 : 1500, delay: i === 1 ? 500 : i === 2 ? 300 : 0, stagger: i === 2 ? k => Math.abs(k - N / 2) * 2 : 0 });

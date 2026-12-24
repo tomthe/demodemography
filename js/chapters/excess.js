@@ -316,8 +316,8 @@ export default async function (ctx) {
   }
   ctx.onPointer({
     move(p) { ctx.cursor(inPaper(p) ? 'crosshair' : hit(p) >= 0 ? 'ew-resize' : ''); peek(p); }, leave() { ctx.tip.hide(); },
-    grab(p) { if (inPaper(p)) { S.drag = false; pull(p); return true; } held = hit(p); return held >= 0; },
-    drag(p) { if (ctx.step === 2) pull(p); else if (held >= 0) { post(held, week(p)); ctx.tip.hide(); } }, drop() { S.drag = false; held = -1; }, tap(p) { peek(p); },
+    grab(p) { S.from = p.touch ? p.x : null; if (inPaper(p)) { S.drag = false; if (!p.touch) pull(p); return 'x'; } held = hit(p); return held >= 0 && 'x'; },
+    drag(p) { if (S.from != null && Math.abs(p.x - S.from) < 8) return; S.from = null; if (ctx.step === 2) pull(p); else if (held >= 0) { post(held, week(p)); ctx.tip.hide(); } }, drop() { S.drag = false; held = -1; }, tap(p) { peek(p); },
   });
 
   // ---------------------------------------------------------------- choreography

@@ -242,6 +242,7 @@ export default async function (ctx) {
   function show(C, dur) { st.left = C; rate.to(C.tfr, { dur }); gx.to(C.x, { dur }); gy.to(C.y, { dur }); ga.to(C.a, { dur }); v.to({ bot: Math.min(0.9, Math.min(...C.tfr) - 0.12), cap: Math.max(3.05, Math.max(...C.tfr) + 0.05) }, { dur }); }
 
   // ---------------------------------------------------------------- pointer
+  let touched = -1;
   const inModel = () => v.target('real') < 0.5, inside = p => p.x > L.X0 && p.x < L.r && p.y > L.top && p.y < L.base;
   ctx.onPointer({
     move(p) {
@@ -250,10 +251,10 @@ export default async function (ctx) {
       const w = (p.x - L.X0) / L.p - (L.a0 + (L.low - p.y) / L.p), i = Math.round((w + 45) * PER - 0.5), m = M.women[i]; if (!m || v.sweep < T) return ctx.tip.hide(); st.hover = i;
       const a = M.births.flatMap((b, j) => (b.i === i && M.keep[j] ? [Math.floor(M.t[j] - b.w)] : [])); ctx.tip.show(p.x, p.y - 8, a.length > 1 ? `Two children, at ${a[0]} and ${a[1]}` : a.length ? `One child, at ${a[0]}` : 'No children');
     },
-    leave() { st.hover = -1; ctx.cursor(''); ctx.tip.hide(); },
+    leave() { if (ctx.now === touched) return; st.hover = -1; ctx.cursor(''); ctx.tip.hide(); }, // a finger leaves right after its tap
     grab(p) { if (!inModel() || v.target('cutA') < 1 || !inside(p) || Math.abs(p.x - x(v.cut + 1)) > L.p + (p.touch ? 18 : 12)) return false; ctx.tip.hide(); return true; },
     drag(p) { const c = clamp((p.x - L.X0) / L.p - 1, 0, T - BIN); v.set({ cut: c }); if (ctx.step === LAST) year.set(Math.round(c + 1)); },
-    tap(p) { if (!inModel()) probe(p); },
+    tap(p) { if (!inModel()) { probe(p); touched = ctx.now; } },
   });
   function probe(p) {
     const two = v.target('duo') > 0.5, qs = two ? halves : [full], n = qs.findIndex(q => p.x > q.x - 10 && p.x < q.r + 10 && p.y > q.y - 20 && p.y < q.b + 10); if (n < 0) return ctx.tip.hide();
@@ -263,6 +264,8 @@ export default async function (ctx) {
 
   function describe() {
     const i = ctx.step; ctx.describe(i === 0 ? 'An invented country: each woman is a line rising with her age, each birth a dot on it. Below, the births are stacked in columns, two years to a column. All columns are ten births high.'
+      : i === 2 ? 'The births of year 23 light up twice: along the lives, where five women have ten children, and in the column of that year, where eight births stand for five women, 1.6 each.'
+      : i === 3 ? 'The same country in year 47. The columns are ten births high again, 25% more than in year 23, and the headline reports a baby boom. The 25 births that never came stay missing.'
       : i < 4 ? 'The same women, but for twenty years of birth each generation has its children 13 weeks later than the one before. The columns sink from ten births to eight and fill up again; a bracket marks 25 births that never came. Along the lives every woman still has two children.'
       : i === 4 ? 'Total fertility rate of Sweden, 1960 to 2024: 2.48 in 1964, 1.60 in 1978, 2.14 in 1990, 1.51 in 1999, 1.43 in 2024. The reader’s guess for the generations lies over it.'
       : i === 5 ? 'Sweden: the yearly rate goes up and down between 2.5 and 1.4, while the children per woman of each generation born 1940 to 1974 form a flat line close to 2.'
@@ -274,7 +277,7 @@ export default async function (ctx) {
   return {
     resize: layout,
     step(i, prev) {
-      const model = i < 4 || i === LAST, near = Math.abs(i - prev) === 1 && prev >= 0;
+      ctx.tip.hide(); const model = i < 4 || i === LAST, near = Math.abs(i - prev) === 1 && prev >= 0;
       if (i === 0 && prev < 0) { v.set({ sweep: 0 }); v.to({ sweep: T + 7 }, { dur: 6400, ease: 'linear' }); } else if (i > 0 && v.target('sweep') !== v.sweep) v.to({ sweep: T + 7.001 }, { dur: 500, ease: 'out' });
       if (i === LAST) pull(near ? 1200 : 900); else v.to({ s: i === 0 ? 0 : 0.25, q: 2 }, { dur: i === 1 ? 3200 : 900, delay: i === 1 ? 300 : 0 });
       if (i === LAST) year.set(CUT + 1);

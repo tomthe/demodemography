@@ -9,3 +9,4 @@
 #old .why { display: grid; margin: 14px 0; }
 #old .answer { visibility: hidden; }
 #old .answer.on { visibility: visible; }
+#old .stage { touch-action: pan-y; }

@@ -1,1 +1,2 @@
 #censor .mine { color: var(--you); font-weight: 700; }
+#censor .stage { touch-action: pan-y; }

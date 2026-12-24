@@ -80,7 +80,7 @@ export default async function (ctx) {
     g.setLineDash([]);
     if (me != null) {
       const y1 = Y(hi(me, t)), h = Y(lo(me, t)) - y1; g.globalAlpha = v.you * s.v.a; g.fillStyle = theme.you; g.fillRect(cx - gut, y1 - 1, -s.m.v[me] * half - 5, h + 1); g.fillRect(cx + gut, y1 - 1, s.f.v[me] * half + 5, h + 1);
-      const str = `You, born ${born(me, t)}`, size = ctx.phone ? 15 : 17; g.font = font(size, 700); text(g, str, Math.min(cx + gut + s.f.v[me] * half + 12, ctx.W - 10 - g.measureText(str).width), y1 + h / 2 + 5, { size, weight: 700, color: theme.you, halo: theme.ground, haloWidth: 6 });
+      const str = `You, born ${born(me, t)}`, size = ctx.phone ? 15 : 17; g.font = font(size, 700); text(g, str, Math.min(cx + gut + s.f.v[me] * half + 12, ctx.W - (ctx.compact ? 18 : 34) - g.measureText(str).width), y1 + h / 2 + 5, { size, weight: 700, color: theme.you, halo: theme.ground, haloWidth: 6 });
     }
     if (hover?.s === s && !v.dots) { const k = hover.k, y1 = Y(hi(k, t)), h = Y(lo(k, t)) - y1; g.globalAlpha = 1; g.strokeStyle = theme.ink; g.lineWidth = 2; g.strokeRect(cx - gut - s.m.v[k] * half - 1, y1 - 1, s.m.v[k] * half + 2, h + 1); g.strokeRect(cx + gut - 1, y1 - 1, s.f.v[k] * half + 2, h + 1); }
     g.restore();
@@ -113,6 +113,7 @@ export default async function (ctx) {
     for (const side of [-1, 1]) { const q = L.filter(l => l.side === side).sort((p, r) => p.y - r.y); let last = -1e9; for (const l of q) { const hgt = l.t.length * lead; l.ty = Math.max(l.y - hgt / 2 + size * 0.8, last + gap + size * 0.8); last = l.ty + hgt - size * 0.8; } }
     for (const l of L) {
       const free = l.side > 0 ? ctx.W - (ctx.compact ? 26 : 34) - l.w : 8 + l.w, stay = x => (l.side > 0 ? Math.min(x, free) : Math.max(x, free)), edge = solo ? cx + l.side * (gut + half + (ctx.phone ? -2 : 0)) : cx + l.side * half * 0.62, reach = ctx.phone ? 22 : ctx.compact ? 40 : 130, far = stay(l.side > 0 ? Math.max(l.x + (ctx.phone ? 16 : 26), Math.min(edge, l.x + reach)) : Math.min(l.x - (ctx.phone ? 16 : 26), Math.max(edge, l.x - reach)));
+      if (l.b === UNBORN.b && ctx.phone && far < l.x + 14) { line(g, l.x, Y(l.a0), l.x, Y(l.a1), theme.a('ink', l.k * s.v.a), 2.5); l.t.forEach((str, i) => text(g, str, ctx.W - 26, Y(l.a1) - 7 - (l.t.length - 1 - i) * lead, { size, weight: 600, color: theme.ink, align: 'right', halo: theme.ground, alpha: l.k * s.v.a })); continue; } // no room beside the bars
       g.save(); g.globalAlpha = l.k * s.v.a; const midY = l.ty + ((l.t.length - 1) * lead) / 2 - size * 0.33;
       line(g, l.x, Y(l.a0), l.x, Y(l.a1), theme.ink, 2.5); g.beginPath(); g.moveTo(l.x, l.y); g.lineTo(lerp(l.x, far, 0.45), l.y); g.lineTo(far - l.side * 6, midY); g.strokeStyle = theme.ink; g.lineWidth = 1.5; g.stroke();
       l.t.forEach((str, i) => text(g, str, far, l.ty + i * lead, { size, weight: 600, color: theme.ink, align: l.side > 0 ? 'left' : 'right', halo: theme.ground, haloWidth: 6 })); g.restore();
@@ -136,7 +137,8 @@ export default async function (ctx) {
   function outline(g) { // second country as an ink contour
     if (!st.vs || ctx.step !== LAST || !C[st.vs]) return; const s = S[0], t = st.year, { cx, half, gut } = geo(s), p = share(st.vs, t), u = half / s.unit;
     for (const [d, arr] of [[-1, p.m], [1, p.f]]) { g.beginPath(); g.moveTo(cx + d * gut, Y(0)); for (let k = 0; k < N; k++) { const x = cx + d * (gut + arr[k] * u); g.lineTo(x, Y(lo(k, t))); g.lineTo(x, Y(hi(k, t))); } g.strokeStyle = theme.ground; g.lineWidth = 4.5; g.stroke(); g.strokeStyle = theme.ink; g.lineWidth = 2; g.stroke(); }
-    const k = 63, x = cx + gut + p.f[k] * u; callout(g, { x, y: Y(k - 0.5), tx: Math.min(ctx.W - 120, x + 60), ty: Y(k) - 40, lines: C[st.vs].name, color: theme.ink, halo: theme.ground, size: 17, align: 'left' });
+    const k = 63, x = cx + gut + p.f[k] * u; const size = ctx.phone ? 15 : 17, lines = C[st.vs].name.split(' ').reduce((l, w) => { const s = l[l.length - 1]; if (s && (s + ' ' + w).length <= 16) l[l.length - 1] = s + ' ' + w; else l.push(w); return l; }, []); g.font = font(size, 600); const wide = Math.max(...lines.map(s => g.measureText(s).width));
+    callout(g, { x, y: Y(k - 0.5), tx: Math.min(ctx.W - (ctx.compact ? 24 : 36) - wide, x + (ctx.phone ? 40 : 60)), ty: Y(k) - 40 - (lines.length - 1) * size, lines, color: theme.ink, halo: theme.ground, size, align: 'left' });
   }
 
   // ---------------------------------------------------------------- controls
@@ -148,12 +150,12 @@ export default async function (ctx) {
   const num = ui.toggle(box, { label: 'Show numbers instead of shares, to see growth', value: false, on: b => { st.abs = b; if (b) { st.vs = ''; vs.set(''); } show(700); } });
   const ro = ctx.add('div', { class: 'readouts' }), R = [ui.readout(ro, {}), ui.readout(ro, {}), ui.readout(ro, {}), ui.readout(ro, {})];
 
-  const placeName = id => (id === 'WLD' ? 'the world' : C[id].name);
+  const placeName = id => (C[id].the || C[id].name);
   function show(dur) {
     const c = C[st.id], t = st.year, y = ctx.you.get(), all = c.cohorts(t - 0.5).n, total = sum(all), med = c.median(t - 0.5), old = c.count(65, Infinity, t - 0.5) / total;
     fill(0, st.id, t, st.abs ? { abs: true, dur } : { abs: false, max: Math.max(0.0125, longest(st.id, share), st.vs ? longest(st.vs, share) : 0), dur });
     R[0].set(fmt.big(total), ctx.phone ? 'people' : `people in ${placeName(st.id)}`); R[1].set(fmt.num(med, 1), 'median age'); R[2].set(fmt.pct(old), ctx.phone ? 'aged 65+' : 'aged 65 or over');
-    const k = y ? Math.floor(t) - y.born : -1; if (k > 0 && k < 100) { const q = sum(all.slice(0, k)) / total; R[3].set(fmt.pct(q, q > 0.99 ? 1 : 0), 'born after you'); } R[3].el.hidden = !(k > 0 && k < 100);
+    const k = y ? Math.floor(t) - y.born : -1; if (k > 0 && k < 100) { const q = sum(all.slice(0, k)) / total; R[3].set(fmt.pct(q, q > 0.99 ? 1 : 0), ctx.phone ? 'younger' : 'born after you'); } R[3].el.hidden = !(k > 0 && k < 100);
     setYear(t); ctx.describe(`Population pyramid of ${placeName(st.id)} on 1 January ${Math.floor(t)}: median age ${fmt.num(med, 1)}, ${fmt.pct(old)} aged 65 or over.`); ctx.invalidate();
   }
   ctx.numbers(() => { const s = S[0], t = Math.floor(s.t), f = C[s.id].pop1(t, 'f'), m = C[s.id].pop1(t, 'm'), rows = []; for (let a = 0; a < 100; a += 5) rows.push([`${a} to ${a + 4}`, fmt.int(sum(m.slice(a, a + 5))), fmt.int(sum(f.slice(a, a + 5)))]); rows.push(['100 and over', fmt.int(m[100]), fmt.int(f[100])]); return { caption: `${C[s.id].name}, 1 January ${t}`, head: ['Age', 'Men', 'Women'], rows }; });

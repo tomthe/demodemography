@@ -287,10 +287,11 @@ export default async function (ctx) {
     st.hover = -1; ctx.tip.show(p.x, p.y, `<b>${q.name}</b><br>${fmt.big(q.in24)} residents came from abroad (${fmt.pct(q.share, q.share < 0.1 ? 1 : 0)})<br>${fmt.big(q.out24)} born here live abroad`);
   }
   const can = p => ctx.step === LAST && Math.hypot(p.x - cx, p.y - cy) < v.win;
+  let touched = -1; // a finger leaves right after its tap
   ctx.onPointer({ // a finger turns the globe sideways and never takes the scrolling away
     move(p) { if (p.touch && ctx.pointer.down) { if (can(p)) twist(p.dx, 0); return; } ctx.cursor(can(p) ? 'grab' : ''); point(p); },
-    leave() { st.hover = -1; ctx.tip.hide(); }, grab(p) { if (p.touch || !can(p)) return false; ctx.cursor('grabbing'); ctx.tip.hide(); return true; }, drag(p) { twist(p.dx, p.dy); }, drop() { ctx.cursor('grab'); },
-    tap(p) { if (ctx.step !== LAST) return point(p); const i = under(p.x, p.y); if (i >= 0 && i !== mine.i) { who.set(C[i].id); open(C[i].id, 1100); } },
+    leave() { if (ctx.now === touched) return; st.hover = -1; ctx.tip.hide(); }, grab(p) { if (p.touch || !can(p)) return false; ctx.cursor('grabbing'); ctx.tip.hide(); return true; }, drag(p) { twist(p.dx, p.dy); }, drop() { ctx.cursor('grab'); },
+    tap(p) { if (ctx.step !== LAST) { point(p); touched = ctx.now; return; } const i = under(p.x, p.y); if (i >= 0 && i !== mine.i) { who.set(C[i].id); open(C[i].id, 1100); } },
   });
 
   ctx.numbers(() => ctx.step === LAST && mine ? { caption: `${st.way === 'came' ? 'Residents of' : 'People born in'} ${C[mine.i].the}${st.way === 'came' ? ' by country of birth' : ' by the country they live in'}, 2024`, head: ['Country', 'People'], rows: mine.all.slice(0, 40).map(p => [C[p.other].name, fmt.int(p.n)]) }

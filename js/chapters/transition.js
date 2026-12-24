@@ -277,7 +277,7 @@ export default async function (ctx) {
   const LEAPS = [[1991, 'China'], [2020, 'India']].map(([y, name]) => ({ y, s: `${y}: ${name}, from ${fmt.pct(share(y - 1), 0)} to ${fmt.pct(share(y), 0)}`, found: false })), look = y => { for (const l of LEAPS) if (Math.abs(y - l.y) < 0.6) l.found = true; };
   function play(g, total) {
     const a = v.play * (1 - smooth(v.race * 3)); if (a < 0.01) return; const c = by[st.id], ph = ctx.phone, x = Fx(2.1); let left = 0; for (const q of C) if (q.f < 2.1) left += q.p;
-    g.save(); g.globalAlpha = a; line(g, x, Fy(100), x, Fy(10), theme.accent, 2); const s = left / total, num = ph ? 27 : ctx.compact ? 40 : Math.min(56, (x - Fx(0) - 16) / 2.7), y = Fy(ph ? (ctx.box.h < 350 ? 34 : 26) : 25), o = { align: 'right', halo: theme.ground };
+    g.save(); g.globalAlpha = a; line(g, x, Fy(100), x, Fy(10), theme.accent, 2); const s = left / total, num = ph ? 27 : ctx.compact ? 40 : Math.min(56, (x - Fx(0) - 16) / 2.7), y = Fy(ph ? (ctx.box.h < 350 ? 30.5 : 26) : 25), o = { align: 'right', halo: theme.ground };
     text(g, fmt.pct(s, s < 0.0095 ? 1 : 0), x - (ph ? 6 : 12), y, { ...o, size: num, weight: 800, face: 'display', color: theme.accent }); (ph ? ['of humanity'] : ['of humanity is', 'left of this line']).forEach((s, i) => text(g, s, x - (ph ? 6 : 12), y + (i + 1) * small * 1.3 + 3, { ...o, size: small, color: theme.ink2 })); text(g, '2.1', x + 6, Fy(100) + axis, { size: axis + 1, weight: 700, color: theme.accent, halo: theme.ground });
     LEAPS.filter(l => l.found).forEach((l, i) => (ph ? text(g, l.s, Fx(9), Fy(100) + 104 + i * 18, { ...o, size: small, weight: 700, color: theme.accent }) : text(g, l.s, x + 14, y + i * big * 1.5, { size: big, weight: 700, color: theme.accent, halo: theme.ground })));
     if (v.year > 2023.5) text(g, 'projection', ctx.W - (ctx.compact ? 26 : 64), Fy(100) + (ph ? 84 : ctx.compact ? 128 : 226), { size: big, weight: 600, color: theme.ink2, align: 'right', alpha: smooth((v.year - 2023) / 2) }); g.restore();
@@ -294,7 +294,7 @@ export default async function (ctx) {
   ui.toggle(box, { label: 'Show every country’s path', value: false, on: b => { st.all = b; } });
 
   // ---------------------------------------------------------------- pointer
-  let grip = null, over = null, held = false;
+  let grip = null, over = null, held = false, touched = -1;
   /** the smallest dot under the pointer, or the nearest one close by */
   const hit = p => { if (v.fold < FOLD || v.race > 0.5) return null; let best = null, least = p.touch ? 22 : 10; for (const c of C) { const d = Math.hypot(c.x - p.x, c.y - p.y) - c.r, q = d < 0 ? c.r / 1e3 - 1 : d; if (q < least) { least = q; best = c; } } return best; };
   const about = c => { const y = Math.round(v.year), k = (c.crises || []).filter(q => q[0] === y).sort((p, q) => q[2] - p[2])[0]; return `<b>${c.name}, ${y}</b><br>${fmt.num(c.f, 1)} children per woman<br>${fmt.num(c.e, 1)} years of life expectancy<br>${fmt.big(c.p)} people${k ? `<br>${k[1]}` : ''}`; };
@@ -307,10 +307,10 @@ export default async function (ctx) {
       if (v.race > 0.9) { const q = racers.find(q => Math.abs(p.y - q.y) < Math.max(4, q.h * 0.8)); q && p.x > Rx(0) - 8 ? ctx.tip.show(p.x, p.y, `<b>${q.c.name}</b><br>${q.open ? `${q.n} years so far, since ${q.from}` : `${q.n} years${q.from ? `, ${q.from} to ${q.from + q.n}` : ', from the 19th century'}`}`) : ctx.tip.hide(); return; }
       over = hit(p); ctx.cursor(over && ctx.step === LAST ? 'grab' : ''); over ? ctx.tip.show(over.x, over.y - over.r, about(over)) : ctx.tip.hide();
     },
-    leave() { over = null; ctx.tip.hide(); ctx.cursor(''); },
+    leave() { if (ctx.now === touched) return; over = null; ctx.tip.hide(); ctx.cursor(''); }, // a finger leaves right after its tap
     grab(p) { if (ctx.step !== LAST) return null; const c = hit(p); if (!c || (p.touch && c.id !== st.id)) return null; if (c.id !== st.id) { st.id = c.id; who.set(c.id); } grip = { x: c.x - p.x, y: c.y - p.y }; held = true; ctx.tip.hide(); ctx.cursor('grabbing'); return true; },
     drag: pull, drop() { ctx.cursor('grab'); },
-    tap(p) { const c = hit(p); if (!c) return ctx.tip.hide(); if (ctx.step === LAST) { st.id = c.id; who.set(c.id); tell(); } ctx.tip.show(c.x, c.y - c.r, about(c)); },
+    tap(p) { touched = ctx.now; const c = hit(p); if (!c) return this.move(p); if (ctx.step === LAST) { st.id = c.id; who.set(c.id); tell(); } ctx.tip.show(c.x, c.y - c.r, about(c)); },
   });
   const hint = ctx.add('div', { class: 'hint' }, 'Pull this dot');
 
@@ -362,7 +362,7 @@ export default async function (ctx) {
       finish(g);
     }
     const y = v.fold > 0 ? Math.round(v.year) : v.pack > 0 ? Math.floor(lerp(v.now, v.ken, v.pack)) : Math.floor(v.now); say(ghost, String(y)); say(count, String(Math.floor(Math.min(v.run, 95)))); ghost.style.opacity = v.race > 0.2 ? 0 : ''; count.style.opacity = v.race > 0.8 ? '' : 0;
-    hint.style.opacity = i === LAST && v.play > 0.95 && !held && v.year < 1950.5 ? 1 : 0; if (!held) { const c = by[st.id]; const low = c.y + 72 > Fy(10); ctx.place(hint, { left: low && ctx.phone ? c.x - 128 : clamp(c.x + 22, 0, W - 150), top: c.y + (low ? (ctx.phone ? 8 : -44) : ctx.phone ? 44 : 34) }); }
+    hint.style.opacity = i === LAST && v.play > 0.95 && !held && v.year < 1950.5 ? 1 : 0; if (!held) { const c = by[st.id]; const low = c.y + (ctx.phone && ctx.box.h < 350 ? 72 : 62) > Fy(10); ctx.place(hint, { left: low && ctx.phone ? c.x - 128 : clamp(c.x + 22, 0, W - 150), top: c.y + (low ? (ctx.phone ? 8 : -37) : ctx.phone ? 40 : 34) }); }
     return busy;
   }
   return { step, frame, resize, you: p => { if (by[p?.country]) { st.id = p.country; who.set(st.id); } } };

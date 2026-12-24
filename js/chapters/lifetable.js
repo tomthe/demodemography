@@ -229,8 +229,8 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- step 8: any table, and the chance to live n more years
-  const TOP = () => (ctx.phone ? 0.72 : 0.84); // where the grips of the two markers are
-  const heapOf = c => pile(c, P, P.H * (ctx.phone ? 0.64 : 0.78));
+  const TOP = () => (ctx.phone ? 0.72 : Math.min(0.84, (P.floor - ctx.box.y - 108) / P.H)); // where the grips of the two markers are: below the line that names the table
+  const heapOf = c => pile(c, P, P.H * (ctx.phone ? 0.64 : TOP() - 0.06));
   function heap(dur = 700) { const h = heapOf(my.c), y = Float64Array.from(h.R, r => r * h.sy); my.r = h.r; if (dur) { hx.to(h.X, { dur }); hy.to(y, { dur }); } else { hx.set(h.X); hy.set(y); } }
   let asked = 0;
   async function table(dur = 700) {
@@ -257,7 +257,7 @@ export default async function (ctx) {
     const wn = text(g, String(n), x, y, { size: z, weight: 800, face: 'display', color: ink }); text(g, `of 100 ${w[0]} aged ${a0}`, x + wn + 10, y - z * 0.4, { size: small ? 15 : 20, weight: 700, color: ink }); text(g, `live ${my.more === 1 ? 'one more year' : (my.more === 10 ? 'ten' : my.more) + ' more years'}`, x + wn + 10, y - z * 0.4 + (small ? 18 : 25), { size: small ? 15 : 20, weight: 700, color: ink });
     if (ctx.step === LAST) { const s = `Ages at death in the life table of ${my.name}, ${my.year}. ${n} of 100 ${w[0]} aged ${a0} live ${my.more} more ${my.more === 1 ? 'year' : 'years'}.`; if (s !== told) ctx.describe((told = s)); }
     const who = `${my.name}, ${my.year}, ${my.sex === 'b' ? 'both sexes' : w[0]}`, src = my.id === 'SWE' || my.id === 'FRA' ? '' : ', UN estimate'; text(g, who + (future ? ', projection' : src), x + 1, y + (small ? 23 : 34), { size: P.f, color: ink2 });
-    if (even) { const o = my.sex === 'f' ? `For men it is ${my.even.m}.` : my.sex === 'm' ? `For women it is ${my.even.f}.` : ''; text(g, `At ${a0}, ten more years are an even bet. ${small ? '' : o}`, x + 1, y + (small ? 43 : 66), { size: small ? 14 : 20, weight: 700, color: ink }); }
+    if (even) { const o = my.sex === 'f' ? `For men it is ${my.even.m}.` : my.sex === 'm' ? `For women it is ${my.even.f}.` : ''; text(g, `At ${a0}, ten more years are an even bet.`, x + 1, y + (small ? 43 : 66), { size: small ? 14 : 20, weight: 700, color: ink }); if (!small) text(g, o, x + 1, y + 92, { size: 20, weight: 700, color: ink }); }
     wedge(g, P, my.c.e0, 1, { num: fmt.num(my.c.e0, 1), label: 'life expectancy at birth' }); g.restore();
   }
 
