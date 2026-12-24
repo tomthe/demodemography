@@ -2,7 +2,7 @@
 // All pictures are one strip of weeks. Wound up it is a clock (one turn a year, zero deaths in the centre), unrolled it is a curve, and `place` below knows every state between.
 // The excess is the cream area above the expected line. Four published ways to draw that line: average, trend, ageing, ageing and progress (see the maths block).
 
-import { clamp, lerp, ease, fmt, mix, text, block, line, dot, curve, ageStrip, data } from '../kit/index.js';
+import { clamp, lerp, ease, fmt, mix, font, text, block, wrap, line, dot, curve, ageStrip, data } from '../kit/index.js';
 
 const DAY = 864e5, START = Date.UTC(2010, 0, 4), I0 = 260, Y0 = 2015, Y1 = 2026, I2020 = 521, NE = 418;   // week I0 = 2015-W01; expected lines run over the NE weeks to the end of 2022
 const BASE = [2015, 2016, 2017, 2018, 2019], BANDS = [101, 95, 90, 85, 80, 75, 70, 65, 60, 50, 40, 25];
@@ -71,11 +71,13 @@ export default async function (ctx) {
   tell();
 
   // ---------------------------------------------------------------- geometry
-  let F, ring, big;                                      // F: the flat chart, ring: the big clock
+  let F, ring, big, slim;                                // F: the flat chart, ring: the big clock, slim: little room beside it
   function resize() {
     const b = ctx.box, p = ctx.compact, head = p ? (ctx.phone ? 90 : 96) : 122;
     F = { x0: b.x + (p ? 34 : 50), x1: b.r, top: b.y + head, b: b.b - (p ? 22 : 34) };
-    const R = Math.min(b.w / 2, b.h / 2) - (p ? 14 : 26); ring = { x: p ? (ctx.phone ? b.cx : b.cx + 60) : b.r - R - 104, y: b.cy, R, s: R / 28000 }; big = ctx.phone ? 30 : p ? 42 : Math.min(62, b.w * 0.07); cells();
+    let R = Math.min(b.w / 2, b.h / 2) - (p ? 14 : 26), x = p ? (ctx.phone ? b.cx : b.cx + 60) : Math.min(b.r - R - 104, ctx.W - 167 - 0.964 * R);   // the longest note must end before the rail
+    slim = !p && x - b.x < 0.707 * R + 128; if (slim) { R = Math.min(R, (ctx.W - b.x - 240) / 1.67); x = ctx.W - 110 - 0.964 * R; }   // else November would stand behind the headline: the notes get narrower, and the clock moves to the right
+    ring = { x, y: b.cy, R, s: R / 28000 }; big = ctx.phone ? 30 : p ? 42 : Math.min(62, b.w * 0.07); cells(); if (ctx.step === TEAM) v.set({ foot: FOOT() });
   }
   const X = u => lerp(F.x0, F.x1, (u - v.u0) / (v.u1 - v.u0)), floor = () => lerp(F.top, F.b, v.foot), Y = d => lerp(floor(), F.top, (d - v.lo) / (v.hi - v.lo));
   /** where a week lands: u = calendar time in years, d = deaths. k = 0 wound up, k = 1 flat; between them the strip is a spring that opens */
@@ -166,7 +168,7 @@ export default async function (ctx) {
   const at = (u, d) => [ring.x + ring.s * d * Math.sin(u * 2 * Math.PI), ring.y - ring.s * d * Math.cos(u * 2 * Math.PI)];
   function note(g, u, d, r, lines, a) {                                                              // a label outside the ring, on the ray of its week
     if (a < 0.01) return; const p = at(u, d), right = Math.sin(u * 6.2832) > 0, b = ctx.box, c = ctx.compact, q = c ? [right ? b.r - 24 : b.x + 24, right ? b.y + 50 : b.b - 40] : at(u, r); g.save(); g.globalAlpha = a;   // on small stages in the corner of the stage
-    line(g, ...p, ...q, theme.ink, 1.5); dot(g, ...p, 4, theme.ink, theme.ground); const x = c ? (right ? b.r : b.x) : q[0] + (right ? 6 : -6), y = c ? (right ? b.y + 24 : b.b - 22) : q[1] + 5;
+    line(g, ...p, ...q, theme.ink, 1.5); dot(g, ...p, 4, theme.ink, theme.ground); const x = c ? (right ? b.r : b.x) : q[0] + (right ? 6 : -6), y = c ? (right ? b.y + 24 : b.b - 22) : right ? Math.min(q[1] + 5, ring.y - 0.26 * ring.R + 6 - 18 * lines.length) : q[1] + 5;   // above the name of March
     lines.forEach((s, i) => T(g, s, x, y + i * (c ? 16 : 18), { size: i ? (c ? 13 : 14) : 17, weight: i ? 500 : 700, color: i ? theme.ink2 : theme.ink, align: right !== c ? 'left' : 'right', halo: theme.ground })); g.restore();
   }
   function axes(g) {
@@ -229,13 +231,13 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- the published answers
-  const FOOT = () => (ctx.H < 360 ? 0.24 : ctx.compact ? 0.4 : 0.36), TEAMS0 = () => (S.green ? 6500 : 5700), OWN0 = () => (S.green ? 6400 : BEAT(4));   // how far the chart above shrinks; when the first team arrives; how long our own numbers stand at the top
+  const tight = () => ctx.compact || ctx.H < 640, FOOT = () => (ctx.H < (ctx.compact ? 400 : 640) ? 0.24 : ctx.compact ? 0.4 : 0.36), TEAMS0 = () => (S.green ? 6500 : 5700), OWN0 = () => (S.green ? 6400 : BEAT(4));   // how far the chart above shrinks; when the first team arrives; how long our own numbers stand at the top
   /** where a ruler's answer comes from: the middle of its tallest week, above the line or (ageing alone) below it */
   function crest(L, sum) { let m = two[0], best = -Infinity; for (let j = two[0]; j < two[1]; j++) { const d = Math.sign(sum) * (C.wk[j].d - L[j]); if (d > best) { best = d; m = j; } } return [X(C.wk[m].u), Y((C.wk[m].d + L[m]) / 2)]; }
   const CREST = Object.fromEntries(RULERS.map(([r]) => [r, line4(r)]));
   function fall(g, k, from, to, r, color) { if (k <= 0) return; const e = ease.inOut(k); dot(g, lerp(from[0], to[0], ease.out(k)), lerp(from[1], to[1], e), lerp(8, r, e), mix(theme.ink, color, clamp(e * 3 - 2)), theme.ground); }
   function scale(g) {
-    if (v.rows < 0.01) return; const b = ctx.box, p = ctx.compact, tt = S.tt, T0 = TEAMS0(), top = lerp(F.top, F.b, FOOT()) + (p ? 40 : 66), foot = b.b - (p ? 33 : 74), s = p ? 13 : 16, x = d => lerp(b.x + (p ? 4 : 10), b.r - 8, (d + 20000) / 240000), n = TEAMS.length, gap = (foot - top) / (n + 0.4), y = i => top + gap * (i + 0.6), mine = S.green ? mineTotal() : NaN;
+    if (v.rows < 0.01) return; const b = ctx.box, p = tight(), tt = S.tt, T0 = TEAMS0(), top = lerp(F.top, F.b, FOOT()) + (p ? 40 : 66), foot = b.b - (p ? 33 : 74), s = p ? 13 : 16, x = d => lerp(b.x + (p ? 4 : 10), b.r - 8, (d + 20000) / 240000), n = TEAMS.length, gap = (foot - top) / (n + 0.4), y = i => top + gap * (i + 0.6), mine = S.green ? mineTotal() : NaN;
     g.save(); g.globalAlpha = v.rows; line(g, x(-20000), foot, x(220000), foot, theme.ink3, 1.5);
     for (const d of [0, 50000, 100000, 150000, 200000]) { line(g, x(d), foot, x(d), top - 4, theme.rule, 1); T(g, fmt.int(d), x(d), foot + s + 3, { size: p ? 13 : 14, color: theme.ink2, align: 'center' }); }
     if (!p) T(g, 'excess deaths', b.x, top - 14, { size: 15, weight: 600, color: theme.ink }); else T(g, b.w < 400 ? 'on the line: our four rulers' : 'on the line: ageing, ageing and progress, trend, average', b.cx, foot + 32, { size: 13, color: theme.ink2, align: 'center', alpha: v.rows * clamp((tt - BEAT(0) - 950) / 250) });
@@ -273,7 +275,7 @@ export default async function (ctx) {
     }
     for (const id in grid) {                                                                          // names last, so that no neighbour's winter lies on them
       const q = grid[id], { avg } = ALL[id]; g.globalAlpha = words * (hot && hot !== id ? 0.4 : 1);
-      const size = ctx.compact ? 13 : 14, done = clamp((v.cal - 157) / 12); T(g, names[id], q.x, q.foot, { size: names[id].length > 11 ? 13 : size, weight: 600, align: 'center', halo: theme.ground }); if (done) { g.globalAlpha *= done; T(g, `${fmt.signed(100 * avg)}%`, q.x, q.foot + size + 3, { size, color: theme.ink2, align: 'center', halo: theme.ground }); }
+      const size = ctx.compact ? 13 : 14, done = clamp((v.cal - 157) / 12); T(g, names[id], q.x, q.foot, { size: names[id].length > 11 ? 13 : size, weight: 600, align: 'center', halo: theme.ground, max: q.w * 1.2 }); if (done) { g.globalAlpha *= done; T(g, `${fmt.signed(100 * avg)}%`, q.x, q.foot + size + 3, { size, color: theme.ink2, align: 'center', halo: theme.ground }); }
     }
     g.globalAlpha = words; const k = ALL.DEU.K[clamp(n - 1, 0, 156)], sp = grid.ESP, done = v.cal >= 157, d = new Date(START + (7 * k.i + 3) * DAY).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
     const s = ctx.phone ? 20 : ctx.compact ? 28 : 40; T(g, done ? '2020 to 2022' : d, ctx.box.x, ctx.box.y + s * 0.7, { size: s, weight: 800, face: 'display' }); T(g, ctx.phone ? ctx.box.w < 330 ? 'twelve of 32 in Europe; cream: above average' : '12 of 32 in Europe; cream: above the average of 2015 to 2019' : `32 countries in Europe${ctx.compact ? '' : ' with weekly counts'}; cream: more deaths than the average of 2015 to 2019`, ctx.box.x, ctx.box.y + s * 0.7 + (ctx.phone ? 16 : 23), { size: ctx.phone ? 13 : 14.5, color: theme.ink2 });
@@ -292,19 +294,19 @@ export default async function (ctx) {
   const mix4 = () => { const r = []; for (let j = 0; j < NE; j++) { const k = C.wk[j]; r.push(C.a[k.w] * (S.age ? C.R[k.y] : 1) * Math.exp(-pace() * (k.y - 2017))); } return r; };
   function rule(dur = 500) { E.to(mix4(), { dur }); }
   function post(e, x) { let [a, b] = [S.from, S.to - 1]; e ? (b = x) : (a = x); if (a > b) e ? (a = b) : (b = a); S.from = a; S.to = b + 1; posts[0].set(a); posts[1].set(b); }
-  let asked = 0;
-  async function go(id) {
-    const t = ++asked, c = id === 'DEU' ? DE : Object.assign(weeks(W, id), ages(await data.country(id))); if (t !== asked) return;
-    C = c; S.id = id; if (ctx.step !== LAST) return; const [lo, hi] = span(); v.set({ lo, hi }); E.set(mix4()); v.set({ run: 400 }); ctx.invalidate();
+  async function go(id, mine) {
+    const c = id === 'DEU' ? DE : Object.assign(weeks(W, id), ages(await data.country(id))); if (!mine() || ctx.step !== LAST) return;   // the other steps are about Germany; back in the last one the country is asked for again
+    C = c; S.id = id; const [lo, hi] = span(); v.set({ lo, hi }); E.set(mix4()); v.set({ run: 400 }); ctx.invalidate();
   }
   const span = () => (C === DE ? [10000, 30000] : [C.M * 0.5, Math.max(C.M * 1.75, C.max * 1.05)]);
+  const FOUND = ['Almost none. Then you must believe that these years would have brought no progress, although the ten before them did.', 'Almost none. The price: no progress in these years.', 'Almost none. The price: no progress.'];   // narrow stages have room for two lines beside the number
   function play(g) {
     if (ctx.step !== LAST || v.posts < 0.01) return; const [x, q] = above(S.from, S.to), foot = floor(), all3 = S.from === three[0] && S.to === three[1], hit = C === DE && all3 && Math.abs(x) < 9000, p = ctx.phone, sz = p ? 13 : 15;
     const why = S.age ? (S.speed ? `the population aged and death rates fell by ${fmt.num(S.speed, 1)}% a year` : 'the population aged and every risk stayed as it was') : S.speed ? `death rates fell by ${fmt.num(S.speed, 1)}% a year in a population that did not age` : 'every year were the average of 2015 to 2019';
     head(g, plus(x), [], v.posts); g.font = `800 ${big}px Besley`; const w = g.measureText(plus(x)).width, b = ctx.box; g.save(); g.globalAlpha = v.posts;
-    T(g, `${x < 0 && q < 0 ? '−' : '+'}${Math.abs(100 * q).toFixed(1)}%`, b.x + w + (p ? 10 : 18), b.y + big * 0.72, { size: big * 0.5, weight: 700, face: 'display', color: theme.ink2 });
+    if (!hit || !p) T(g, `${x < 0 && q < 0 ? '−' : '+'}${Math.abs(100 * q).toFixed(1)}%`, b.x + w + (p ? 10 : 18), b.y + big * 0.72, { size: big * 0.5, weight: 700, face: 'display', color: theme.ink2 });
     block(g, `deaths in ${data.withThe(names[C.id])}, compared with a line expected if ${why}`, b.x, b.y + big * 0.72 + (p ? 17 : 24), { size: sz, width: hit && !ctx.compact ? b.w * 0.44 : b.w, weight: 600, color: theme.ink2 });
-    if (hit) { const xx = ctx.compact ? b.x + w + (p ? 88 : 150) : b.x + b.w * 0.5, ww = b.r - xx; line(g, xx - (p ? 9 : 14), b.y - (p ? 4 : 0), xx - (p ? 9 : 14), b.y + (p ? 24 : 62), theme.accent, 3); block(g, p ? 'Almost none. The price: no progress in these years.' : 'Almost none. Then you must believe that these years would have brought no progress, although the ten before them did.', xx, b.y + (p ? 6 : 14), { size: p ? 13 : 16, width: ww, weight: 650, color: theme.ink }); }
+    if (hit) { const xx = ctx.compact ? b.x + w + (p ? 24 : 150) : b.x + b.w * 0.5, ww = b.r - xx, fs = p ? 13 : 16, s = FOUND.find(s => !ctx.compact || wrap(g, s, ww, font(fs, 650)).length < 3) || FOUND[2]; line(g, xx - (p ? 9 : 14), b.y - (p ? 4 : 0), xx - (p ? 9 : 14), b.y + (p ? 24 : ctx.compact ? 40 : 62), theme.accent, 3); block(g, s, xx, b.y + (p ? 6 : 14), { size: fs, width: ww, weight: 650, color: theme.ink }); }
     g.globalAlpha = v.posts * clamp((v.k - 0.92) * 12.5);
     [S.from, S.to].forEach((j, e) => { const k = C.wk[Math.min(j, NE - 1)], px = X(e ? C.wk[S.to - 1].u + 0.01 : k.u - 0.01); line(g, px, F.top, px, foot, theme.accent, 2); dot(g, px, F.top, p ? 7 : 8, theme.accent, theme.ground); });
     const x3 = X(2023), stop = theme.ink2; if (!p) T(g, 'no line after 2022', x3 + 10, foot - 14, { size: 14, color: stop, halo: theme.ground });
@@ -363,7 +365,7 @@ export default async function (ctx) {
       if (S.live) v.to({ rows: 1 }, { dur: 400, delay: 850 }); else { E.set(own()); v.set({ small: 0, k: 1, one: 0, exp: 1, posts: 0, paper: 1, grid: 1, foot, rows: 1, u0: win[0], u1: win[1], lo, hi }); yA.set(yA.b); }   // from below or after a jump: all of it at once
     }
     if (i === CLOCK) { E.to(line4('average'), { dur: 500 }); v.set({ run: 157 }); }
-    if (i === LAST) { v.set({ run: 157 }); v.to({ run: 400 }, { dur: 1200, delay: 1500 }); if (pick.value !== C.id) go(pick.value); rule(700); }
+    if (i === LAST) { v.set({ run: 157 }); v.to({ run: 400 }, { dur: 1200, delay: 1500 }); if (pick.value !== C.id) pick.set(pick.value, true); rule(700); }
   }
   function frame() {
     const g = ctx.g, b = ctx.box; g.clearRect(0, 0, ctx.W, ctx.H);
@@ -373,8 +375,8 @@ export default async function (ctx) {
     paper(g); axes(g); strip(g);
     if (v.rows > 0.01) { g.globalAlpha = 0.5 * v.rows * clamp((S.tt - TEAMS0() + 300) / 500); g.fillStyle = theme.ground; g.fillRect(F.x0 - 1, F.top - 4, F.x1 - F.x0 + 2, floor() - F.top + 4); g.globalAlpha = 1; }   // the teams' own lines are not known here: the chart above steps back for them
     dial(g); drawn(g);
-    if (ctx.step === 0) { head(g, String(Math.min(2019, Y0 + Math.floor(v.pen))), ctx.phone ? ['Germany, deaths a week', 'colour: age at death'] : ['Germany', 'deaths a week,', 'coloured by', 'age at death'], 1 - v.k); const a = clamp((v.pen - 4.5) * 2) * (1 - v.one); note(g, 8.5 / 52, MAR, 29600, [fmt.int(Math.round(MAR / 100) * 100), 'a week, early March'], a); note(g, 35.5 / 52, SEP, 24500, [fmt.int(Math.round(SEP / 100) * 100), 'early September'], a); }
-    if (ctx.step === 1) { head(g, '+' + round(FLUX), ctx.phone ? ['19 February to', '22 April 2018'] : ['deaths, 19 February', 'to 22 April 2018,', 'against the four', 'years around it'], v.one); note(g, 9.5 / 52, 26777, 29600, ['26,777', 'in one week of March'], v.one); }
+    if (ctx.step === 0) { head(g, String(Math.min(2019, Y0 + Math.floor(v.pen))), ctx.phone ? ['Germany, deaths a week', 'colour: age at death'] : ['Germany', 'deaths a week,', 'coloured by', 'age at death'], 1 - v.k); const a = clamp((v.pen - 4.5) * 2) * (1 - v.one); note(g, 8.5 / 52, MAR, 29600, [fmt.int(Math.round(MAR / 100) * 100), ...(slim ? ['a week,', 'early March'] : ['a week, early March'])], a); note(g, 35.5 / 52, SEP, 24500, [fmt.int(Math.round(SEP / 100) * 100), ...(slim ? ['early', 'September'] : ['early September'])], a); }
+    if (ctx.step === 1) { head(g, '+' + round(FLUX), ctx.phone ? ['19 February to', '22 April 2018'] : ['deaths, 19 February', 'to 22 April 2018,', 'against the four', 'years around it'], v.one); note(g, 9.5 / 52, 26777, 29600, ['26,777', ...(slim ? ['in one week', 'of March'] : ['in one week of March'])], v.one); }
     if (ctx.step === 2) { const s = S.mine ? total(0, 105, j => S.mine[j]) : 0; if (s) head(g, fmt.num(s / 1e6, 2) + ' million', ['deaths in two years, by your line', S.upto < 104 ? 'draw on to the end of 2021' : 'scroll on, and the real weeks will come'], v.paper, theme.you); else head(g, '2019', ['Germany, the last week of the year'], v.paper); }
     if (ctx.step === BACK) { const n = Math.min(two[1], two[0] + Math.floor(v.run)), x = above(two[0], Math.max(two[0], n))[0] || 0; tell(x); head(g, plus(x), [`deaths against ${S.green ? 'your line' : 'the average of 2015 to 2019'}`, n > two[0] ? (v.run >= 105 ? 'Germany, 2020 and 2021' : `up to ${day(C.wk[n - 1].i, 6)}`) : '']); }
     if (ctx.step === TEAM && S.tt < OWN0()) head(g, round(above(...two)[0]), ['excess deaths in Germany, 2020 and 2021,', BY[Math.max(0, S.beat)]], v.rows * clamp((OWN0() - S.tt) / 200), S.green && S.beat > 3 ? theme.you : theme.ink);

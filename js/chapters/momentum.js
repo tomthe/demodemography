@@ -14,11 +14,15 @@ function rules(c) {
   const srb = c.at('srb', NOW), asfr = c.asfr(NOW), now = demog.tfr(asfr), life = s => demog.lifeTable(c.mx(NOW, s), { sex: s, ax0: c.at('a0' + s, NOW) }), ltF = life('f'), ltM = life('m');
   return { now, keep: demog.replacementTFR(asfr, ltF, srb), M: pop => demog.momentum(pop, asfr, ltF, srb, ltM), run(pop, years, kids) { const r = { ltF, ltM, srb, asfr: asfr.map(v => (v * kids) / now) }; return demog.projectYears(pop, 0, years, () => r); } };
 }
-/** The last year in which births at replacement level, with the death rates of that year and without migration, would not have left a population smaller in the end */
-async function lastYear(D, rest) {
-  for (let y = NOW; y >= 1950; y--) { const c = D.c, srb = c.at('srb', y), life = s => demog.lifeTable(c.mx(y, s), { sex: s, ax0: c.at('a0' + s, y) }); if (demog.momentum({ f: c.pop(y, 'f'), m: c.pop(y, 'm') }, c.asfr(y), life('f'), srb, life('m')) >= 1) return y; await rest(); }
-  return 0;
+/** The last year y in which births at replacement level, with the death rates of that year and without migration, would not have left a population smaller in the end (0: there is none).
+ *  One year alone may lie above the line by a hair, long after the others: Sweden's factor fell below one in 1998 and was 1.003 once more in 2019. Such years are named in `but` */
+async function lastYear({ c }, rest) {
+  const but = [], small = y => { const srb = c.at('srb', y), life = s => demog.lifeTable(c.mx(y, s), { sex: s, ax0: c.at('a0' + s, y) }); return demog.momentum({ f: c.pop(y, 'f'), m: c.pop(y, 'm') }, c.asfr(y), life('f'), srb, life('m')) < 1; };
+  for (let y = NOW; y >= 1950; y--) { if (!small(y)) { if (y === NOW || y === 1950 || !small(y - 1)) return { y, but }; but.unshift(y); } await rest(); }
+  return { y: 0, but };
 }
+/** do two boxes [left, top, right, bottom] touch? */
+const touch = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 const past = (c, y0, y1) => Array.from({ length: y1 - y0 + 1 }, (_, i) => ({ f: c.pop(y0 + i, 'f'), m: c.pop(y0 + i, 'm') }));
 const all = p => sum(p.f) + sum(p.m);
 
@@ -77,18 +81,19 @@ export default async function (ctx) {
   const v = ctx.values({ nga: 1, near: 0, trio: 0, chn: 0, play: 0, kids: 0, cut: 0, fresh: 0, moms: 0, trace: 0, wings: 0, cwings: 0, top: 1, men: 0, morph: 1 });
 
   // ---------------------------------------------------------------- where things stand
-  let big, near, own, slots, side, sideNear, tall;
+  let big, near, own, slots, side, sideNear, tall, roomy; // roomy: "your guess: 250" fits between the switch and the year of the guess, else "guess: 250"
   function layout() {
     const b = ctx.box, ph = ctx.phone, k = ctx.compact, most = 14.5, gut = ph ? 11 : k ? 14 : 18, lab = ph ? 30 : 46, half = (share, n) => ((b.w * share) / 2 - gut) / n;
     const base = b.b - (k ? 24 : 34), top = b.y + (ph ? 56 : k ? 30 : 14), p = Math.min((base - top) / 50, half(ph ? 0.6 : 0.56, most)), r = b.r - (ph ? 2 : 6), y = b.y + (ph ? 92 : k ? 66 : 92);
     big = { cx: b.x + gut + most * p + 2, base, p, gut };
-    const q = Math.min(p * 1.5, half(0.79, most)); near = { cx: b.x + gut + most * q + 2, base, p: q, gut: gut * (ph ? 1 : 1.2) };
-    side = { x: big.cx + gut + 12 * p + lab, r, y, base: base - 27 * p }; sideNear = { ...side, x: Math.max(side.x, near.cx + near.gut + 7.5 * q + lab) };
+    const q = Math.min(p * 1.5, half(0.79, most), ph ? 99 : (b.w - 195) / 29); near = { cx: b.x + gut + most * q + 2, base, p: q, gut: gut * (ph ? 1 : 1.2) };
+    side = { x: big.cx + gut + 12 * p + lab, r, y, base: base - 27 * p }; sideNear = { ...side, x: Math.max(side.x, near.cx + near.gut + 7.5 * q + lab) }; roomy = 0.5 * (r - sideNear.x) > 114 && 0.4 * (r - side.x) > 126;
     const n = ph ? 9.3 : 16.3, m = Math.min((base - top - (k && !ph ? 26 : 0)) / 50, half(ph ? 0.47 : 0.5, n)); own = { cx: b.x + gut + n * m + 2, base, p: m, gut };
     tall = { x: own.cx + gut + n * m + lab, r, y, base: base - (ph ? 14 : 0) };
     const w = [14.5, 8.2, 8.2], tg = ph ? 7 : k ? 12 : 16, gap = ph ? 8 : 30, tb = b.b - (ph ? 116 : k ? 138 : 204), tp = Math.min((tb - top) / 50, (b.w - 6 * tg - 2 * gap) / (2 * sum(w)));
-    let x = b.x + (b.w - 2 * sum(w) * tp - 6 * tg - 2 * gap) / 2;
-    slots = w.map(m => { const half = tg + m * tp, o = { cx: x + half, base: tb, p: tp, gut: tg }; x += 2 * half + gap; const cw = Math.min(half * 2, ph ? 84 : 190) / 2; return { ...o, chart: { x: o.cx - cw, r: o.cx + cw, y: tb + (ph ? 50 : 84), base: b.b - (ph ? 14 : 34) } }; });
+    // small pyramids of a low phone stand further apart, for the numbers under them
+    const free = b.w - 2 * sum(w) * tp - 6 * tg, air = ph ? clamp(free / 2, gap, 24) : gap; let x = b.x + free / 2 - air;
+    slots = w.map(m => { const half = tg + m * tp, o = { cx: x + half, base: tb, p: tp, gut: tg }; x += 2 * half + air; const cw = Math.min(half * 2, ph ? 84 : 190) / 2; return { ...o, chart: { x: o.cx - cw, r: o.cx + cw, y: tb + (ph ? 50 : 84), base: b.b - (ph ? 14 : 34) } }; });
     if (my.phone !== ph) { fit(); solve(); }
   }
   const mixed = (a, b, k) => { const o = {}; for (const q in a) if (typeof a[q] === 'number') o[q] = lerp(a[q], b[q], k); return o; };
@@ -131,19 +136,19 @@ export default async function (ctx) {
       if (r.ring) { g.strokeStyle = theme.age(A); g.lineWidth = lw; g.stroke(); } else { g.fillStyle = theme.age(A); g.fill(); }
     }
   }
-  /** the outline of the pyramid at the switch; its year stands where it is widest, right (side 1) or left */
+  /** the outline of the pyramid at the switch; its year stands where it is widest from age 16 on, above the number about the children, right (side 1) or left */
   function outline(g, F, o, k, name, side = 1) {
     if (k <= 0.01 || !F.was) return; g.save(); g.globalAlpha *= k; g.strokeStyle = theme.ink2; g.lineWidth = ctx.phone ? 1 : 1.5; g.lineJoin = 'round';
     for (const s of [-1, 1]) { g.beginPath(); g.moveTo(o.cx + s * o.gut, o.base); for (let i = 0; i < 52; i++) { const w = F.was[s][i], x = o.cx + s * (o.gut + w * o.p); g.lineTo(x, Y(o, i * R)); if (!w) break; g.lineTo(x, Y(o, (i + 1) * R)); } g.stroke(); }
-    if (name) { const w = F.was[side], from = !ctx.phone && 14.5 * o.p < 160 ? 8 : 5, i = w.indexOf(Math.max(...w.slice(from)), from); text(g, name, o.cx + side * (o.gut + Math.max(w[i - 1], w[i]) * o.p + 7), Y(o, i * R + 1) + 5, { size: ctx.phone ? 12.5 : 14, weight: 600, color: theme.ink2, align: side > 0 ? 'left' : 'right' }); }
+    if (name) { const w = F.was[side], i = w.indexOf(Math.max(...w.slice(8)), 8); text(g, name, o.cx + side * (o.gut + Math.max(w[i - 1], w[i]) * o.p + 7), Y(o, i * R + 1) + 5, { size: ctx.phone ? 12.5 : 14, weight: 600, color: theme.ink2, align: side > 0 ? 'left' : 'right' }); }
     g.restore();
   }
   /** places that were taken at the switch and are empty at the end: small holes */
   function holes(g, F, o, k) { if (k > 0.01) for (const s of [-1, 1]) for (let i = 0; i < 52; i++) for (let j = F.is[s][i]; j < F.was[s][i]; j++) dot(g, X(o, s, j), Y(o, i * R + 1), o.p * 0.13 * wave(k, i * R + 1), theme.ink2); }
-  const ages = (g, o, k, to = 90) => { if (k > 0.01) for (let a = 0; a <= to; a += ctx.phone ? 20 : 10) text(g, String(a), o.cx, Y(o, a) + 5, { size: ctx.compact ? 13 : 14, color: theme.ink2, align: 'center', alpha: k }); };
+  const ages = (g, o, k, to = 90) => { if (k > 0.01) for (let a = 0; a <= to && Y(o, a) > 10; a += ctx.phone ? 20 : 10) text(g, String(a), o.cx, Y(o, a) + 5, { size: ctx.compact ? 13 : 14, color: theme.ink2, align: 'center', alpha: k }); };
   /** the switch rides up between the last people born before it and the first born after it */
   function brake(g, F, o, T, k) { if (k <= 0.01 || T <= F.cut) return; const w = o.gut + (F.at('brim', T) + 1.2) * o.p, y = Y(o, T - F.cut); for (const s of [-1, 1]) line(g, o.cx + s * o.gut, y, o.cx + s * w, y, theme.a('accent', k), ctx.phone ? 2 : 2.5); }
-  function sexes(g, o, k) { if (k > 0.01) for (const [s, name] of [[-1, 'Men'], [1, 'Women']]) text(g, name, o.cx + s * (o.gut + (ctx.phone ? 8.5 : 6.5) * o.p), Y(o, ctx.phone ? 40 : 58), { size: ctx.phone ? 13 : 16, weight: 600, color: theme.ink, align: s > 0 ? 'left' : 'right', alpha: k }); }
+  function sexes(g, o, k) { if (k > 0.01) for (const [s, name] of [[-1, 'Men'], [1, 'Women']]) text(g, name, o.cx + s * (o.gut + (ctx.phone ? 8.5 : 6.5) * o.p), Y(o, ctx.phone ? 40 : o.p < 10.2 ? 47 : 58), { size: ctx.phone ? 13 : 16, weight: 600, color: theme.ink, align: s > 0 ? 'left' : 'right', alpha: k }); } // in a small pyramid lower down, where the numbers of the chart do not reach
   /** what a dot is and what a ring is, below the pyramid */
   function key(g, o, k, a, b) {
     if (k <= 0.01) return; const sz = ctx.phone ? 13 : 15, r = sz * 0.36, gap = sz * 1.3, y = o.base + (ctx.phone ? 18 : ctx.compact ? 20 : 26); g.save(); g.globalAlpha *= k; g.font = `500 ${sz}px "Familjen Grotesk"`;
@@ -153,7 +158,7 @@ export default async function (ctx) {
   }
   /** a number with its words at the right of the pyramid, level with the ages it is about; a bracket marks them if a0 is given */
   function fact(g, o, a, n, words, k, a0, a1) {
-    if (k <= 0.01) return; const ph = ctx.phone, x = o.cx + o.gut + 14.5 * o.p + (ph ? 5 : 14), S = ph ? 20 : ctx.compact ? 26 : 36, w = ph ? 13 : 16, t = ph ? 4 : 7, y = Math.max(Y(o, a) - (words.length * w * 1.28) / 2 + S * 0.34, ph && a > 12 ? side.base + (a > 20 ? 38 : 80) : 0), tx = x + (a0 == null ? (ph ? -6 : 2) : ph ? 8 : 16);
+    if (k <= 0.01) return; const ph = ctx.phone, x = o.cx + o.gut + 14.5 * o.p + (ph ? 5 : 14), S = ph ? 20 : ctx.compact ? 26 : 36, w = ph ? 13 : 16, t = ph ? 4 : 7, y = Math.max(Y(o, a) - (words.length * w * 1.28) / 2 + S * 0.34, ph ? (a > 12 ? side.base + (a > 20 ? 38 : 80) : 0) : a > 30 ? side.base + 56 : 0), tx = x + (a0 == null ? (ph ? -6 : 2) : ph ? 8 : 16);
     g.save(); g.globalAlpha *= k; if (a0 != null) for (const [xa, ya, xb, yb] of [[x, a0, x, a1], [x - t, a0, x, a0], [x - t, a1, x, a1]]) line(g, xa, Y(o, ya), xb, Y(o, yb), theme.ink, ph ? 2 : 2.5);
     text(g, n, tx, y, { size: S, weight: 800, face: 'display', color: theme.ink, halo: theme.ground }); words.forEach((s, i) => text(g, s, tx, y + (i + 1) * w * 1.28 + 1, { size: w, color: theme.ink2, halo: theme.ground })); g.restore();
   }
@@ -170,32 +175,42 @@ export default async function (ctx) {
   }
   /** solid as far as the estimates go, dotted beyond, with a dot at the tip */
   function total(g, F, S, T, from) {
-    const known = Math.min(T, NOW), ph = ctx.phone; if (known > from) draw(g, path(F, 'total', S, from, known), theme.ink, ph ? 2.5 : 3);
-    if (T > NOW) draw(g, path(F, 'total', S, Math.max(from, NOW), T), theme.ink, ph ? 2.8 : 3.4, [0.1, ph ? 5 : 6]); dot(g, S.x(T), S.y(F.at('total', T)), ph ? 4.5 : 6, theme.ink, theme.ground, 2);
+    const known = Math.min(T, data.EST), then = Math.max(from, data.EST), ph = ctx.phone; if (known > from) draw(g, path(F, 'total', S, from, known), theme.ink, ph ? 2.5 : 3);
+    if (T > then) draw(g, path(F, 'total', S, then, T), theme.ink, ph ? 2.8 : 3.4, [0.1, ph ? 5 : 6]); dot(g, S.x(T), S.y(F.at('total', T)), ph ? 4.5 : 6, theme.ink, theme.ground, 2);
   }
   /** the total of one country. The part that was alive at the switch is filled like its dots, everybody born since is the empty wedge above it */
   function graph(g, F, q, T, S, ticksX, note, ticksY = S.y.ticks(4)) {
     const ph = ctx.phone, c = clamp((T - F.cut) / 6), x = S.x(F.cut); axes(g, q, S, ticksY, ticksX); fill(g, path(F, 'old', S, F.y0, T), S.y(0), 0.2);
-    if (note.length > 1 && x - q.x < 78) note = note.slice(-1); if (c > 0) { line(g, x, S.y(0), x, q.y - (ph ? 0 : 4), theme.a('accent', c), ph ? 1.5 : 2); note.forEach((s, i) => text(g, s, x - 6, q.y + (ph ? 10 : 14) + i * (ph ? 14 : 17), { size: ph ? 12.5 : 14, weight: 600, color: theme.accent, align: 'right', alpha: c })); }
+    if (note.length > 1) note = x - q.x < 78 ? note.slice(-1) : q.base - q.y < 120 && x - q.x > 200 ? [note.join(' ')] : note; if (c > 0) { line(g, x, S.y(0), x, q.y - (ph ? 0 : 4), theme.a('accent', c), ph ? 1.5 : 2); note.forEach((s, i) => text(g, s, x - 6, q.y + (ph ? 10 : 14) + i * (ph ? 14 : 17), { size: ph ? 12.5 : 14, weight: 600, color: theme.accent, align: 'right', alpha: c })); }
     total(g, F, S, T, F.y0);
   }
+  const source = T => (T > NOW ? 'simulated' : T < NOW ? 'UN estimates' : 'UN projection'); // mid-2024, where the simulation starts, is the first year of the projection
   /** the year at the top left, with a word on where its numbers come from */
   function year(g, T, tag, k) {
     const b = ctx.box, ph = ctx.phone, w = ph ? 13 : 16, y = b.y + (ph ? 30 : ctx.compact ? 44 : 58); g.save(); g.globalAlpha *= k;
     text(g, String(Math.floor(T + 1e-6)), b.x - 2, y, { size: ph ? (ctx.W < 380 ? 32 : 38) : ctx.compact ? 56 : Math.min(80, b.h * 0.1), weight: 800, face: 'display', color: theme.ink, halo: theme.ground }); if (tag) text(g, tag, b.x + 1, y + w * 1.5, { size: w, color: theme.ink2, halo: theme.ground }); g.restore();
   }
-  function headline(g, q, n, words) { const ph = ctx.phone, x = ph ? Math.min(q.x - 26, ctx.box.r - n.length * 13) : q.x - 38; text(g, n, x, q.y - (ph ? 34 : 38), { size: ph ? 23 : ctx.compact ? 32 : 44, weight: 800, face: 'display', color: theme.ink }); text(g, words, x + 1, q.y - (ph ? 17 : 15), { size: ph ? 13 : 16, color: theme.ink2 }); }
+  /** the big number over a chart and its words; returns the boxes they take, that of the words with some air at the end of the line */
+  function headline(g, q, n, words) {
+    const ph = ctx.phone, x = ph ? Math.min(q.x - 26, ctx.box.r - n.length * 13) : q.x - 38, y = q.y - (ph ? 34 : 38), S = ph ? 23 : ctx.compact ? 32 : Math.min(44, (1.76 * (ctx.box.r + 6 - x)) / n.length), y2 = q.y - (ph ? 17 : 15), s = ph ? 13 : 16;
+    return [[x, y - 0.82 * S, x + text(g, n, x, y, { size: S, weight: 800, face: 'display', color: theme.ink }), y + 0.12 * S], [x, y2 - 0.8 * s, x + text(g, words, x + 1, y2, { size: s, color: theme.ink2 }) + 40, y2 + 4]];
+  }
 
   // ---------------------------------------------------------------- the reader's guess
   const st = { guess: null };
   const G = ui.range(ctx.controls('.guess'), { label: 'Your guess for 2084', min: 100, max: 500, step: 5, value: 250, format: x => (st.guess == null ? 'drag' : x + ' million'), on: x => { st.guess = x * 1e6; G.set(x); } });
   const within = (p, q) => p.x > q.x - 30 && p.x < q.r + 20 && p.y > q.y - 14 && p.y < q.base + 14, storyY = q => linear([0, 4e8], [q.base, q.y]);
+  /** a ring at the reader's guess; before there is one, a dashed line with the question */
   function guess(g, S, k) {
     if (k <= 0.01) return; const x = S.x(THEN), P = ctx.pointer, ph = ctx.phone, none = st.guess == null; g.save(); g.globalAlpha *= k;
     if (none) { line(g, x, S.y(0), x, S.y(4e8), theme.ink3, 1.5, [3, 5]); ph ? text(g, '2084?', x, S.y(0) + 18.5, { size: 13, weight: 700, color: theme.ink, align: 'center' }) : text(g, '2084?', x - 7, S.y(4e8) + 15, { size: 16, weight: 700, color: theme.ink, align: 'right' }); }
-    const y = none ? P.over && !ph && within(P, sideNear) && clamp(P.y, S.y(5e8), S.y(1e8)) : S.y(st.guess); if (y) dot(g, x, y, ph ? 5 : 7, theme.ground, theme.you, 1.5);
-    // beside its ring; where the switch is too near, above it, or below it at the top of the chart
-    const tight = !ph && x - S.x(NOW) < 140, high = st.guess > 38e7; if (!none) text(g, ph ? String(st.guess / 1e6) : `your guess: ${st.guess / 1e6}`, tight ? S.x(2100) : x - (ph ? 9 : 14), tight ? y + (high ? 24 : -13) : y + 5, { size: ph ? 13 : 15, weight: 700, color: theme.you, align: 'right', halo: theme.ground }); g.restore();
+    const y = none ? P.over && !ph && within(P, sideNear) && clamp(P.y, S.y(5e8), S.y(1e8)) : S.y(st.guess); if (y) dot(g, x, y, ph ? 5 : 7, theme.ground, theme.you, 1.5); g.restore();
+  }
+  /** the words of the guess stand beside its ring, above it, below it or under the number over the chart, whichever is the first place that touches nothing in `taken`; the boxes of words and ring are added there */
+  function guessed(g, S, k, taken) {
+    if (k <= 0.01 || st.guess == null) return; const ph = ctx.phone, x = S.x(THEN), y = S.y(st.guess), w = ph ? 22 : roomy ? 106 : 71, xr = ph ? x + 5 : S.x(2100), box = ([x, y]) => [x - w, y - 12, x, y + 3];
+    const places = [[x - (ph ? 9 : 14), y + 5], [xr, y - 13], [xr, y + (ph ? 20 : 24)], [xr, S.y(4e8) - 20]], at = places.find(p => !taken.some(b => touch(b, box(p)))) || places[2];
+    text(g, (ph ? '' : roomy ? 'your guess: ' : 'guess: ') + st.guess / 1e6, ...at, { size: ph ? 13 : 15, weight: 700, color: theme.you, align: 'right', halo: theme.ground, alpha: k }); taken.push(box(at), [x - 9, y - 9, x + 9, y + 9]);
   }
 
   // ---------------------------------------------------------------- the reader's brake
@@ -243,28 +258,39 @@ export default async function (ctx) {
     start.text(go ? 'Brake' : my.used ? 'Try again' : 'Start the clock', go ? '' : my.used ? 'again' : 'play');
     const where = F.M ? (F.peak ? `roll on to ${at(end)}, reached around ${end}.` : `settle near ${at(end)}.`) : my.kids > my.D.keep ? `never level off: ${at(end)} by ${end}.` : F.peak ? `still rise until about ${end}, to ${at(end)}, and then shrink.` : `shrink, to ${at(end)} by ${end}.`;
     const aim = !(Math.abs(d) >= 0) ? (F.M && !my.goal ? ' Waiting changes little here, so there is no line to aim for.' : '') : my.hit ? ` That is as good as on the line. The brake had to come ${million(Math.abs(my.goal - F.at('total', F.cut)))} ${F.M > 1 ? 'below' : 'above'} it.` : ` That is ${million(Math.abs(d))} ${d > 0 ? 'above' : 'below'} the line.`;
-    ctx.out('result', go ? 'The clock runs at the birth and death rates of 2024. Press the brake when you think it is time.' : m === 'roll' ? `Switched in ${F.cut}, at ${at(F.cut)}. The total rolls on.` : `Switch in ${F.cut}${F.M ? '' : ` to ${fmt.num(my.kids, 1)} children per woman`}, at ${at(F.cut)}, and the total would ${where}${aim}${my.D.id === 'NGA' || !F.M ? '' : my.D.last === NOW ? ` In ${NOW} such a switch would not leave it smaller.` : ` ${my.D.last ? `After ${my.D.last}` : 'Since 1950'} such a switch would have left it smaller, at fixed death rates and without migration.`}${my.guests ? ' Many people here are migrant workers. This calculation lets nobody leave.' : ''}`);
+    ctx.out('result', go ? 'The clock runs at the birth and death rates of 2024. Press the brake when you think it is time.' : m === 'roll' ? `Switched in ${F.cut}, at ${at(F.cut)}. The total rolls on.` : `Switch in ${F.cut}${F.M ? '' : ` to ${fmt.num(my.kids, 1)} children per woman`}, at ${at(F.cut)}, and the total would ${where}${aim}${my.D.id === 'NGA' || !F.M ? '' : my.D.last.y === NOW ? ` In ${NOW} such a switch would not leave it smaller.` : ` ${my.D.last.y ? `After ${my.D.last.y}` : 'Since 1950'}${my.D.last.but.length ? `, except in ${my.D.last.but.join(' and ')},` : ''} such a switch would have left it smaller, at fixed death rates and without migration.`}${my.guests ? ' Many people here are migrant workers. This calculation lets nobody leave.' : ''}`);
   }
   const box = ctx.controls('.play'), start = ui.button(box, { label: 'Start the clock', kind: 'accent', on: press });
   const W = ui.range(box, { label: 'Years until the switch', min: 0, max: WAIT, step: 1, value: 0, format: x => `${x} (${NOW + x})`, on: x => change({ wait: x }) });
   const K = ui.range(box, { label: 'Children per woman then', min: 1, max: 3, step: 0.1, value: 2.6, format: x => fmt.num(x, 1) + (my.D && near2(x) ? ', replacement' : ''), on: x => change({ kids: near2(x) ? my.D.keep : x }) });
   const near2 = x => Math.abs(x - my.D.keep) < 0.0501;
-  ui.country(box, { value: 'NGA', aggregates: false, on: async id => { const D = await get(id); D.last ??= await lastYear(D, () => ctx.pause()); open(id); W.set(0); K.set(my.D.keep); ctx.invalidate(); } });
+  ui.country(box, { value: 'NGA', aggregates: false, on: async (id, mine) => { const D = await get(id); D.last ??= await lastYear(D, () => ctx.pause()); if (!mine()) return; open(id); W.set(0); K.set(my.D.keep); ctx.invalidate(); } });
   for (const r of [W, K]) r.input.addEventListener('change', settle);
   open('NGA'); K.set(my.D.keep);
 
   function brakeChart(g, T) {
-    const q = tall, F = my.F, D = my.D, ph = ctx.phone, B = F.cut, S = (my.S = scales(q, FROM, FAR, 0, v.top)), rest = my.mode === 'rest', name = { size: ph ? 12.5 : 14, color: theme.ink2, halo: theme.ground }, used = [];
+    const q = tall, F = my.F, D = my.D, ph = ctx.phone, B = F.cut, S = (my.S = scales(q, FROM, FAR, 0, v.top)), rest = my.mode === 'rest', name = { size: ph ? 12.5 : 14, color: theme.ink2, halo: theme.ground };
     // underneath: what would come without a switch, the number to aim for, earlier attempts, the rest of this one
     g.save(); g.beginPath(); g.rect(q.x, q.y - 3, q.r - q.x + 3, q.base - q.y + 6); g.clip(); const free = D.free.map((p, i) => [S.x(NOW + i), S.y(all(p))]); draw(g, free, theme.ink3, 1.6, [0.1, 5]);
     for (const G of [...my.ghosts, ...(rest ? [F] : [])]) draw(g, path(G, 'total', S, G.cut, FAR), theme.ink2, 1.4, [0.1, 4]); g.restore();
-    const out = free.findIndex(p => p[1] < q.y), [fx, fy] = free[out < 0 ? free.length - 1 : out]; if (!ph) out < 0 ? text(g, 'no switch', q.r, fy + (fy + 22 > q.base ? -6 : 17), { ...name, align: 'right' }) : text(g, 'no switch', fx + 9, q.y + 13, name);
-    if (my.goal && F.M !== 0) { const y = S.y(my.goal); line(g, q.x, y, q.r, y, theme.ink, 1.5); text(g, fmt.short(my.goal), q.x - 7, y + 5, { size: ph ? 12.5 : 15, weight: 700, color: theme.ink, align: 'right' }); text(g, 'aim', q.x + 3, y - 6, { ...name, color: theme.ink, weight: 600 }); }
-    graph(g, F, q, T, S, ph ? [2050, 2100] : [2000, 2050, 2100], ph ? [String(B)] : ['the switch,', String(B)], S.y.ticks(4).filter(t => !my.goal || !F.M || Math.abs(S.y(t) - S.y(my.goal)) > 14));
-    for (const G of my.ghosts.toReversed()) { const y = S.y(G.at('total', FAR)) - 6; if (G.name === F.name || y < q.y || used.some(u => Math.abs(u - y) < 15)) continue; used.push(y); text(g, G.name, q.r, y, { ...name, align: 'right' }); }
-    if (F.M && T > B) { // how far it rolls: from the level at the switch to where it comes to rest
-      const x0 = S.x(B), x1 = S.x(T), y0 = S.y(F.at('total', B)), y1 = S.y(F.at('total', T)), k = smooth((T - F.end + 6) / 5), yg = S.y(my.goal || 0); let mid = (y0 + y1) / 2 + 2; if (Math.abs(mid - yg) < 30) mid = yg + (mid < yg ? -30 : 30); line(g, x0, y0, x1, y0, theme.ink3, 1.5, [3, 4]); line(g, x1, y0, x1, y1, theme.ink, 2);
-      if (!ctx.compact) { const out = q.r - x1 > 84, lx = x1 + (out ? 10 : -10), align = out ? 'left' : 'right'; text(g, `×${fmt.num(F.M, 2)}`, lx, mid + 2, { size: 24, weight: 800, face: 'display', color: theme.ink, align, halo: theme.ground, alpha: k }); text(g, 'momentum', lx, mid + 19, { ...name, align, alpha: k }); }
+    let over = 14; if (my.goal && F.M !== 0) { // the word stands on the white line, or over its number where the curve runs through that place
+      const y = S.y(my.goal), ys = path(F, 'total', S, FROM, S.x.invert(q.x + 30)).map(p => p[1]), left = Math.min(...ys) < y - 2 && Math.max(...ys) > y - 20; if (left) over = 31;
+      line(g, q.x, y, q.r, y, theme.ink, 1.5); text(g, fmt.short(my.goal), q.x - 7, y + 5, { size: ph ? 12.5 : 15, weight: 700, color: theme.ink, align: 'right' }); text(g, 'aim', left ? q.x - 7 : q.x + 3, y - (left ? 10 : 6), { ...name, color: theme.ink, weight: 600, align: left ? 'right' : 'left' });
+    }
+    graph(g, F, q, T, S, ph ? [2050, 2100] : [2000, 2050, 2100], ph ? [String(B)] : ['the switch,', String(B)], S.y.ticks(4).filter(t => { const d = S.y(my.goal) - S.y(t); return !my.goal || !F.M || d < -14 || d > over; }));
+    // the words at the bracket: right of it if there is room, else left; under the curve if it comes to rest there from below, over it if from above, or the other way round if "no switch" is written there; and clear of the white line
+    const xe = S.x(F.end), y0 = S.y(F.at('total', B)), ye = S.y(F.at('total', F.end)), put = u => {
+      const s = ctx.box.r - xe < 80 ? -1 : 1, near = Array.from({ length: u < 0 ? 8 : 7 }, (_, i) => u * S.y(F.at('total', S.x.invert(xe + 10 * s * (i + 1))))), yg = S.y(my.goal || 0); let y = u * Math.max(u * ((y0 + ye) / 2 + 4), 23 + Math.max(...near)); if (Math.abs(y - yg) < 24) y = yg + 24 * u;
+      return { x: xe + 10 * s, y, align: s < 0 ? 'right' : 'left', box: [xe + (s < 0 ? -79 : 10), y - 20, xe + (s < 0 ? -10 : 79), y + 18] };
+    };
+    const out = free.findIndex(p => p[1] < q.y), [fx, fy] = free[out < 0 ? free.length - 1 : out], nx = out < 0 ? q.r : fx + 67, ny = out < 0 ? fy + (fy + 22 > q.base ? -6 : 17) : q.y + 13, none = [nx - 58, ny - 11, nx, ny + 1];
+    const rolls = F.M && T > B, u = F.M < 1 ? -1 : 1; let note = rolls && !ctx.compact && put(u); if (note && touch(note.box, none)) note = put(-u);
+    // the names at the right edge give way to them, to the bracket and to each other
+    const taken = [note?.box, rolls && [xe - 3, Math.min(y0, ye) - 7, xe + 3, Math.max(y0, ye) + 7]].filter(Boolean), room = box => !taken.some(b => touch(b, box)) && taken.push(box); if (!ph && room(none)) text(g, 'no switch', nx, ny, { ...name, align: 'right' });
+    for (const G of my.ghosts.toReversed()) { const y = S.y(G.at('total', FAR)) - 6; if (G.name !== F.name && y >= q.y && room([q.r - 8 * G.name.length - 4, y - 14, q.r, y + 1])) text(g, G.name, q.r, y, { ...name, align: 'right' }); }
+    if (rolls) { // how far it rolls: from the level at the switch to where it comes to rest
+      const x1 = S.x(T), y1 = S.y(F.at('total', T)), k = smooth((T - F.end + 6) / 5); line(g, S.x(B), y0, x1, y0, theme.ink3, 1.5, [3, 4]); line(g, x1, y0, x1, y1, theme.ink, 2);
+      if (note) { const o = { ...name, align: note.align, alpha: k }; text(g, `×${fmt.num(F.M, 2)}`, note.x, note.y, { ...o, size: 24, weight: 800, face: 'display', color: theme.ink }); text(g, 'momentum', note.x, note.y + 17, o); }
     }
     if (B <= FAR) { const x = S.x(B), y = S.y(F.at('total', B)); dot(g, x, y, ph ? 8 : 10, theme.accent, theme.ground, 2); if (!my.used) text(g, 'drag', x - 15, y - 9, { ...name, weight: 700, color: theme.accent, align: 'right' }); }
   }
@@ -307,15 +333,19 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- frame
   function frame() {
     const { g, W: wide, H } = ctx; g.clearRect(0, 0, wide, H); const busy = [main, china, mine].map(c => c.tick()).some(Boolean), ph = ctx.phone, T = main.T, words = k => smooth(clamp(2 * k - 1)), late = (k, from) => smooth((k - from) / 0.3); watch();
-    if (start.el.hidden !== ctx.still) start.el.hidden = ctx.still;
+    if (start.el.hidden !== ctx.still) for (const e of [start.el, ctx.$('.run')]) e.hidden = ctx.still; // without motion there is no clock to stop, and the text does not send the reader to it
     if (v.nga > 0.01) {
       const o = v.trio > 0 ? mixed(big, slots[0], v.trio) : mixed(big, near, v.near), solo = words(1 - v.trio) * v.nga, q = mixed(side, sideNear, v.near);
       ages(g, o, v.nga * (ph ? solo : 1), v.trio > 0.5 ? 80 : 90); if (!(ctx.step === 5 && v.morph < 1)) crowd(g, NGA, o, T, { a: v.nga, open: v.wings, live: main.live, land: 'NGA' });
-      outline(g, NGA, o, v.trace * v.nga * smooth((T - NOW) / 8), v.wings > 0.5 && !ctx.compact ? '2024' : ''); holes(g, NGA, o, v.wings * v.nga); brake(g, NGA, o, T, v.cut * v.nga * lerp(1, 0.35, v.wings)); year(g, T, T > NOW ? 'simulated' : 'UN estimates', words(v.nga));
+      outline(g, NGA, o, v.trace * v.nga * smooth((T - NOW) / 8), v.wings > 0.5 && !ctx.compact ? '2024' : ''); holes(g, NGA, o, v.wings * v.nga); brake(g, NGA, o, T, v.cut * v.nga * lerp(1, 0.35, v.wings)); year(g, T, source(T), words(v.nga));
       if (solo > 0.01) {
-        const S = scales(q, 1950, 2100, 0, 4e8); g.save(); g.globalAlpha = solo; graph(g, NGA, q, T, S, ph ? (v.near > 0.5 ? [1950] : [1950, 2100]) : [1950, 2000, 2050, 2100], ph ? ['2024'] : ['the switch,', '2024']); headline(g, q, million(NGA.at('total', T)), 'people in Nigeria');
-        const c = ph ? 0 : smooth((T - 2062) / 10); text(g, 'alive in 2024', S.x(2031), S.y(4e7), { size: 14, color: theme.ink, alpha: c }); text(g, 'born since', S.x(2059), S.y(2e8), { size: 14, color: theme.ink, alpha: c });
-        guess(g, S, v.cut * (ctx.step === 1 || st.guess != null ? 1 : 0) * smooth((T - 2029) * 1.2)); g.restore(); key(g, o, solo, '500,000 people', T > NOW + 1 ? 'born after the switch' : '');
+        const S = scales(q, 1950, 2100, 0, 4e8); g.save(); g.globalAlpha = solo; graph(g, NGA, q, T, S, ph ? (v.near > 0.5 ? [1950] : [1950, 2100]) : [1950, 2000, 2050, 2100], ph ? ['2024'] : ['the switch,', '2024']);
+        const kg = v.cut * (ctx.step === 1 || st.guess != null ? 1 : 0) * smooth((T - 2029) * 1.2); guess(g, S, kg);
+        // what stands on the chart when the step has come to rest: the number over it, the switch with its words, the curve and, once the years have run, the two names. The guess finds a place between them
+        const c = ph ? 0 : smooth((T - 2062) / 10), xs = S.x(NOW), first = ctx.step < 2, along = (name, to, r) => path(NGA, name, S, NOW, to).map(([x, y]) => [x - r, y - r, x + r, y + r]), taken = [...headline(g, q, million(NGA.at('total', T)), 'people in Nigeria'), [xs - (ph ? 38 : 78), q.y, xs - 4, q.y + (ph ? 12 : 36)], [xs - 4, q.y, xs + 4, q.base], ...along('total', first ? 2030 : 2100, first ? 8 : 3)];
+        if (!first && !ph) taken.push([S.x(2031), S.y(4e7) - 11, S.x(2031) + 88, S.y(4e7) + 3]); text(g, 'alive in 2024', S.x(2031), S.y(4e7), { size: 14, color: theme.ink, alpha: c });
+        guessed(g, S, kg, taken);
+        const x = S.x(2059), y0 = S.y(NGA.at('total', 2059)) + 16, y1 = S.y(NGA.at('old', 2059)) - 5, y = Array.from({ length: 41 }, (_, i) => S.y(2e8) + (i % 2 ? i : -i)).find(y => y > y0 && y < y1 && !taken.some(b => touch(b, [x, y - 13, x + 66, y + 3]))); if (y) text(g, 'born since', x, y, { size: 14, color: theme.ink, alpha: c }); g.restore(); key(g, o, solo, '500,000 people', T > NOW + 1 ? 'born after the switch' : '');
         if (!ph || ctx.you.get()?.country !== 'NGA') sexes(g, o, solo * (1 - Math.max(v.near, v.cut, v.trace)));
         fact(g, big, 7.5, '41%', ['are younger than 15'], v.kids, 0, 15); fact(g, o, ph ? 14 : 6, '2.6', ph ? ['children', 'per woman'] : ['children per woman,', 'down from 4.4'], v.fresh * solo);
         fact(g, big, 32.5, million(NGA.at('moms', T)), ph ? ['women aged', '15 to 49'] : ['women aged 15 to 49,', '56 million in 2024'], v.moms * solo, 15, 50);
@@ -333,11 +363,11 @@ export default async function (ctx) {
     if (v.chn > 0.01) {
       const t = china.T, k = v.chn, S = scales(side, 1950, 2023, 0, 1.6e9); ages(g, big, k); outline(g, CHN, big, k * smooth((t - 1991) / 5), ctx.compact ? '' : '1991'); holes(g, CHN, big, v.cwings * k); brake(g, CHN, big, t, k * lerp(1, 0.35, v.cwings));
       year(g, t, 'UN estimates', words(k)); g.save(); g.globalAlpha = words(k); graph(g, CHN, side, t, S, ph ? [1950, 2021] : [1950, 1991, 2021], ph ? ['1991'] : ['below replacement', 'since 1991']); headline(g, side, million(CHN.at('total', t)), 'people in China'); g.restore(); key(g, big, k, '2.5 million people');
-      fact(g, big, ph ? 38 : 42, '+' + million(CHN.above), ['aged 30 and older'], late(v.cwings, 0.3) * k); fact(g, big, 14, '−' + million(-CHN.below), ['under 30'], late(v.cwings, 0.7) * k); fact(g, big, 5, fmt.num(C.CHN.c.at('tfr', t), 1), ph ? ['children', 'per woman'] : ['children per woman,', 'too few to replace them'], (1 - v.cwings) * words(k));
+      fact(g, big, ph ? 38 : 42, '+' + million(CHN.above), ['aged 30 and older'], late(v.cwings, 0.3) * k); fact(g, big, ph || big.p >= 10.2 ? 14 : 10, '−' + million(-CHN.below), ['under 30'], late(v.cwings, 0.7) * k); fact(g, big, 5, fmt.num(C.CHN.c.at('tfr', t), 1), ph ? ['children', 'per woman'] : ['children per woman,', 'too few to replace them'], (1 - v.cwings) * words(k));
     }
     if (v.play > 0.01) {
       const F = my.F, t = mine.T, k = v.play; ages(g, own, k); crowd(g, F, own, t, { a: k, live: mine.live, land: my.D.id }); outline(g, F, own, 0.5 * k * smooth((t - F.cut) / 8)); brake(g, F, own, t, k);
-      year(g, t, t > NOW ? 'simulated' : 'UN estimates', words(k)); key(g, own, k, `${my.per < 1e6 ? fmt.int(my.per) : my.per / 1e6 + ' million'} people`, 'born after the switch'); g.save(); g.globalAlpha = words(k); brakeChart(g, t); headline(g, tall, million(F.at('total', t), 3), my.hit && my.mode === 'rest' ? (ph ? `on the line: brake at ${fmt.short(F.at('total', F.cut))}` : `on the line, because the brake came at ${million(F.at('total', F.cut))}`) : my.D.name + (ctx.compact && F.M ? `, momentum ×${fmt.num(F.M, 2)}` : '')); g.restore();
+      year(g, t, source(t), words(k)); key(g, own, k, `${my.per < 1e6 ? fmt.int(my.per) : my.per / 1e6 + ' million'} people`, 'born after the switch'); g.save(); g.globalAlpha = words(k); brakeChart(g, t); headline(g, tall, million(F.at('total', t), 3), my.hit && my.mode === 'rest' ? (ph ? `on the line: brake at ${fmt.short(F.at('total', F.cut))}` : `on the line, because the brake came at ${million(F.at('total', F.cut))}`) : my.D.name + (ctx.compact && F.M ? `, momentum ×${fmt.num(F.M, 2)}` : '')); g.restore();
     }
     return busy;
   }
@@ -346,7 +376,7 @@ export default async function (ctx) {
     const i = ctx.step, m = x => fmt.num(x / 1e6, 1);
     if (i === 4) return { caption: 'Millions of people if every woman had just enough children for replacement from mid-2024, with the death rates of 2024 and without migration', head: ['Year', 'Nigeria', 'Germany', 'Japan'], rows: [2024, 2034, 2044, 2054, 2064, 2074, 2084, 2100].map(y => [y, ...three.map(F => m(F.at('total', y)))]) };
     const F = i === 5 ? CHN : i === LAST ? my.F : NGA, end = Math.min(F.y1, i === LAST && F.end ? F.end : 2100), years = [...new Set([...Array.from({ length: 20 }, (_, j) => F.y0 + 10 * j), F.cut, end, ...(i < 4 ? [THEN] : [])])].filter(y => y <= end).sort((a, b) => a - b);
-    return { caption: `${i === 5 ? 'China' : i === LAST ? my.D.name : 'Nigeria'}, millions of people on 1 July. ${i === 5 ? 'Estimates of the United Nations.' : 'Estimates of the United Nations to 2023, the simulation afterwards.'}`, head: ['Year', 'Everybody', `Alive in ${F.cut}`, 'Born since', 'Women aged 15 to 49'], rows: years.map(y => [y, m(F.at('total', y)), ...(y < F.cut ? ['', ''] : [m(F.at('old', y)), m(F.at('total', y) - F.at('old', y))]), m(F.at('moms', y))]) };
+    return { caption: `${i === 5 ? 'China' : i === LAST ? my.D.name : 'Nigeria'}, millions of people on 1 July. ${i === 5 ? 'Estimates of the United Nations.' : 'Estimates of the United Nations to 2023, its projection for 2024, the simulation afterwards.'}`, head: ['Year', 'Everybody', `Alive in ${F.cut}`, 'Born since', 'Women aged 15 to 49'], rows: years.map(y => [y, m(F.at('total', y)), ...(y < F.cut ? ['', ''] : [m(F.at('old', y)), m(F.at('total', y) - F.at('old', y))]), m(F.at('moms', y))]) };
   });
   return { step, frame, resize: layout };
 }

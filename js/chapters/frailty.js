@@ -4,7 +4,7 @@
 // tilting the lanes by the slope b turns every lane into a Gompertz ramp and the average line into the death rate of the crowd.
 // That tilt is the whole chapter: v.t = 0 lanes lie flat, v.t = 1 height is a death rate.
 
-import { clamp, lerp, ease, smooth, fmt, text, block, line, dot, curve, ageGradient, ageStrip, demog } from '../kit/index.js';
+import { clamp, lerp, ease, smooth, fmt, font, text, block, line, dot, curve, ageGradient, ageStrip, demog } from '../kit/index.js';
 
 const LN = Math.log, AT = 50, LANE = 0.42;                               // all crowds set off at 50
 const TWO = { b: LN(2) / 6, a: 0.0015, z: 4 };                     // steps 0 and 1: 500 robust, 500 frail with four times their risk
@@ -56,10 +56,11 @@ export default async function (ctx) {
   const dies = (u, a, b) => AT + demog.gompertzDeathAge(u, a, b);
   const twoLanes = w => { const Z = [], T = []; for (let i = 0; i < N; i++) { const f = i < HALF, z = f ? TWO.z : 1; Z[i] = LN(z) + w * across(i % HALF, HALF); T[i] = dies(luck2[i], TWO.a * z, TWO.b); } return [Z, T]; };
   const manyLanes = () => [laneM, laneM.map((z, i) => dies(luckM[i], MANY.a * Math.exp(z), MANY.b))];
+  const broad = s => 0.105 * Math.min(1.8, s / 0.3);                // half the breadth of the lane of the frail, if they are the share s
   const groups = p => {
     const Z = [], T = [];
     for (const [G, luck, k, z, s] of [[A, luckA, p.k, p.z, p.s], [B, luckB, 1, AB.zB, AB.share]]) {
-      const n = Math.round(s * HALF), wide = 0.105 * Math.min(1.8, s / 0.3);
+      const n = Math.round(s * HALF), wide = broad(s);
       G.forEach((i, j) => { const f = j < n; Z[i] = LN(k * (f ? z : 1)) + (f ? wide * across(j, n) : 0.27 * across(j - n, HALF - n)); T[i] = dies(luck[j], AB.a * k * (f ? z : 1), AB.b); });
     }
     return [Z, T];
@@ -82,6 +83,8 @@ export default async function (ctx) {
   /** the age that the lives have reached; in step 5 it follows the clock of the race and waits at 85, where the death rates have crossed */
   const reached = () => (v.race >= RACE ? v.f : v.race < MEET + HOLD ? Math.min(85, AT + v.race / PACE) : Math.min(105, 85 + (v.race - MEET - HOLD) / PACE));
   let l, rgt, top, base; const X = a => l + ((a - v.xa) / (v.xb - v.xa)) * (rgt - l), Y = u => base - ((u - v.lo) / (v.hi - v.lo)) * (base - top);
+  /** the window of the last step: above the lanes there is room for the big number, below them for what it means */
+  const fit = () => { const H = base - top, up = ctx.phone ? 36 : 66, down = ctx.phone ? 41 : 56, z = LN(p.k * p.z) + broad(p.s), u = Math.min(H / 2.75, (H - up) / (z + 0.8), (H - up - down) / (z + 0.27)), lo = Math.min(-0.8, -0.27 - down / u); return { lo, hi: lo + H / u }; };
   const lane = (a, z) => Y(z + v.t * (v.b * (a - AT) + v.la)), rate = m => Y(LN(m)); // rate() is right only when the lanes are tilted
   const turned = (a, m) => Y(LN(m) - (1 - v.t) * (v.b * (a - AT) + v.la));             // a death rate, laid back with the lanes
 
@@ -91,9 +94,10 @@ export default async function (ctx) {
   ui.choice(ctx.controls('.size'), { label: 'People aged 105 in each study', options: [[300, '300'], [1000, '1,000'], [3800, '3,800']], value: 300, on: n => { st.n = +n; runs(); fan(0); } });
   await ctx.pause(); runs(); await ctx.pause();
   const fan = delay => { v.set({ fan: 0 }); v.to({ fan: OLD.n }, { dur: 2600, delay, ease: t => t }); };
-  const box = ctx.controls('.play'), tell = () => { const q = meanAB(85, p.k, p.z, p.s) / meanAB(85, 1, AB.zB, AB.share) - 1; ctx.describe(`Two groups with sliders for group A. At 85 its death rate is ${fmt.num(Math.abs(q) * 100, 0)}% ${q < 0 ? 'below' : 'above'} that of B.`); }, again = () => { tell(); v.to({ ka: p.k, za: p.z, sa: p.s, hi: Math.max(1.95, LN(p.k * p.z) + 0.3) }, { dur: 260, ease: 'out' }); go(groups(p), { dur: 260, ease: 'out' }); };
+  const pct = q => fmt.pct(Math.abs(q), Math.abs(q) < 0.0095 ? 1 : 0), same = q => Math.abs(q) < 0.0005;
+  const box = ctx.controls('.play'), tell = () => { const q = meanAB(85, p.k, p.z, p.s) / meanAB(85, 1, AB.zB, AB.share) - 1; ctx.describe(`Two groups with sliders for group A. At 85 its death rate is ${same(q) ? 'the same as' : `${pct(q)} ${q < 0 ? 'below' : 'above'}`} that of B.`); }, again = () => { tell(); v.to({ ka: p.k, za: p.z, sa: p.s, ...fit() }, { dur: 260, ease: 'out' }); go(groups(p), { dur: 260, ease: 'out' }); };
   const knobs = [
-    ui.range(box, { label: 'Everyone in A: times the risk in B', min: 1, max: 2, step: 0.05, value: p.k, format: x => fmt.num(x, 2), on: x => { p.k = x; again(); } }),
+    ui.range(box, { label: 'Everyone in A: times the risk in B', min: 1, max: 2, step: 0.05, value: p.k, format: x => fmt.num(x, 2), on: x => { p.k = x; ctx.out('k', +x.toFixed(2)); again(); } }),
     ui.range(box, { label: 'The frail in A: times the risk of its robust', min: 2.5, max: 12, step: 0.1, value: p.z, format: x => fmt.num(x, 1), on: x => { p.z = x; again(); } }),
     ui.range(box, { label: 'Share of A that is frail', min: 0.3, max: 0.6, step: 0.01, value: p.s, format: x => fmt.pct(x), on: x => { p.s = x; again(); } })];
   ui.button(box, { label: 'Start again', kind: 'quiet', icon: 'again', on: () => { [1.2, AB.zB, AB.share].forEach((x, i) => knobs[i].set(x, true)); } });
@@ -136,9 +140,9 @@ export default async function (ctx) {
       g.save(); g.globalAlpha = k * v.two; const bold = { size: S, weight: 700, color: theme.ink, halo: theme.ground }, x = Math.min(X(end) + (ph ? 10 : 20), rgt - (ph ? 62 : 116));
       text(g, ph ? 'frail: 4 times the risk' : 'the frail: four times the risk of the robust', l, lane(AT, LN(TWO.z) + LANE) - (ph ? 7 : 12), bold); text(g, ph ? 'robust' : 'the robust', l, lane(AT, -LANE) + (ph ? 17 : 24), bold);
       for (const f of [true, false]) { const y = lane(AT, f ? LN(TWO.z) : 0), n = Math.round(left(end, f)); text(g, fmt.int(n), x, y + (ph ? 8 : 14), { size: ph ? 32 : 60, weight: 800, face: 'display', color: theme.ink, halo: theme.ground }); text(g, ph ? 'of 500 left' : 'of 500 left', x + 2, y + (ph ? 25 : 38), { size: ph ? 13 : 16, color: theme.ink2, halo: theme.ground }); }
-      const o = { size: ph ? 13 : 16, weight: 600, color: theme.ink, halo: theme.ground }; if (!ph) text(g, 'average risk of those still alive', l + 4, lane(AT, LN(m0)) + 44, o);
-      const m = meanTwo(end), sinks = smooth((end - 58) / 8); if (!ph) text(g, `at ${Math.floor(end + 1e-6)}: ${fmt.num(m, 1)} times that of the robust`, l + 4, lane(AT, LN(m0)) + 66, { ...o, weight: 500, color: theme.ink2, alpha: sinks });
-      else text(g, `average: ${fmt.num(m, 1)} times`, l + 2, lane(AT, LN(m0)) + 24, o); g.restore();
+      const o = { size: ph ? 13 : 16, weight: 600, color: theme.ink, halo: theme.ground }, name = 'average risk of those still alive'; g.font = font(o.size, 600); const a = lerp(v.xa, v.xb, (g.measureText(ph ? 'average: 1.1 times' : name).width + 4) / (rgt - l)), under = Math.max(lane(AT, LN(m0)) + (ph ? 24 : 44), lane(a, LN(meanTwo(a))) + (ph ? 15 : 18)); if (!ph) text(g, name, l + 4, under, o); // in a narrow picture the line sinks before its name ends
+      const m = meanTwo(end), sinks = smooth((end - 58) / 8); if (!ph) text(g, `at ${Math.floor(end + 1e-6)}: ${fmt.num(m, 1)} times that of the robust`, l + 4, under + 22, { ...o, weight: 500, color: theme.ink2, alpha: sinks });
+      else text(g, `average: ${fmt.num(m, 1)} times`, l + 2, under, o); g.restore();
     }
     if (v.words1 > 0.01) {
       g.save(); g.globalAlpha = smooth((v.words1 - 0.4) / 0.6); const o = { size: S, weight: 600, color: theme.ink }, up = ph ? 34 : 46;
@@ -149,8 +153,9 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- step 2: the hill of those still alive, drawn on its side
+  const swell = () => (ctx.phone ? 52 : Math.min(120, (rgt - l) / 6 + 8)); // its breadth; at 100 it ends at the edge of a narrow picture
   function hill(g, a, alpha, solid) {
-    const k = 1 / MANY.s2, m = LN(meanMany(a)), w = (ctx.phone ? 48 : 120) * (solid ? 1 : 0.8), x = X(a), at = i => { const d = -1.6 + (2.6 * i) / 80; return [x + w * Math.exp(k * (d - Math.exp(d) + 1)), lane(a, m + d)]; };
+    const k = 1 / MANY.s2, m = LN(meanMany(a)), w = swell() * (solid ? 1 : 0.8), x = X(a), at = i => { const d = -1.6 + (2.6 * i) / 80; return [x + w * Math.exp(k * (d - Math.exp(d) + 1)), lane(a, m + d)]; };
     g.save(); g.globalAlpha = alpha; g.beginPath(); g.moveTo(x, at(0)[1]); for (let i = 0; i <= 80; i++) g.lineTo(...at(i)); g.lineTo(x, at(80)[1]); g.closePath();
     if (solid) { g.fillStyle = theme.a('ground', 0.72); g.fill(); g.fillStyle = theme.a('ink', 0.14); g.fill(); } g.strokeStyle = theme.ink; g.lineWidth = solid ? 2.5 : 1.5; g.stroke(); g.restore(); return [x + w, lane(a, m)];
   }
@@ -163,8 +168,8 @@ export default async function (ctx) {
     average(g, meanMany, v.many, { from: v.from, to: v.hill > 0.5 ? v.h : v.xb });
     if (k > 0.01) {
       const [x, y] = hill(g, v.h, k, true), m = meanMany(v.h), o = { size: S, weight: 600, color: theme.ink, halo: theme.ground, alpha: k }; dot(g, X(v.h), y, ph ? 4 : 6.5, theme.ink, theme.ground, 2);
-      text(g, `×${fmt.num(m, 2)}`, X(v.h) + (ph ? 8 : 15), y + (ph ? 6 : 11), { size: ph ? 14 : 34, weight: 800, face: 'display', color: theme.ink, alpha: k });
-      text(g, ph ? 'frailer' : 'higher lane, higher risk', l, top + (ph ? 6 : 8), { ...o, weight: 700 }); text(g, ph ? 'simulated' : '200 simulated lives', rgt, top + (ph ? 6 : 8), { ...o, weight: 500, color: theme.ink2, align: 'right' }); if (v.h > 72) { const alive = 1000 * demog.gammaGompertzS(v.h - AT, MANY.a, MANY.b, MANY.s2), yy = lane(AT, LN(m) + 1); block(g, [`alive at ${Math.round(v.h)}:`, `${fmt.int(alive)} of 1,000`], Math.min(X(v.h) - (ph ? 0 : 4), rgt - (ph ? 36 : 90)), yy - (ph ? 23 : 24), { ...o, weight: 700, align: ph ? 'center' : 'left' }); }
+      text(g, `×${fmt.num(m, 2)}`, X(v.h) + (ph ? 8 : 15), y + (ph ? 6 : 11), { size: ph ? 14 : (34 * swell()) / 120, weight: 800, face: 'display', color: theme.ink, alpha: k });
+      text(g, ph ? 'frailer' : 'higher lane, higher risk', l, top + (ph ? 6 : 8), { ...o, weight: 700 }); text(g, ph ? 'simulated' : `${N} simulated lives`, rgt, top + (ph ? 6 : 8), { ...o, weight: 500, color: theme.ink2, align: 'right' }); if (v.h > 72) { const alive = 1000 * demog.gammaGompertzS(v.h - AT, MANY.a, MANY.b, MANY.s2), yy = lane(AT, LN(m) + 1); block(g, [`alive at ${Math.round(v.h)}:`, `${fmt.int(alive)} of 1,000`], Math.min(X(v.h) - (ph ? 0 : 4), rgt - (ph ? 36 : 90)), yy - (ph ? 23 : 24), { ...o, weight: 700, align: ph ? 'center' : 'left' }); }
     }
   }
 
@@ -176,11 +181,12 @@ export default async function (ctx) {
     WOMEN.forEach((m, i) => { const a = 60.5 + i, s = smooth((reach - a + 0.5) / 2) * (i < 45 ? 1 - close : 1); if (s <= 0 || X(a) < l - 9) return; const x = X(a), y = turned(a, m), rad = (ph ? lerp(2.4, 4, close) : lerp(4.6, 7, close)) * s;
       if (close > 0 && i >= 45) { const e = 1.96 / Math.sqrt(DEATHS[i - 40]); line(g, x, turned(a, m * Math.exp(e)), x, turned(a, m * Math.exp(-e)), theme.a('ink', close), ph ? 1.2 : 1.8); }
       dot(g, x, y, rad, theme.age(a), theme.ground, 1.2); });
-    const w = wide * smooth((reach - 104) / 5); if (w > 0.01) { const o = { size: S, weight: 600, color: theme.ink, halo: theme.ground, alpha: w }, x = X(105.5), y1 = turned(105.5, GOMPERTZ(105.5)), y2 = turned(105.5, WOMEN[45]);
-      line(g, x, y1 + 5, x, y2 - 7, theme.a('accent', w), ph ? 2 : 3); dot(g, x, y1, ph ? 3.5 : 5, theme.a('accent', w)); const big = { size: ph ? 19 : 30, weight: 800, face: 'display', color: theme.ink, halo: theme.ground, alpha: w };
-      text(g, '84', x + (ph ? 7 : low ? 16 : 18), y1 + (ph ? 13 : low ? 15 : 19), big); text(g, '56', x + (ph ? -2 : 0), y2 + (ph ? 22 : 38), { ...big, align: 'center' });
+    const w = Math.max(0, 1 - 2 * close) * smooth((reach - 104) / 5); if (w > 0.01) { const o = { size: S, weight: 600, color: theme.ink, halo: theme.ground, alpha: w }, x = X(105.5), y1 = turned(105.5, GOMPERTZ(105.5)), y2 = turned(105.5, WOMEN[45]);
+      line(g, x, y1 + 5, x, y2 - 7, theme.a('accent', w), ph ? 2 : 3); dot(g, x, y1, ph ? 3.5 : 5, theme.a('accent', w)); let z = ph ? 19 : 30, foot; const on = (f, px) => { const a = v.xa + ((px - l) / (rgt - l)) * (v.xb - v.xa); return turned(a, f(a)); };
+      do foot = on(GOMPERTZ, x + 0.6 * z) - 4; while (foot - 0.75 * z < on(own, x - 0.6 * z) + 4 && --z > 14); // 84 stands between the two lines, as large as there is room
+      const big = { size: z, weight: 800, face: 'display', color: theme.ink, halo: theme.ground, haloWidth: 3, alpha: w, align: 'center' }; text(g, '84', x, foot, big); text(g, '56', x + (ph ? -2 : 0), Math.max(y2 + (ph ? 8 : 16), on(a => own(a) * meanMany(a), x - 0.6 * z) + 3) + z * 0.75, big);
       const a = ph ? 77 : 78; along(g, low ? 'one woman' : 'one woman’s own risk, in the model', low ? 93 : 88.5, 0, -(ph ? 7 : 10), { ...o, weight: 500, color: theme.ink2 });
-      block(g, ph ? ['Gompertz’s line'] : ['Gompertz’s line,', 'fitted at 60 to 85'], X(ph ? 60.5 : low ? 61 : 63), turned(68, GOMPERTZ(68)) - (ph ? 34 : low ? 66 : 66), o); if (!ph) text(g, 'the crowd in its lanes', X(93), turned(93, MANY.a * Math.exp(MANY.b * (93 - AT)) * meanMany(93)) + 62, { ...o, weight: 700 }); block(g, ph ? ['French women', 'born 1881–90'] : ['French women', 'born 1881 to 1890'], X(a) + (ph ? 6 : 12), turned(a, WOMEN[Math.floor(a - 60)]) + (ph ? 34 : 40), { ...o, weight: 700 }); }
+      block(g, ph ? ['Gompertz’s line'] : ['Gompertz’s line,', 'fitted at 60 to 85'], X(ph ? 60.5 : low ? 61 : 63), ph ? on(GOMPERTZ, X(60.5) + 95) - 7 : turned(68, GOMPERTZ(68)) - 66, o); if (!ph) text(g, 'the crowd in its lanes', X(93), turned(93, MANY.a * Math.exp(MANY.b * (93 - AT)) * meanMany(93)) + 62, { ...o, weight: 700 }); block(g, ph ? ['French women', 'born 1881–90'] : ['French women', 'born 1881 to 1890'], X(a) + (ph ? 6 : 12), turned(a, WOMEN[Math.floor(a - 60)]) + (ph ? 34 : 40), { ...o, weight: 700 }); }
     if (close > 0.01) fanOut(g, close); g.restore();
   }
   function fanOut(g, alpha) {
@@ -214,13 +220,14 @@ export default async function (ctx) {
     if (v.words5 > 0.01) { g.save(); g.globalAlpha = v.words5; const x85 = X(85), yf = lane(85, LN(AB.zA)), yb = lane(85, LN(AB.zB)), lb = (z, w) => lane(AT, LN(z) + w) - (ph ? 6 : 10);
       text(g, ph ? 'frail in A: 5 times' : 'the frail of A: five times the risk of the robust', l, lb(AB.zA, 0.105), o); text(g, ph ? 'frail in B: 2.5 times' : 'the frail of B: two and a half times', l, lb(AB.zB, 0.105), o); text(g, ph ? 'robust, alike in both' : 'the robust, alike in A (strong) and B (pale)', l, lane(AT, -0.27) + (ph ? 16 : 22), { ...o, alpha: smooth((met - 5900 + MEET) / 400) });
       const mark = smooth(met / 300), age = Math.min(85, Math.floor(now + 1e-6)); if (mark > 0) { line(g, x85, lane(85, LN(AB.zA) + 0.13), x85, base, theme.a('ink', 0.4 * mark), 1.2); text(g, '85', x85, base - (ph ? 5 : 8), { ...o, align: 'center', alpha: mark }); }
-      const num = { size: ph ? 24 : 48, weight: 800, face: 'display', color: theme.ink, halo: theme.ground, align: 'right' }; for (const [y, z] of [[yf, AB.zA], [yb, AB.zB]]) { text(g, String(Math.round(1000 * AB.share * demog.gompertzS(Math.min(now, 85) - AT, AB.a * z, AB.b))), rgt, y + (ph ? 3 : 8), num); text(g, ph ? 'of 300' : `of 300 left at ${age}`, rgt, y + (ph ? 18 : 30), { ...o, size: ph ? 13 : 15, weight: 500, color: theme.ink2, align: 'right' }); }
+      const num = { size: ph ? 24 : 48, weight: 800, face: 'display', color: theme.ink, halo: theme.ground, align: 'right' }; for (const [y, z] of [[yf, AB.zA], [yb, AB.zB]]) { text(g, String(Math.round(1000 * AB.share * demog.gompertzS(Math.min(now, 85) - AT, AB.a * z, AB.b))), rgt, y + (ph ? 3 : 8), num); text(g, ph ? 'of 300' : `of 300 left at ${age}`, rgt, y + (ph ? 18 : rgt - l < 570 ? 35 : 30), { ...o, size: ph ? 13 : 15, weight: 500, color: theme.ink2, align: 'right' }); }
       if (c) block(g, ph ? ['they cross'] : ['the death rates cross'], X(c) + (ph ? 6 : 14), lane(c, LN(mB(c))) - (ph ? 12 : 20), { ...o, weight: 700, size: ph ? 13 : 17, alpha: smooth((met - 300) / 300) }); g.restore(); }
-    if (v.play > 0.01) { g.save(); g.globalAlpha = v.play; const q = mA(85) / mB(85) - 1, y85 = lane(85, LN(mA(85))), done = q < -0.0005, x = rgt, big = ph ? 34 : 72, all = Math.round(1000 * v.sa), rest = Math.round(all * demog.gompertzS(35, AB.a * v.ka * v.za, AB.b)) || 'none', are = rest > 1 ? 'are' : 'is'; line(g, X(85), top + (ph ? 62 : 128), X(85), done ? base - (ph ? 44 : 56) : base, theme.a('ink', 0.45), 1.2); if (!done) text(g, '85', X(85) + (ph ? 5 : 8), base - (ph ? 5 : 8), o); dot(g, X(85), y85, ph ? 4.5 : 7, theme.ink, theme.ground, 2);
-      const said = Math.abs(q) < 0.0005 ? '0%' : fmt.signed ? `${q > 0 ? '+' : '−'}${fmt.num(Math.abs(q) * 100, Math.abs(q) < 0.0095 ? 1 : 0)}%` : ''; text(g, said, x, top + (ph ? 26 : 56), { size: big, weight: 800, face: 'display', color: done ? theme.accent : theme.ink, align: 'right', halo: theme.ground });
-      block(g, ph ? ['A’s death rate at 85,', 'compared with B’s'] : ['the death rate of A at 85,', 'compared with that of B'], x, top + (ph ? 43 : 82), { size: ph ? 13 : 17, weight: 600, color: theme.ink, align: 'right', halo: theme.ground });
+    if (v.play > 0.01) { g.save(); g.globalAlpha = v.play; const q = mA(85) / mB(85) - 1, y85 = lane(85, LN(mA(85))), done = q < -0.0005, big = ph ? 34 : 72, all = Math.round(1000 * v.sa), rest = Math.round(all * demog.gompertzS(35, AB.a * v.ka * v.za, AB.b)) || 'none', are = rest > 1 ? 'are' : 'is', high = lane(AT, LN(v.ka * v.za) + broad(v.sa)); line(g, X(85), high - (ph ? 2 : 6), X(85), done ? base - (ph ? 44 : 56) : base, theme.a('ink', 0.45), 1.2); if (!done) text(g, '85', X(85) + (ph ? 5 : 8), base - (ph ? 5 : 8), o); dot(g, X(85), y85, ph ? 4.5 : 7, theme.ink, theme.ground, 2);
+      const said = same(q) ? '0%' : (q > 0 ? '+' : '−') + pct(q); g.font = font(big, 800, 'display'); const x = rgt + (ph ? 12 : 10) - Math.max(g.measureText('−0.8%').width, g.measureText(said).width); text(g, said, x, top + (ph ? 26 : 56), { size: big, weight: 800, face: 'display', color: done ? theme.accent : theme.ink, halo: theme.ground });
+      block(g, ph ? ['A’s death rate at 85,', 'compared with B’s'] : ['the death rate of A at 85,', 'compared with that of B'], x - (ph ? 7 : 12), top + (ph ? 11 : 27), { size: ph ? 13 : 17, weight: 600, color: theme.ink, align: 'right', halo: theme.ground });
       if (done) block(g, ph ? [`A looks safer: of ${all} frail, ${rest} ${are} left.`, 'Nobody in A is better off.'] : [`Now A looks safer at 85. Of its ${all} frail, ${rest} ${are} left.`, 'Nobody in A is better off than the same kind of person in B.'], l + (ph ? 0 : 2), base - (ph ? 26 : 34), { ...o, size: ph ? 13.5 : 18, weight: 700 });
-      text(g, ph ? 'frail in A' : 'the frail of A', l, lane(AT, LN(v.ka * v.za) + 0.105 * Math.min(1.8, v.sa / 0.3)) - (ph ? 6 : 10), o); text(g, ph ? 'frail in B' : 'the frail of B', l, lane(AT, LN(AB.zB) - 0.105) + (ph ? 14 : 20), o); if (!done || (!ctx.compact && ctx.box.h > 620)) text(g, 'the robust', l, lane(AT, -0.27) + (ph ? 14 : 20), o); g.restore(); }
+      const h = (ph ? 10 : 12) / (Y(0) - Y(1)), z = Math.min(Math.max(LN(AB.zB), LN(v.ka) + 0.27 + h), LN(v.ka * v.za) - broad(v.sa) - h); // the name of B's frail stands where their lane ends, clear of the lanes of A
+      text(g, ph ? 'frail in A' : 'the frail of A', l, high - (ph ? 6 : 10), o); text(g, ph ? 'frail in B' : 'the frail of B', rgt, lane(AT, z) + S * 0.35, { ...o, align: 'right' }); if (!done || (!ctx.compact && ctx.box.h > 620)) text(g, ph ? 'robust in A (strong), in B (pale)' : 'the robust of A (strong) and B (pale)', l, lane(AT, -0.27) + (ph ? 14 : 20), o); g.restore(); }
   }
 
   ctx.numbers(() => ({ caption: 'Deaths for every 100 years lived. The crowd of the first two steps; French women born 1881 to 1890 and Gompertz’s line fitted to them at 60 to 85.', head: ['Age', 'Frail left', 'Robust left', 'Crowd', 'French women', 'Gompertz’s line', 'The lanes'],
@@ -233,20 +240,20 @@ export default async function (ctx) {
     if (b < 0) ctx.tip.hide(); else ctx.tip.show(q.x, q.y, `<b>${fmt.num(Math.exp(Z.v[b]), 1)} times</b> the average risk, for life. Dies at ${Math.floor(T.v[b])}.`);
   }, leave() { ctx.tip.hide(); } });
 
-  const SAY = ['Life lines of 1,000 people from the age of 50, in two lanes. The lines of the frail end sooner, and the average risk of those still alive sinks.', 'The same lanes, tilted into straight ramps of a rising death rate. The rate of the crowd bends from the upper ramp to the lower one.', 'Two hundred lanes, one for each person. The upper lanes empty first. A hill of those still alive moves down with age.', 'Death rates of French women born 1881 to 1890. They bend away from Gompertz’s straight line after 95 and follow the curve of the model.', 'A hundred simulated studies of people aged 105 and over, each a line. Many cannot tell a rising risk from a level one.', 'Two groups. The average risk in A starts above that in B and falls below it at 84.'];
+  const SAY = ['Life lines of 1,000 people from the age of 50, in two lanes. The lines of the frail end sooner, and the average risk of those still alive sinks.', 'The same lanes, tilted into straight ramps of a rising death rate. The rate of the crowd bends from the upper ramp to the lower one.', `${N < 200 ? 'A' : 'Two'} hundred lanes, one for each person. The upper lanes empty first. A hill of those still alive moves down with age.`, 'Death rates of French women born 1881 to 1890. They bend away from Gompertz’s straight line after 95 and follow the curve of the model.', 'A hundred simulated studies of people aged 105 and over, each a line. Many cannot tell a rising risk from a level one.', 'Two groups. The average risk in A starts above that in B and falls below it at 84.'];
   return {
-    resize() { const b = ctx.box, ph = ctx.phone; l = b.x + (ph ? 24 : 42); rgt = b.r - (ph ? 0 : 6); top = b.y + (ph ? 12 : 16); base = b.b - (ph ? 22 : 32); },
+    resize() { const b = ctx.box, ph = ctx.phone; l = b.x + (ph ? 24 : 42); rgt = b.r - (ph ? 0 : 6); top = b.y + (ph ? 12 : 16); base = b.b - (ph ? 22 : 32); if (ctx.step === 6) v.set(fit()); },
     step(i, prev) {
-      const jump = prev < 0 || Math.abs(i - prev) > 1, on = (...s) => (s.includes(i) ? 1 : 0), dur = i === 4 || prev === 4 ? 1500 : 1700; ctx.tip.hide(); i === 6 ? tell() : ctx.describe(SAY[i]);
+      const jump = prev < 0 || Math.abs(i - prev) > 1, on = (...s) => (s.includes(i) ? 1 : 0), dur = i === 4 || prev === 4 ? 1500 : 1700; ctx.tip.hide(); i === 6 ? tell() : ctx.describe(SAY[i]); if (i) march.play(false); // the ages belong to the first step
       const race = i === 5 && prev === 4, up = i === 4 && prev === 5, soon = race ? { dur: 300, delay: 700 } : { dur: up ? 250 : 700 }; if (v.race < RACE) v.set({ f: reached(), race: RACE, life: v.life, ab: v.ab, words5: v.words5 }); // a race that is left early runs on from where it is
-      const view = i === 6 ? { ...VIEW[6], hi: Math.max(1.95, LN(p.k * p.z) + 0.3) } : VIEW[i]; jump ? v.set(view) : v.to(view, race ? { dur: 550, delay: 350 } : up ? { dur: 400, delay: 200 } : { dur, delay: i === 1 ? 500 : 0 });
+      const view = i === 6 ? { ...VIEW[6], ...fit() } : VIEW[i]; jump ? v.set(view) : v.to(view, race ? { dur: 550, delay: 350 } : up ? { dur: 400, delay: 200 } : { dur, delay: i === 1 ? 500 : 0 });
       const layout = i === 0 ? twoLanes(LANE) : i === 1 ? twoLanes(0.27) : i < 5 ? manyLanes() : groups(i === 5 ? { k: 1, z: AB.zA, s: AB.share } : p); // the lanes of step 4 are out of sight
       if (jump || (race && v.life < 0.02)) { Z.set(layout[0]); T.set(layout[1]); } else go(layout, { dur: i === 6 || prev === 6 ? 900 : 1500, delay: i === 1 ? 500 : i === 2 ? 300 : 0, stagger: i === 2 ? k => Math.abs(k - N / 2) * 2 : 0 });
       if (i === 0) { v.set({ f: 50 }); v.to({ f: 90 }, { dur: 4200, delay: 300, ease: t => t }); } else if (race || jump) v.set({ f: 125 }); else v.to({ f: 125 }, { dur: i === 6 ? 900 : 2400, ease: t => t });
       if (up) v.to({ women: 1, tens: 1 }, { dur: 400, delay: 500 });
       if (race) { v.to({ women: 0 }, { dur: 350 }); v.to({ tens: 0 }, { dur: 1, delay: 350 }); v.set({ race: 0 }); v.to({ race: RACE }, { dur: RACE, delay: 1000, ease: t => t }); } // first the studies go, then the lanes come
       v.to({ life: [1, 0.75, 1, 0.13, 0, 1, 1][i], pale: 0.68 * on(5, 6), two: on(0, 1), many: on(2, 3), tens: on(4), ab: on(5, 6), from: i === 3 ? 75 : AT }, soon);
-      v.to({ women: on(3, 4) }, { dur: 700, delay: i === 3 && prev !== 4 ? 1200 : 0 }); v.to({ words0: on(0) }, { dur: 400 }); v.to({ words1: on(1) }, { dur: 700, delay: i === 1 ? 1900 : 0 }); v.to({ words5: on(5) }, race ? soon : i === 5 ? { dur: 600, delay: 700 } : { dur: 250 }); v.to({ play: on(6) }, i === 6 ? { dur: 600, delay: 700 } : { dur: 250 }); v.to({ hill: on(2) }, { dur: 600, delay: i === 2 ? 1400 : 0 });
+      v.to({ women: on(3, 4) }, { dur: 700, delay: i === 3 && prev !== 4 ? 1200 : 0 }); v.to({ words0: on(0) }, { dur: 400, delay: i === 0 && prev === 1 ? 600 : 0 }); v.to({ words1: on(1) }, { dur: 700, delay: i === 1 ? 1900 : 0 }); v.to({ words5: on(5) }, race ? soon : i === 5 ? { dur: 600, delay: 700 } : { dur: 250 }); v.to({ play: on(6) }, i === 6 ? { dur: 600, delay: 700 } : { dur: 250 }); v.to({ hill: on(2) }, { dur: 600, delay: i === 2 ? 1400 : 0 });
       if (i === 2) { v.set({ h: 50 }); v.to({ h: 100 }, { dur: 3600, delay: 2100 }); }
       if (i === 3 && prev !== 4) { v.set({ real: 58 }); v.to({ real: 112 }, { dur: 2200, delay: 1800, ease: t => t }); } else if (i > 3) v.set({ real: 112 });
       if (i === 4 && !up) fan(1400);

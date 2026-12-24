@@ -14,9 +14,17 @@ export default async function (ctx) {
   const [deu, swe] = await Promise.all([data.country('DEU'), data.sweden()]);
 
   // ---------------------------------------------------------------- the tables and their crowds
+  /** Over 100 the data have one open group. With one rate for all of it the deaths would heap up at 100 and some would live to 130; so the rates rise on from 99, along a logistic curve that leaves the group its average. */
+  function over100({ mx }) {
+    const M = mx[100], [p, q] = [98, 99].map(x => Math.log(mx[x] / (1 - mx[x]))), A = Math.exp(1.5 * q - 0.5 * p); // A: the odds of the rate on the hundredth birthday
+    if (!(A > 0 && A / (1 + A) < M)) return { left: t => Math.exp(-M * t), age: s => 100 - Math.log(s) / M };
+    let lo = 1e-4, hi = 3, b; const left = t => ((1 + A) / (1 + A * Math.exp(b * t))) ** (1 / b);
+    for (let k = 0; k < 22; k++) { b = (lo + hi) / 2; let e = 0; for (let t = 0.25; t < 50; t += 0.5) e += left(t) / 2; if (e > 1 / M) lo = b; else hi = b; }
+    return { left, age: s => 100 + Math.log(((1 + A) * s ** -b - 1) / A) / b };
+  }
   function crowd(lt) {
-    const A = Float64Array.from({ length: N }, (_, i) => demog.sampleDeathAge(lt, (i + 0.5) / N));
-    return { lt, A, e0: lt.e0, piles: {}, before: a => { let i = 0; while (i < N && A[i] < a) i++; return i; } };
+    const over = over100(lt), l = lt.lx[100], A = Float64Array.from({ length: N }, (_, i) => { const u = (i + 0.5) / N; return 1 - u < l ? over.age((1 - u) / l) : demog.sampleDeathAge(lt, u); });
+    return { lt, over, A, e0: lt.e0, piles: {}, before: a => { let i = 0; while (i < N && A[i] < a) i++; return i; } };
   }
   /** deaths over years lived, 1751 to 1800 together */
   function pooled(y0, y1) { const d = new Float64Array(101), p = new Float64Array(101); for (let y = y0; y <= y1; y++) { const m = swe.mx(y), n = swe.pop(y); for (let x = 0; x < 101; x++) { d[x] += m[x] * n[x]; p[x] += n[x]; } } return d.map((v, x) => v / p[x]); }
@@ -27,7 +35,7 @@ export default async function (ctx) {
   function pile(c, P, room) {
     const key = [P.ppy.toFixed(2), room | 0]; if (c.piles[key]) return c.piles[key];
     let best, spare; const most = ctx.phone ? 4.6 : 8.6;
-    for (const B of P.ppy > 5.5 ? [1] : [1, 2, 3, 4, 5]) for (let k = 1; k <= 6; k++) {
+    for (const B of (P.ppy * P.far) / 104 > 5.5 ? [1] : [1, 2, 3, 4, 5]) for (let k = 1; k <= 6; k++) {
       const s = (B * P.ppy) / k; if (s > most || (best && s <= best.s)) continue;
       const n = {}, X = new Float32Array(N), R = new Float32Array(N); let top = 0;
       for (let i = 0; i < N; i++) { const b = Math.floor(c.A[i] / B), j = n[b] = (n[b] ?? -1) + 1, row = (j / k) | 0; X[i] = (b + ((j % k) + 0.5) / k) * B; R[i] = row + 0.5; top = Math.max(top, row + 1); }
@@ -45,8 +53,8 @@ export default async function (ctx) {
   })();
 
   // ---------------------------------------------------------------- state
-  const v = ctx.values({ graunt: 1, lexis: 0, one: 0, title: 0, beam: 0, wedge: 65, edge: 0, lines: 0, big: 0, two: 0, play: 0 });
-  const LAST = ctx.steps.length - 1, my = { id: null, year: DE, sex: 'f', age: 60, more: 10, c: null, name: 'Germany', est: DE };
+  const v = ctx.values({ graunt: 1, lexis: 0, one: 0, title: 0, beam: 0, wedge: 65, edge: 0, lines: 0, big: 0, two: 0, play: 0, far: 104 });
+  const LAST = ctx.steps.length - 1, my = { id: 'DEU', year: DE, sex: 'f', age: 60, more: 10, c: null, name: 'Germany', est: DE };
   const hx = ctx.series(N), hy = ctx.series(N); // the crowd of the last step: every dot travels when the table changes
   let P, U, D, skip = false, tilt = 0, touched = false;
   const PATIENCE = 12000; let found = false, last = 0, auto = false; // step 3: the answer waits until the beam is level; after 12 s without a touch the wedge goes there by itself
@@ -54,7 +62,7 @@ export default async function (ctx) {
   const T = () => (skip || ctx.still ? 1e9 : ctx.stepTime);
 
   function layout() {
-    const b = ctx.box, small = ctx.phone, place = (floor, H) => { const sp = H / LANES, x0 = b.x + 4 * sp + 4, X = linear([0, 104], [x0, b.r]); return { X, floor, H, sp, ppy: X(1) - X(0) }; };
+    const b = ctx.box, small = ctx.phone, place = (floor, H) => { const sp = H / LANES, x0 = b.x + 4 * sp + 4, X = linear([0, 104], [x0, b.r]); return { X, floor, H, sp, far: 104, ppy: X(1) - X(0) }; };
     const foot = small ? 76 : 118; P = place(b.b - foot, b.h - foot - (small ? 12 : 26)); P.f = small ? 13 : 15; P.big = small ? Math.min(24, P.H * 0.08) : clamp(b.w * 0.052, 30, 44);
     const h = b.h / 2, low = small ? 50 : 88; U = place(b.y + h - low, h - low - (small ? 4 : 14)); D = place(b.b - low, h - low - (small ? 4 : 14));
     P.V = (P.floor - b.y - (small ? 18 : 30)) / 104; P.x = b.x + (small ? 26 : 34); // the upright picture: pixels per year, and its left edge
@@ -93,8 +101,8 @@ export default async function (ctx) {
 
   /** the year lying on the floor, with its ages; near the wedge the ages make room for its number */
   function strip(g, P, alpha = 1, wedge = null, size = ctx.phone ? 13 : 14) {
-    if (alpha < 0.01) return; ageStrip(g, P.X(0), P.X(100), P.floor, theme, { height: ctx.phone ? 5 : 7, alpha });
-    for (const a of TICKS) text(g, a ? String(a) : 'age 0', P.X(a), P.floor + (ctx.phone ? 19 : 25), { size, weight: 600, color: ink2, align: 'center', alpha: alpha * (wedge == null ? 1 : smooth((Math.abs(P.X(a) - P.X(wedge)) - (a ? 20 : 30)) / 14)) });
+    if (alpha < 0.01) return; const end = lerp(100, P.far, smooth((P.far - 104) / 2)); ageStrip(g, P.X(0), P.X(end), P.floor, theme, { to: end, height: ctx.phone ? 5 : 7, alpha });
+    for (const a of P.far < 110 ? TICKS : [...TICKS, 10 * Math.floor(P.far / 10)]) text(g, a ? String(a) : 'age 0', P.X(a), P.floor + (ctx.phone ? 19 : 25), { size, weight: 600, color: ink2, align: 'center', alpha: alpha * (wedge == null ? 1 : smooth((Math.abs(P.X(a) - P.X(wedge)) - (a ? 20 : 30)) / 14)) });
   }
   function wedge(g, P, a, alpha, { num, label, size = ctx.phone ? 24 : 38, color = ink } = {}) {
     if (alpha < 0.01) return; const x = P.X(a), y = P.floor + (ctx.phone ? 6 : 8), h = ctx.phone ? 22 : 34, w = h * 0.62; g.save(); g.globalAlpha *= alpha;
@@ -111,7 +119,7 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- step 0: Graunt
   function graunt(g, k) {
-    if (k < 0.01) return; g.save(); g.globalAlpha *= k; const { x: x0 } = P, base = ctx.box.b - (ctx.phone ? 6 : 14), V = (base - ctx.box.y - (ctx.phone ? 28 : 50)) / 80, y = a => base - a * V, gap = Math.min(8.6, (ctx.box.r - x0 - (ctx.phone ? 30 : 66)) / 100), t = ctx.step <= 0 ? (ctx.step < 0 && !ctx.still ? 0 : T()) : 1e9, tall = Math.min(28, gap * 3.6), tight = V * 4 < 25;
+    if (k < 0.01) return; g.save(); g.globalAlpha *= k; const { x: x0 } = P, base = ctx.box.b - (ctx.phone ? 6 : 14), V = (base - ctx.box.y - (ctx.phone ? 28 : 50)) / 80, y = a => base - a * V, gap = Math.min(8.6, (ctx.box.r - x0 - (ctx.phone ? 30 : 66)) / 100), t = ctx.step <= 0 ? (ctx.step < 0 && !ctx.still ? 0 : T()) : 1e9, tall = Math.min(28, gap * 3.6), tight = V * 4 < 27;
     line(g, x0 - 8, y(0), ctx.box.r, y(0), theme.rule, 1.5);
     GRAUNT.forEach(([a, n], r) => {
       const p = r ? ease.inOut(clamp((t - 100 - r * 280) / 700)) : 1, [a0] = GRAUNT[Math.max(0, r - 1)], now = lerp(a0, a, p), yy = y(now); if (r && t < 100 + r * 280) return;
@@ -185,7 +193,7 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- steps 2, 3, 5, 6
   const roomG = () => P.H * (ctx.phone ? 0.6 : 0.7), roomS = () => P.H * (ctx.phone ? 0.72 : 0.94);
   function newborns(g, k) { // step 1, waiting: the same column that sets off in step 2
-    if (ctx.step !== 1) return; const s = smooth((T() - 3100) / 700); if (s > 0.01) { WG.gathered = true; march(g, G, P, WG, 0, roomG(), { alpha: s * k }); }
+    if (ctx.step !== 1) return; const s = smooth((T() - 3100) / 700); if (s > 0.01) { WG.gathered = true; march(g, G, P, WG, 0, roomG(), { alpha: s * k }); text(g, '1,000 newborns, waiting', P.X(0) + 4 * P.sp + 10, P.floor - P.H + 12, { size: P.f, weight: 600, color: ink2, alpha: s * k }); }
   }
   function walkGermany(g) {
     const t = T(), k = v.one, f = WG.age(t), { X, floor, H, sp } = P; WG.gathered = true;
@@ -211,7 +219,8 @@ export default async function (ctx) {
     const k = v.one, t = ctx.step === 5 ? T() : 1e9, six = ctx.step === 6, t6 = six ? T() : 0, { X, floor, H } = P, f = WS.age(t); if (k < 0.01) return false;
     WS.gathered = false; g.save(); g.globalAlpha *= k; const c20 = six ? smooth((t6 - 200) / 500) : 0, h = pile(S, P, roomS());
     onBeam(g, P, v.wedge, tilt, () => { strip(g, P, 1, v.beam > 0.5 ? v.wedge : null); march(g, S, P, WS, t, roomS(), { dim: c20 > 0 ? n => (n < 20 ? lerp(1, 0.16, c20) : 1) : null }); });
-    const fin = smooth((t - WS.at(96)) / 600), big = Math.min(ctx.phone ? 96 : 210, H * 0.34), a = v.wedge, bx = X(a), by = floor - Math.max(H * (six ? 0.36 : 0.3), six ? 106 : 86);
+    const fin = smooth((t - WS.at(96)) / 600), a = v.wedge, bx = X(a), most = Math.min(ctx.phone ? 96 : 210, H * 0.34), room = ctx.phone ? 1e3 : h.top - 58; // room: up to the words beside the tower
+    const up = Math.max(ctx.phone ? 86 : h.s * 7 + 76, Math.min(H * 0.3, room - most * 0.77)), big = lerp(Math.min(most, (room - up) / 0.77), most, c20), by = floor - lerp(up, Math.max(H * 0.36, 106), c20);
     if (!six) {
       const s1 = smooth((t - WS.at(1) - 500) / 400), ty = floor - h.top, tx = X(1) + (ctx.phone ? 10 : 16); // the number first, then the text pauses
       if (ctx.phone) { const w = text(g, '205', tx - 8, ty - 8, { size: 24, weight: 800, face: 'display', color: ink, alpha: s1 }); text(g, 'die before their first birthday', tx + w, ty - 9, { size: 14, weight: 600, color: ink2, alpha: s1 }); }
@@ -243,25 +252,26 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- step 8: any table, and the chance to live n more years
   const TOP = () => (ctx.phone ? 0.72 : Math.min(0.84, (P.floor - ctx.box.y - 108) / P.H)); // where the grips of the two markers are: below the line that names the table
-  const heapOf = c => pile(c, P, P.H * (ctx.phone ? 0.64 : TOP() - 0.06));
-  function heap(dur = 700) { const h = heapOf(my.c), y = Float64Array.from(h.R, r => r * h.sy); my.r = h.r; if (dur) { hx.to(h.X, { dur }); hy.to(y, { dur }); } else { hx.set(h.X); hy.set(y); } }
+  /** the same floor with an axis that ends at another age */
+  const sight = (far = v.far) => { const X = linear([0, far], [P.X(0), P.X(104)]); return { ...P, X, far, ppy: X(1) - X(0) }; };
+  function heap(dur = 700) { const far = Math.max(104, my.c.A[N - 1] - 3), h = pile(my.c, sight(far), P.H * (ctx.phone ? 0.64 : TOP() - 0.06)), y = Float64Array.from(h.R, r => r * h.sy); my.r = h.r; v.to({ far }, { dur }); if (dur) { hx.to(h.X, { dur }); hy.to(y, { dur }); } else { hx.set(h.X); hy.set(y); } } // a few dots may stand past the end of the axis, three years are free in every window
   let asked = 0;
   async function table(dur = 700) {
     came = false; const n = ++asked, src = my.id === 'SWE' ? swe : my.id === 'FRA' ? await data.france() : await data.country(my.id), place = await data.country(my.id); if (n !== asked) return;
     const from = src.years?.[0] ?? data.FIRST; my.est = src.est ?? data.EST; my.name = place.name; my.year = clamp(my.year, from, 2100); if (yearCtl) { yearCtl.bounds(from, 2100); yearCtl.set(my.year); }
     const of = s => demog.lifeTable(src.mx(my.year, s), { sex: s, ax0: src.years ? undefined : place.at(s === 'b' ? 'a0' : 'a0' + s, my.year) }), first = !my.c;
-    my.c = crowd(of(my.sex)); my.even = Object.fromEntries(['f', 'm', 'b'].map(s => { const lt = s === my.sex ? my.c.lt : of(s); let best = 0; for (let a = 20; a < 100; a++) if (Math.abs(demog.probBetween(lt, a, a + 10) - 0.5) < Math.abs(demog.probBetween(lt, best, best + 10) - 0.5)) best = a; return [s, best]; }));
+    my.c = crowd(of(my.sex)); my.even = Object.fromEntries(['f', 'm', 'b'].map(s => { const c = s === my.sex ? my.c : crowd(of(s)); let best = 0; for (let a = 20; a < 100; a++) if (Math.abs(chance(c, a, 10) - 0.5) < Math.abs(chance(c, best, 10) - 0.5)) best = a; return [s, best]; }));
     if (P) heap(first ? 0 : dur); ctx.invalidate();
   }
   let told = ''; const youAge = () => { const a = ctx.you.age(); return a != null && a >= 0 && a < 100 ? Math.floor(a) : null; };
   const arrive = () => { came = !skip && !ctx.still && !!my.c && !!D; from = came ? stand(born18, D, W18, seen, D.H * 0.62) : null; };
-  const chance = () => demog.probBetween(my.c.lt, my.age, my.age + my.more);
+  const reached = (c, a) => (a > 100 ? c.lt.lx[100] * c.over.left(a - 100) : demog.lxAt(c.lt, a)), chance = (c, a, n) => reached(c, a + n) / reached(c, a) || 0;
   function play(g, k) {
-    if (k < 0.01 || !my.c) return false; const { X, floor, H } = P, a0 = my.age, a1 = my.age + my.more, p = chance(), future = my.year > my.est, small = ctx.phone, r = my.r, top = floor - H * TOP(); g.save(); g.globalAlpha *= k; const base = g.globalAlpha;
+    if (k < 0.01 || !my.c) return false; const Z = sight(), { X, floor, H } = Z, a0 = my.age, a1 = my.age + my.more, p = chance(my.c, a0, my.more), future = my.year > my.est, small = ctx.phone, r = my.r, top = floor - H * TOP(); g.save(); g.globalAlpha *= k; const base = g.globalAlpha;
     // the way in: the thousand of 1918 take their new places, the first marker comes down, the second leaves it and pulls the ten years open
     const t = came ? T() : 1e9, m = ease.inOut(clamp((t - 250) / 900)), down = ease.out(clamp((t - 1200) / 300)), pull = ease.inOut(clamp((t - 1500) / 700)), calm = smooth((t - 2200) / 300), way = m < 1 && from, reach = lerp(a0, a1, pull), pale = [lerp(1, 0.13, down), 0.42, 1];
-    const Q = way ? { X: a => lerp(D.X(a), X(a), m), floor: lerp(D.floor, floor, m) } : P, mean = way ? lerp(born18.e0, my.c.e0, m) : my.c.e0;
-    g.fillStyle = theme.a('ink', 0.055); g.fillRect(X(a0), top, X(Math.min(104, reach)) - X(a0), floor - top);
+    const Q = way ? { X: a => lerp(D.X(a), X(a), m), floor: lerp(D.floor, floor, m), far: lerp(104, v.far, m) } : Z, mean = way ? lerp(born18.e0, my.c.e0, m) : my.c.e0;
+    g.fillStyle = theme.a('ink', 0.055); g.fillRect(X(a0), top, X(Math.min(v.far, reach)) - X(a0), floor - top);
     strip(g, Q, 1, mean, way ? 13 : undefined); let tone = -1, key = -1; const open = () => { if (tone < 0) return; if (future) g.stroke(); else g.fill(); };
     for (let i = 0; i < N; i++) { // dim: died before that age; paler: die within the window; full: live on
       const q0 = way ? ease.inOut(clamp((t - 250 - (200 * i) / N) / 700)) : 1, was = q0 < 1 ? from[i] : null, a = was ? lerp(was.a, my.c.A[i], q0) : my.c.A[i], z = a < a0 ? 0 : a < reach ? 1 : 2, n = a | 0; if (n !== tone || z !== key) { open(); tone = n; key = z; g.beginPath(); g.globalAlpha = base * pale[z]; g.fillStyle = g.strokeStyle = theme.age(n); g.lineWidth = Math.max(0.8, r * 0.36); }
@@ -269,7 +279,7 @@ export default async function (ctx) {
     }
     open(); g.globalAlpha = base;
     const mine = youAge() === a0, c0 = mine ? theme.you : ink;
-    for (const [second, a, c, s] of [[false, a0, c0, mine ? `you, ${a0}` : String(a0)], [true, reach, ink, String(Math.round(reach))]]) { const k2 = second ? clamp(pull * 12 - 0.6) : down; if (a > 104 || k2 <= 0) continue; const x = X(a); g.save(); g.globalAlpha = base * k2; g.translate(0, second ? 0 : (down - 1) * 60); line(g, x, floor, x, top, c, 2); dot(g, x, top, small ? 8 : 9, c, ground, 2); const over = second && x + (small ? 50 : 60) > ctx.W - 26; text(g, s, over ? ctx.W - 30 : x + (second ? 14 : -14), over ? top - 14 : top + 6, { size: small ? 17 : 22, weight: 800, face: 'display', color: c, align: !second || over ? 'right' : 'left', halo: ground }); g.restore(); }
+    for (const [second, a, c, s] of [[false, a0, c0, mine ? `you, ${a0}` : String(a0)], [true, reach, ink, String(Math.round(reach))]]) { const k2 = second ? clamp(pull * 12 - 0.6) : down; if (a > v.far || k2 <= 0) continue; const x = X(a); g.save(); g.globalAlpha = base * k2; g.translate(0, second ? 0 : (down - 1) * 60); line(g, x, floor, x, top, c, 2); dot(g, x, top, small ? 8 : 9, c, ground, 2); const over = second && x + (small ? 50 : 60) > ctx.W - 26; text(g, s, over ? ctx.W - 30 : x + (second ? 14 : -14), over ? top - 14 : top + 6, { size: small ? 17 : 22, weight: 800, face: 'display', color: c, align: !second || over ? 'right' : 'left', halo: ground }); g.restore(); }
     const z = small ? 30 : 66, x = X(0) - 2, y = ctx.box.y + z * 0.78, w = WHO[my.sex], n = Math.round(100 * p), even = my.more === 10 && my.age === my.even[my.sex];
     g.globalAlpha = base * calm; const wn = text(g, String(n), x, y, { size: z, weight: 800, face: 'display', color: ink }); text(g, `of 100 ${w[0]} aged ${a0}`, x + wn + 10, y - z * 0.4, { size: small ? 15 : 20, weight: 700, color: ink }); text(g, `live ${my.more === 1 ? 'one more year' : (my.more === 10 ? 'ten' : my.more) + ' more years'}`, x + wn + 10, y - z * 0.4 + (small ? 18 : 25), { size: small ? 15 : 20, weight: 700, color: ink }); g.globalAlpha = base;
     if (ctx.step === LAST) { const s = `Ages at death in the life table of ${my.name}, ${my.year}. ${n} of 100 ${w[0]} aged ${a0} live ${my.more} more ${my.more === 1 ? 'year' : 'years'}.`; if (s !== told) ctx.describe((told = s)); }
@@ -279,34 +289,36 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- controls
-  const setWedge = a => { touched = true; auto = false; last = ctx.stepTime; if (Math.abs(a - G.e0) < 0.45) a = G.e0; v.set({ wedge: a }); wedgeCtl.set(a); };
+  const setWedge = a => { touched = true; auto = false; last = ctx.stepTime; if (Math.abs(a - G.e0) < (keys && !held ? 0.06 : 0.45)) a = G.e0; v.set({ wedge: a }); wedgeCtl.set(a); }; // the balance draws a dragged wedge to it; the arrow keys go past it in tenths
   const wedgeCtl = ui.range(ctx.controls('.controls.beam'), { label: 'Wedge at age', min: 40, max: 100, step: 0.1, value: 65, format: a => fmt.num(a, 1), on: setWedge });
+  let keys = false; for (const e of ['keydown', 'pointerdown']) wedgeCtl.input.addEventListener(e, () => (keys = e === 'keydown'));
   const box = ctx.controls('.controls.play'), setAge = a => { came = false; my.age = clamp(Math.round(a), 0, 99); ageCtl.set(my.age); ctx.invalidate(); }, setMore = n => { came = false; my.more = clamp(Math.round(n), 1, 60); moreCtl.set(my.more); ctx.invalidate(); };
-  let yearCtl; const countryCtl = ui.country(box, { value: ctx.home, about: 'deaths', on: id => { my.id = id; return table(); } });
+  let yearCtl; const countryCtl = ui.country(box, { about: 'deaths', on: id => { my.id = id; if (id === ctx.you.get()?.country) twoNumbers(); return table(); } });
   yearCtl = ui.range(box, { label: 'Death rates of', min: 1950, max: 2100, step: 1, value: DE, on: y => { my.year = y; table(250); } });
   const sexCtl = ui.choice(box, { label: 'Of', options: [['f', 'women'], ['m', 'men'], ['b', 'everybody']], value: 'f', on: s => { my.sex = s; table(); } });
   const ageCtl = ui.range(box, { label: 'Age now', min: 0, max: 99, step: 1, value: my.age, on: setAge }), moreCtl = ui.range(box, { label: 'More years', min: 1, max: 60, step: 1, value: 10, on: setMore });
 
   /** the reader's two numbers: the table of 2023 against their own cohort */
-  async function twoNumbers(p) {
-    const born = p?.born ?? 1985, c = await data.country(p?.country ?? 'DEU'), age = Math.max(0, TODAY - born - 0.5), o = outlook(c, born);
+  async function twoNumbers() {
+    const p = ctx.you.get(), born = p?.born ?? 1985, c = await data.country(p?.country ?? 'DEU').catch(() => deu); if (p !== ctx.you.get()) return;
+    const age = Math.max(0, TODAY - born - 0.5), o = outlook(c, born);
     const now = s => { const lt = demog.lifeTable(c.mx(DE, s), { sex: s }); return Math.floor(demog.ageAtSurvival(lt, demog.lxAt(lt, age) / 2)); };
-    ctx.$('.two').classList.toggle('mine', !!p);
+    ctx.$('.two').classList.toggle('mine', p?.country === c.id);
     ctx.out('two', `Of the women born in ${c.the} in ${born} and alive today, half would pass ${now('f')} at the rates of 2023. With the UN’s projection, half are expected to pass ${Math.floor(o.f)}. For men it is ${now('m')} and ${Math.floor(o.m)}.`);
   }
-  function reader(p) { my.id = p?.country || 'DEU'; countryCtl.set(my.id); const a = youAge(); setAge(a ?? 60); return Promise.all([table(0), twoNumbers(p)]); }
-  reader(ctx.you.get()).catch(e => console.warn(e));
+  function reader(p) { setAge(youAge() ?? 60); countryCtl.set(p?.country ?? ctx.home, true); twoNumbers(); }
+  await table(0); reader(); // Germany first: then there is a table whatever does not arrive
 
-  const near = p => { if (ctx.step === 3) return Math.abs(p.x - P.X(v.wedge)) < 40 && p.y > P.floor - 20 ? 'wedge' : null; if (ctx.step !== LAST || p.y > P.floor + 10 || p.y < P.floor - P.H * TOP() - 26) return null; const d0 = Math.abs(p.x - P.X(my.age)), d1 = Math.abs(p.x - P.X(my.age + my.more)); return Math.min(d0, d1) > (p.touch && p.y > P.floor - P.H * TOP() + 40 ? 10 : 24) ? null : d0 <= d1 ? 'age' : 'more'; };
+  const near = p => { if (ctx.step === 3) return Math.abs(p.x - P.X(v.wedge)) < 40 && p.y > P.floor - 20 ? 'wedge' : null; if (ctx.step !== LAST || p.y > P.floor + 10 || p.y < P.floor - P.H * TOP() - 26) return null; const { X } = sight(), d0 = Math.abs(p.x - X(my.age)), d1 = Math.abs(p.x - X(my.age + my.more)); return Math.min(d0, d1) > (p.touch && p.y > P.floor - P.H * TOP() + 40 ? 10 : 24) ? null : d0 <= d1 ? 'age' : 'more'; };
   let held = null;
   ctx.onPointer({
     move(p) {
-      const n = near(p); ctx.cursor(n ? 'grab' : ''); const s = ctx.step, c = s === 2 || s === 3 ? G : s === 5 || s === 6 ? S : s === LAST ? my.c : null, a = Math.floor(P.X.invert(p.x));
+      const n = near(p); ctx.cursor(n ? 'grab' : ''); const s = ctx.step, c = s === 2 || s === 3 ? G : s === 5 || s === 6 ? S : s === LAST ? my.c : null, a = Math.floor((s === LAST ? sight() : P).X.invert(p.x));
       if (n || p.touch || !c || a < 0 || a > 99 || p.y > P.floor + 8 || p.y < P.floor - P.H * 0.5 || (s === 2 && T() < WG.at(105)) || (s === 5 && T() < WS.at(110))) { ctx.tip.hide(); return; }
       ctx.tip.show(p.x, p.y, `<b>${fmt.num(1000 * c.lt.dx[a], c.lt.dx[a] < 0.01 ? 1 : 0)}</b> of 1,000 die at ${a}.<br>${fmt.int(1000 * c.lt.lx[a])} reach ${a}, with ${fmt.num(c.lt.ex[a], 1)} years ahead on average`);
     },
     leave() { ctx.tip.hide(); }, grab(p) { held = near(p); if (held) { ctx.tip.hide(); ctx.cursor('grabbing'); } return held; },
-    drag(p) { const a = P.X.invert(p.x); if (held === 'wedge') setWedge(clamp(a, 40, 100)); else if (held === 'age') setAge(a); else setMore(a - my.age); }, drop() { held = null; ctx.cursor(''); },
+    drag(p) { const a = (held === 'wedge' ? P : sight()).X.invert(p.x); if (held === 'wedge') setWedge(clamp(a, 40, 100)); else if (held === 'age') setAge(a); else setMore(a - my.age); }, drop() { held = null; ctx.cursor(''); },
   });
 
   // ---------------------------------------------------------------- steps
@@ -316,7 +328,7 @@ export default async function (ctx) {
     if (came) { v.to({ two: 0 }, { dur: 250 }); v.set({ play: 1 }); } else if (i === 7 && prev === LAST) { v.to({ play: 0 }, { dur: 200 }); v.to({ two: 1 }, { dur: 300, delay: 200 }); } else v.to({ two: +(i === 7), play: +(i === LAST) }, i >= 7 ? late : { dur: 250 });
     const one = i === 2 || i === 3 || i === 5 || i === 6; if (one && !(prev === 2 && i === 3) && !(prev === 3 && i === 2) && !(prev === 5 && i === 6) && !(prev === 6 && i === 5)) v.set({ one: i === 2 && prev === 1 ? 1 : 0 }); v.to({ one: +one }, i === 4 ? { dur: 0 } : { dur: 400 });
     auto = false; last = 0; if (i > 3 || (i === 3 && (skip || ctx.still))) solved();
-    if (i === 3) { if (skip || ctx.still || (found && !touched)) v.set({ wedge: G.e0 }); else if (!touched) v.set({ wedge: 65 }); wedgeCtl.set(v.wedge); }
+    if (i === 3) { if (skip || ctx.still || found) v.set({ wedge: G.e0 }); else if (!touched) v.set({ wedge: 65 }); wedgeCtl.set(v.wedge); }
     if (i === 4) v.to({ wedge: G.e0 }, { dur: 700 }); if (i === 5) { v.set({ wedge: S.e0 }); if (!skip) v.set({ beam: 0 }); }
     if (i === 6) v.to({ wedge: reach20 }, skip ? { dur: 0 } : { dur: 1000, delay: 1300 });
     v.to({ beam: +(i >= 3 && i <= 6) }, { dur: 400, delay: i === 3 ? 100 : i === 5 && !skip ? WS.at(92) : 0 });
@@ -343,5 +355,5 @@ export default async function (ctx) {
     const [c, name] = i === LAST && my.c ? [my.c, `${my.name}, ${my.year}, ${my.sex === 'b' ? 'both sexes' : WHO[my.sex][0]}`] : i === 7 ? [flu, 'Sweden, table of 1918'] : i >= 5 ? [S, 'Sweden, 1751 to 1800'] : [G, 'Germany, 2023'], { lx, dx, qx, ex } = c.lt;
     return { caption: `Life table: ${name}. Of 1,000 newborns`, head: ['Age', 'Alive at that birthday', 'Die before the next', 'Risk of that', 'Years ahead on average'], rows: Array.from(lx, (l, a) => [a === 100 ? '100+' : a, fmt.num(1000 * l, 1), fmt.num(1000 * dx[a], 1), fmt.pct(qx[a], 2), fmt.num(ex[a], 1)]) };
   });
-  return { step, frame, resize: layout, you: p => { reader(p); } };
+  return { step, frame, resize: layout, you: reader };
 }

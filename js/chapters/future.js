@@ -100,8 +100,8 @@ function bound(I, i, key, b, y) {
 }
 
 export default async function (ctx) {
-  const { theme, ui } = ctx, LAST = ctx.steps.length - 1;
-  const [can, w, I, OLD] = await Promise.all([data.country('CAN'), data.country('WLD'), data.load('un-intervals'), data.load('unpast')]);
+  const { theme, ui } = ctx, LAST = ctx.steps.length - 1, first = ctx.home; // the country that stands in the machine of the last step to begin with
+  const [can, w, I, OLD] = await Promise.all([data.country('CAN'), data.country('WLD'), data.load('un-intervals'), data.load('unpast'), data.country(first)]);
   const turns = await turnsOf(can), runs = await luck(w, I), W = y => w.at('pop', y), PEAK = range(START, END).reduce((a, y) => (W(y) > W(a) ? y : a), START);
   const one = turns[0]; for (const [k, x] of [['born', one.births], ['dead', one.dead], ['come', one.come]]) ctx.out(k, fmt.big(x));
 
@@ -115,12 +115,12 @@ export default async function (ctx) {
   let P, D, plot, col, own;
   function resize() {
     const b = ctx.box, ph = ctx.phone, k = ctx.compact, Q = k ? 2 : 3, most = Math.max(...turns.flatMap(t => SEXES.flatMap(([s]) => t[s].map(q => q.end))));
-    // the machine: rows of five years, Q dots high, as many people to a dot as the width asks for
-    const base = b.b - (k ? 22 : 30), row = (base - b.y - (k ? 16 : 24)) / 21, p = (row * 0.91) / Q, gut = ph ? 13 : 24, half = ph ? b.w / 2 - gut - 6 : k ? 200 : 330, per = nice((most * p) / (half * Q));
-    P = { cx: ph ? b.cx : b.x + half + gut + (k ? 40 : b.w < 700 ? -28 : 36), gut, base, row, p, Q, per, r: p * 0.43 }; if (D?.per !== per) D = Object.assign(inDots(turns, per), { per }); ctx.out('dot', fmt.int(per));
-    // the plane of years and billions, shared by the columns, the threads and the old projections
+    // the machine: rows of five years, Q dots high, as many people to a dot as the width asks for; beside the text its three moves need room on the right
+    const base = b.b - (k ? 22 : 30), row = (base - b.y - (k ? 16 : 24)) / 21, p = (row * 0.91) / Q, gut = ph ? 13 : 24, half = ph ? b.w / 2 - gut - 6 : k ? 200 : Math.min(330, b.w / 2 - 120), per = (k ? nice : step)((most * p) / (half * Q));
+    P = { cx: ph ? b.cx : b.x + (k ? 264 : b.w < 700 ? Math.min(326, b.w / 2) : 390), gut, base, row, p, Q, per, r: p * 0.43, wing: Math.ceil(most / per / Q) * p }; if (D?.per !== per) D = Object.assign(inDots(turns, per), { per }); ctx.out('dot', fmt.int(per));
+    // the plane of years and billions, shared by the columns, the threads and the old projections; the columns stay so low that the word above the line in 2045 (9.55 billion) clears the headline
     const right = ph ? 54 : k ? 122 : 118; plot = { x: b.x + (ph ? 0 : 6), r: b.r - right, base: b.b - (k ? 24 : 36), y: b.y + (ph ? 64 : k ? 30 : 24) }; plot.w = plot.r - plot.x; plot.h = plot.base - plot.y;
-    const dt = ph ? 10 : 5, unit = ph ? 1e8 : 5e7, pitch = Math.min(((plot.w * dt) / 156) / 3.15, (plot.h * 3 * unit) / 11e9); col = { dt, unit, pitch, views: { all: { xa: 1947, xb: 2103, ya: 0, yb: ((plot.h / pitch) * 3 * unit) / 1e9 }, fan: { xa: 2016, xb: END, ya: 7.6, yb: 13.1 }, past: { xa: 1955, xb: 2020.4, ya: 0, yb: 7 } } };
+    const dt = ph ? 10 : 5, unit = ph ? 1e8 : 5e7, pitch = Math.min(((plot.w * dt) / 156) / 3.15, (k ? plot.h / 11e9 : (plot.h - 83) / 9.55e9) * 3 * unit); col = { dt, unit, pitch, views: { all: { xa: 1947, xb: 2103, ya: 0, yb: ((plot.h / pitch) * 3 * unit) / 1e9 }, fan: { xa: 2016, xb: END, ya: 7.6, yb: 13.1 }, past: { xa: 1955, xb: 2020.4, ya: 0, yb: 7 } } };
     columns(); ctx.out('unit', fmt.big(unit, 2)); ctx.out('runs', ph ? RUNS / 2 : RUNS); ctx.out('canada', unit > 5e7 ? 'half a dot' : 'a single dot'); v.set(col.views[view]);
     // the reader's machine: chart, pyramid and, where there is room, the three assumptions below
     const low = !k && b.h > 640, foot = b.b - (low ? 236 : ph ? 38 : k ? 44 : 60), head = b.y + (ph ? 72 : k ? 96 : 132), ptop = b.y + (ph ? 72 : 44), prow = (foot - ptop) / 21, pq = ph || prow < 17 ? 2 : 3, w3 = (b.w - 72) / 3;
@@ -181,7 +181,7 @@ export default async function (ctx) {
     }
     if (first && ph) { const [s, a] = B > 0 ? [['3 Give birth', '+' + fmt.short(T.births)], B] : M > 0 ? [['2 Move', '+' + fmt.short(T.come)], M] : [['1 Survive', '−' + fmt.short(T.dead)], U]; s.forEach((str, i) => text(g, str, b.r + 4, b.y + 12 + i * 17, { size: 14.5, weight: i ? 500 : 700, color: i ? theme.ink2 : theme.ink, align: 'right', alpha: smooth(a * 6) })); }
     if (m.t || (!first && m.q === 1 && !m.calm)) { // the line between those who were there at the start and those who came after
-      const rise = m.t + ease.inOut(clamp(m.q / 0.6)), y = o.base - rise * o.row, a = smooth(rise - 0.4), out = o.gut + 27 * o.p; line(g, o.cx - out, y, o.cx + out, y, theme.a('accent', a), ph ? 2 : 2.5);
+      const rise = m.t + ease.inOut(clamp(m.q / 0.6)), y = o.base - rise * o.row, a = smooth(rise - 0.4), out = o.gut + o.wing; line(g, o.cx - out, y, o.cx + out, y, theme.a('accent', a), ph ? 2 : 2.5);
       if (!ph) { text(g, 'born before 2025', o.cx + out + 10, y - 9, { size: 15.5, weight: 600, color: theme.accent, alpha: a }); text(g, 'not born yet', o.cx + out + 10, y + 20, { size: 15.5, weight: 600, color: theme.accent, alpha: a }); }
     }
     key(g, o.cx, b.b, `1 dot = ${fmt.int(o.per)} people`);
@@ -232,7 +232,7 @@ export default async function (ctx) {
   const lucky = () => (ctx.phone ? runs.slice(0, RUNS / 2) : runs);
   function fan(g) {
     if (v.fan <= 0.01) return; const ph = ctx.phone, to = v.grow * (END - START), list = lucky(), U = (b, y) => bound(I, 0, 'pop', b, y) / 1e9, sz = ctx.phone ? 13 : 14; g.save(); g.globalAlpha = v.fan;
-    for (const b of ph ? [8, 10, 12] : [8, 9, 10, 11, 12]) { line(g, plot.x, Y(b), plot.r, Y(b), theme.rule, 1); text(g, ph ? String(b) : `${b} billion`, plot.x, Y(b) - 6, { size: sz, color: theme.ink2, halo: theme.ground }); }
+    for (const b of ph ? [8, 10, 12] : [8, 9, 10, 11, 12]) { line(g, plot.x, Y(b), plot.r, Y(b), theme.rule, 1); text(g, ph ? String(b) : `${b} billion`, b === 8 && !ph ? X(2027) : plot.x, Y(b) - 6, { size: sz, color: theme.ink2, halo: theme.ground }); }
     years(g, [2025, 2050, 2075, 2100]);
     // a total of 1 January stands half a year to the left of the UN's figures for 1 July
     const thread = (q, color, width) => { const n = Math.floor(to), e = to - n; g.beginPath(); q.total.slice(0, n + 1).forEach((t, i) => (i ? g.lineTo : g.moveTo).call(g, X(START - 0.5 + i), Y(t / 1e9))); if (e > 0 && n < END - START) g.lineTo(X(START - 0.5 + to), Y(lerp(q.total[n], q.total[n + 1], e) / 1e9)); g.strokeStyle = color; g.lineWidth = width; g.lineJoin = 'round'; g.stroke(); };
@@ -289,12 +289,12 @@ export default async function (ctx) {
     // departures end where an age has nobody left who could go: as long as enough are there, the total of END falls in a straight line
     const base = run({}), T0 = base.at(-1).total, per = (run({ come: size / 1000 }).at(-1).total - T0) / (size / 1000), short = x => run({ come: x }).at(-1).total - T0 - per * x > size / 500; let low = -wide, enough = 0;
     if (id !== 'WLD' && short(low)) { for (let i = 0; i < 9; i++) { await pause(); const x = (low + enough) / 2; short(x) ? (low = x) : (enough = x); } low = Math.ceil(Math.min(enough, 1.04 * (price.come || 0)) / step) * step; if (n !== asked) return; }
-    my = { id, c, the: c.the, place: I.ids.indexOf(id), run, size, price, base, set: { kids: 0, life: 0, come: 0 }, moved: [], year: END, now: { kids: T, life: L, come: M }, path: { kids: Y.map(y => c.at('tfr', y)), life: Y.map(y => c.at('e0', y)), come: Y.map(five) } }; my.goal = ratioOf(my.base[0]); my.near = {};
-    my.levers = { kids: [0.3, Math.max(4, dp(T + 1.5, 2)), 0.01, dp(T, 3)], life: [Math.round(L - 10), Math.round(L + 25), 0.1, Math.round(L * 10) / 10], come: [mid + low, mid + wide, step, mid] };
+    const next = { id, c, the: c.the, place: I.ids.indexOf(id), run, size, price, base, P: base, set: { kids: 0, life: 0, come: 0 }, moved: [], year: END, now: { kids: T, life: L, come: M }, path: { kids: Y.map(y => c.at('tfr', y)), life: Y.map(y => c.at('e0', y)), come: Y.map(five) }, goal: ratioOf(base[0]), near: {} };
+    next.levers = { kids: [0.3, Math.max(4, dp(T + 1.5, 2)), 0.01, dp(T, 3)], life: [Math.round(L - 10), Math.round(L + 25), 0.1, Math.round(L * 10) / 10], come: [mid + low, mid + wide, step, mid] };
     // how close each lever alone gets to the ratio of START: nothing if it gets there
-    for (const k of KEYS) { if (k === 'come' && id === 'WLD') continue; const [a, b, , x] = my.levers[k], off = []; for (let i = 0; i <= 4; i++) { off.push(ratioOf(run({ [k]: lerp(a, b, i / 4) - x }).at(-1)) - my.goal); await pause(); } if (n !== asked) return;
-      const best = off.reduce((p, q) => (Math.abs(q) < Math.abs(p) ? q : p)); if (off.every(q => q * off[0] > 0) && Math.round(my.goal + best) !== Math.round(my.goal)) my.near[k] = Math.round(my.goal + best); }
-    ctx.out('land', c.the); ctx.out('size', fmt.big(size)); my.P = my.base; if (land.value !== id) land.set(id);
+    for (const k of KEYS) { if (k === 'come' && id === 'WLD') continue; const [a, b, , x] = next.levers[k], off = []; for (let i = 0; i <= 4; i++) { off.push(ratioOf(run({ [k]: lerp(a, b, i / 4) - x }).at(-1)) - next.goal); await pause(); } if (n !== asked) return;
+      const best = off.reduce((p, q) => (Math.abs(q) < Math.abs(p) ? q : p)); if (off.every(q => q * off[0] > 0) && Math.round(next.goal + best) !== Math.round(next.goal)) next.near[k] = Math.round(next.goal + best); }
+    my = next; ctx.out('land', c.the); ctx.out('size', fmt.big(size)); // all at once: until here the country before it is in the picture
     KEYS.forEach(k => { const [a, b, s, x] = my.levers[k]; knob[k].input.step = s; knob[k].bounds(a, b); knob[k].set(x); }); knob.come.disable(id === 'WLD');
     v.set({ top: topOf() }); if (ctx.step === LAST) { v.set({ draw: 0 }); v.to({ draw: 1 }, { dur: 1100 }); } told(); headroom(); ctx.invalidate();
   }
@@ -382,7 +382,7 @@ export default async function (ctx) {
     v.to({ fan: +(i === 3) }, { dur: dur(500), delay: i === 3 ? 1000 : 0 }); if (i === 3 && next && !jump) v.set({ grow: 0 }); v.to({ grow: +(i >= 3) }, { dur: dur(3000), delay: 1300, ease: 'linear' });
     v.to({ pct: +(i >= 4) }, { dur: dur(1000), delay: i === 4 ? 500 : 0 }); v.to({ past: +(i === 4) }, { dur: dur(600), delay: i === 4 ? 800 : 0 }); if (i === 4 && next) v.set({ run: 0, wide: 0, land: 0 });
     v.to({ run: +(i >= 4) }, { dur: dur(2000), delay: 1300, ease: 'linear' }); v.to({ wide: +(i >= 4) }, { dur: dur(1000), delay: 3500 }); v.to({ land: +(i >= 4) }, { dur: dur(1500), delay: 4300, ease: 'linear' });
-    v.to({ play: +(i === LAST) }, { dur: dur(700), delay: i === LAST ? 300 : 0 }); if (i >= LAST - 1 && !my) open(ctx.home); if (i === LAST && next && !jump) v.set({ draw: 0 }); v.to({ draw: 1 }, { dur: dur(1300), delay: 300 });
+    v.to({ play: +(i === LAST) }, { dur: dur(700), delay: i === LAST ? 300 : 0 }); if (i >= LAST - 1 && !asked) open(first); if (i === LAST && next && !jump) v.set({ draw: 0 }); v.to({ draw: 1 }, { dur: dur(1300), delay: 300 });
     big.classList.toggle('wide', i > 1); ratio.hidden = i !== LAST || !my; ctx.describe(TOLD[i]); if (i === LAST && my) told(); ctx._fillNumbers?.();
   }
   const TOLD = ['Population pyramid of Canada made of dots. In one turn of five years the layers climb, the dead stay behind, newcomers dock at the sides and children fill the bottom layer.', 'The same pyramid after fifteen turns, in 2100. Below the age of 75 it consists of rings, people who were not born in 2025.',
@@ -414,7 +414,7 @@ export default async function (ctx) {
   });
   ui.button(ctx.controls('.again'), { label: 'Turn it again', kind: 'quiet', icon: 'again', on: () => { since = ctx.now - LEAD; seen = false; } });
   const box = ctx.controls('.play'), answer = ctx.$('.result'), knob = {};
-  const land = ui.country(box, { value: ctx.home, on: open });
+  const land = ui.country(box, { value: first, on: open });
   knob.kids = ui.range(box, { label: 'Children per woman in 2100', min: 0.3, max: 4, step: 0.01, value: 1.6, format: x => fmt.num(x, 2), on: x => pull('kids', x) });
   knob.life = ui.range(box, { label: 'Life expectancy in 2100', min: 60, max: 120, step: 0.1, value: 90, format: x => fmt.num(x, 1), on: x => pull('life', x) });
   knob.come = ui.range(box, { label: 'Net arrivals per year', min: -1e6, max: 1e6, step: 1000, value: 0, format: x => show.come(x), on: x => pull('come', x) });
@@ -429,5 +429,7 @@ export default async function (ctx) {
     if (!my) return { caption: '', head: [], rows: [] };
     return { caption: `${data.capital(my.the)}, millions of people on 1 January`, head: ['Year', 'UN medium', 'Your machine', 'UN 95% from', 'to', '65 and over per 100 aged 20 to 64, UN', 'the same, your machine'], rows: [START, ...ten.slice(1)].map(y => [y, m(my.base[y - START].total), m(my.P[y - START].total), ...[0, 3].map(b => { const x = bound(I, my.place, 'pop', b, y - 0.5); return x > 0 ? m(x) : ''; }), ...[my.base, my.P].map(P => fmt.num(ratioOf(P[y - START]), 0))]) };
   });
-  return { step: enter, frame, resize, you: p => { if (my && p?.country && p.country !== my.id) land.set(p.country, true); } };
+  const you = p => { if (p?.country && p.country !== land.value) land.set(p.country, true); };
+  if (ctx.home !== first) you(ctx.you.get()); // the reader has changed the country while the chapter was loading
+  return { step: enter, frame, resize, you };
 }

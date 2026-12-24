@@ -143,9 +143,10 @@ export default async function (ctx) {
   const places = { SWE: await data.sweden() }, S = () => (ctx.compact ? 2.1 : 1.6);
 
   // ---------------------------------------------------------------- landscapes, made when needed
+  const get = async id => (places[id] ||= await (id === 'FRA' ? data.france() : data.country(id)));
   const lands = {}, make = (id, what, sex) => (lands[[id, what, sex, S()]] ??= atOnce(relief(places[id], id, what, sex, S())));
   /** the same in small pieces, one step before it is needed */
-  const ahead = async (id, what, sex) => { const k = [id, what, sex, S()]; places[id] ||= await (id === 'FRA' ? data.france() : data.country(id)); if (lands[k]) return; const l = await slowly(relief(places[id], id, what, sex, k[3])); lands[k] ??= l; };
+  const ahead = async (id, what, sex) => { const k = [id, what, sex, S()]; await get(id); if (lands[k]) return; const l = await slowly(relief(places[id], id, what, sex, k[3])); lands[k] ??= l; };
   await ahead('SWE', 'mx', 'b');
   let A = make('SWE', 'mx', 'b'), B = null, goal = A, asked = '';      // A stands on the stage, B rolls over it like a wave from left to right, goal is where it ends
   const v = ctx.values({ yaw: 0, pitch: Math.PI / 2, persp: 0, zoom: 1, wide: 0, tx: 0, ty: 0, tz: 0, cx: 0, cy: 0, scan: 0, up: 0, tint: 0, sun: 7, sea: -0.02, shore: 0, wave: 0, rise: 1, head: 0, crop: 0, liftA: 0, atA: 1773, liftB: 0, atB: 1918 });
@@ -156,12 +157,10 @@ export default async function (ctx) {
     next = null; if (!v.target('rise')) v.to({ rise: 1 }, { dur: 900 }); if (goal === t) return;
     if (B) A = B; goal = t; B = A === t ? null : t; if (B) v.set({ wave: Math.max(A.t0, v.crop) }).to({ wave: Math.max(A.t1, B.t1) + 24 }, { dur, ease: 'linear' });
   }
-  /** the camera and the land move together; a country that has to be loaded first keeps the old picture until it is there */
+  /** the camera and the land move together, as soon as the land is made */
   async function show([id, what, sex], fly, dur = 2200) {
-    const key = (asked = id + what + sex);
-    if (!places[id]) { const c = await (id === 'FRA' ? data.france() : data.country(id)); places[id] = c; if (asked !== key) return; }
-    if (!lands[[id, what, sex, S()]]) { await ahead(id, what, sex); if (asked !== key) return; }
-    const t = make(id, what, sex); if (dur) become(t, dur); else { A = goal = t; B = next = null; v.set({ rise: 1 }); } rest(view(ctx.step), fly); ctx.invalidate(); ctx._fillNumbers?.();
+    const key = (asked = id + what + sex); if (!lands[[id, what, sex, S()]]) { await ahead(id, what, sex); if (asked !== key) return; }
+    const t = make(id, what, sex); if (dur) become(t, dur); else { A = goal = t; B = next = null; v.set({ rise: 1 }); } rest(view(here), fly); ctx.invalidate(); ctx._fillNumbers?.();
   }
   /** first and last edge of the land. Where the new land is shorter the wave takes the surplus with it, where it is longer it grows out of the edge */
   function edges() {
@@ -172,6 +171,7 @@ export default async function (ctx) {
   function ground(t, a) { const m = B ? smooth((v.wave - t) / 24) : 0; return v.rise * ((m < 1 ? A.at(t, a) * (1 - m) : 0) + (m > 0 ? B.at(t, a) * m : 0)); }
 
   let W, H, M, b, west = 0, east = A.t1;                   // stage, matrix of this frame, free area, edges of the land
+  let here = -1;                                           // the step whose picture is on the stage. While the figures of its country are on their way, ctx.step is ahead of it
   let noGL = false;                                        // no WebGL here: everything happens on the flat map
   const lab = ctx.series(LAST + 1), top = ctx.series(LAST + 1);                        // how visible the labels and the titles of each step are
   const see = (x, y, z, m = M) => { const w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) * W) / 2, ((1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) * H) / 2]; };
@@ -215,7 +215,7 @@ export default async function (ctx) {
     const c = h('canvas', { 'aria-hidden': 'true' }); ctx.canvas.before(c); land = makeLand(c, ramp); if (!land) { c.remove(); flatten(); return; }
     c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (land?.canvas === c) { land = null; c.remove(); if (++lost > 3) flatten(); ctx.invalidate(); } });
   }
-  function flatten() { noGL = true; pair.hidden = hint.hidden = true; v.set(view(ctx.step)); }
+  function flatten() { noGL = true; pair.hidden = hint.hidden = true; what.el.querySelectorAll('.lab, legend').forEach(e => (e.textContent = 'Brightness shows')); v.set(view(here)); }
   function paint() {
     queued = false; if (!land || !ctx.canvas.width) return;
     const c = land.canvas, w = ctx.canvas.width, k = ctx.canvas.height; if (c.width !== w || c.height !== k) { c.width = w; c.height = k; }
@@ -290,7 +290,7 @@ export default async function (ctx) {
     const bold = { color: INK, weight: 700, size: z() + 2 }, T = k && place(k) + 0.5, c = k && v[k.at], mark = !k ? null : k.kind === 'age' ? age(T, `age ${Math.round(c)}`, bold) : T >= west ? year(T, Math.round(c), bold) : null, near = q => mark && Math.hypot(q[0] - mark[0], q[1] - mark[1]) < 3 * z();
     const m = k || !ctx.you.get() ? null : ends(), under = q => m && q[0] + 5 < m[0] + 14 + 5.4 * z() && q[0] + 48 > m[0] + 6 && q[1] + z() * 0.5 > m[1] - 10 - z() && q[1] - z() * 0.5 < m[1] - 2; // the reader's year of birth stands there
     let q0; const free = q => (q0 && Math.abs(q[0] - q0[0]) < 32 && Math.abs(q[1] - q0[1]) < z() - 4 ? false : (q0 = q));    // on a small land some names would cover each other
-    for (let y = 1750; y <= 2020; y += (long ? 50 : 10) * (ctx.step === LAST && (ctx.compact || !long) ? 2 : 1)) { const t = y - X0; if (t > west - 3 && t < east && !near(see(t + aside(t, 0)[0], 0, 5)) && free(see(t + aside(t, 0)[0], 0, 5))) year(t, y); } q0 = null;
+    for (let y = 1750; y <= 2020; y += (long ? 50 : 10) * (here === LAST && (ctx.compact || !long) ? 2 : 1)) { const t = y - X0; if (t > west - 3 && t < east && !near(see(t + aside(t, 0)[0], 0, 5)) && free(see(t + aside(t, 0)[0], 0, 5))) year(t, y); } q0 = null;
     for (let a = 0; a <= 100; a += 20) if (!(a === 0 && !right) && !near(see(side + 5 * out, 0, -a * s)) && !under(see(side + 5 * out, 0, -a * s)) && free(see(side + 5 * out, 0, -a * s))) age(a, a === 60 ? 'age 60' : a);
   }
   /** what the lines on the walls mean, written up the corner that stands farthest out */
@@ -315,7 +315,7 @@ export default async function (ctx) {
     if (meet) text(g, meet, r.x1 - 8, y(ghost[76]) + 34, { ...print, align: 'right' });
     if (spike && !ctx.phone) text(g, spike[1], x(spike[0]) - 8, y(along(k, spike[0] + 0.5)) + 16, quiet({ color: INK, weight: 600, align: 'right' }));
     if (mark) { const [a, s, long] = mark, y0 = y(ghost[a]), y1 = y(along(k, a + 0.5)); line(g, x(a + 0.5), y0 - 3, x(a + 0.5), y1 + 2, DARK, 2); text(g, ctx.phone ? s : long, x(a + 0.5) - 1, y1 - 7, { ...print, weight: 700, color: INK }); }
-    if (!low() && ctx.step !== LAST) title(g, x(at), r.y0, big, small);
+    if (!low() && here !== LAST) title(g, x(at), r.y0, big, small);
     else { const x0 = ctx.phone ? b.x : r.x0, y0 = b.y + (ctx.phone ? 14 : 22), w = text(g, big, x0, y0, { size: ctx.phone ? 24 : low() ? 32 : 40, weight: 800, face: 'display', color: INK }) + (ctx.phone ? 9 : 16); const o = quiet({ size: z() + (ctx.phone ? 0 : 2) }), room = b.r + (ctx.phone ? 14 : 4) - x0 - w; g.save(); g.font = `500 ${o.size}px "Familjen Grotesk"`; const s = [small, ...brief], t = s.find(s => g.measureText(s).width <= room) || s.at(-1); g.restore(); text(g, t, x0 + w, y0, { ...o, max: room }); }
     return { x, y, r };
   }
@@ -324,7 +324,7 @@ export default async function (ctx) {
   /** 1918 against the years around it, for the ages a0 to a1 */
   const extra = (sex, a0, a1) => { const c = places.SWE, m = years => { let d = 0, e = 0; for (const y of years) { const M = c.mx(y, sex), P = c.pop(y, sex); for (let a = Math.max(0, a0); a <= Math.min(100, a1); a++) { d += M[a] * P[a]; e += P[a]; } } return d / e; }; return m([1918]) / m([1913, 1914, 1915, 1916, 1917, 1921, 1922, 1923, 1924, 1925]); };
   const times = q => (q >= 1.5 ? `${fmt.num(q, 1)} times the usual risk` : q >= 1.045 ? `${fmt.num(100 * (q - 1), 0)}% more than usual` : 'no more than usual');
-  let women;                                               // the women born in France in 1894, for comparison with the men
+  let women = null;                                        // the women born in France in 1894, for comparison with the men
   const born = (c, y, sex) => Float32Array.from({ length: AGES }, (_, a) => hOf(Math.sqrt(c.mx(y + a, sex)[a] * c.mx(y + a + 1, sex)[a])));
   const WHO = { b: '', f: 'women in ', m: 'men in ' }, meaning = t => (t.what === 'mx' ? 'risk of dying' : 'share of the population');
   const shows = s => (noGL ? 'brightness: ' : 'height: ') + s;
@@ -338,7 +338,7 @@ export default async function (ctx) {
   }
   const colour = () => (ctx.phone || noGL ? [] : ['colour: age']);
   /** the titles come first, so that nobody sees a landscape rise without knowing what its height means */
-  const titles = { 1: g => corner(g, 'Sweden', [shows('risk of dying'), ...colour()]), 2: g => corner(g, `1 in ${fmt.int(+(1 / rateAt(v.sea)).toPrecision(2))}`, ctx.compact ? 'water level, risk per year' : 'the water level, as a yearly risk of dying'),
+  const titles = { 1: g => corner(g, 'Sweden', [shows('risk of dying'), ...colour()]), 2: g => corner(g, `1 in ${fmt.int(+(1 / rateAt(v.sea)).toPrecision(2))}`, ctx.compact || ctx.H < 600 ? 'water level, risk per year' : 'the water level, as a yearly risk of dying'),
     6: g => corner(g, 'France', [shows(ctx.phone ? 'people, share of all' : 'people of each age, as a share of the population'), ...colour()]) };
   const drawn = [
     mapLabels,
@@ -346,7 +346,7 @@ export default async function (ctx) {
     g => { const p = ctx.phone; footLabels(g); mine(g); g.globalAlpha *= clamp((v.sea / hOf(0.01) - 0.9) * 10); sign(g, 4.5, 29, ['ashore at 29', 'in the 1750s'], p ? 10 : 30, ctx.compact || ctx.H < 700 ? -22 : -46, { align: 'left' }); sign(g, 271, 67, ['ashore at 67', 'in the 2020s'], p ? -26 : -46, p ? -46 : -86, { align: 'right' }); },
     g => boardLabels(g, main(), { ghost: G[1773], usually: [34, 'the years around it', 22], big: '1773', small: 'Sweden: risk of dying by age', mark: [9, 'almost 4 times', 'almost 4 times at 5 to 14'] }),
     g => boardLabels(g, main(), { ghost: G[1918], usually: [30, 'the years around it', 22], big: '1918', small: 'Sweden: risk of dying by age', mark: [27, '3.4 times', '3.4 times at 25 to 29'], meet: ctx.phone ? 'the same' : 'from 75 on, the same' }),
-    g => boardLabels(g, main(), { ghost: women, usually: women && [30, 'women born in 1894', 22], big: 'Born 1894', small: ctx.W < 380 ? 'men in France, by age' : 'men in France: risk of dying by age', at: 27, spike: [20, '1914 to 1918'] }),
+    g => boardLabels(g, main(), { ghost: (women ||= born(places.FRA, 1894, 'f')), usually: [30, 'women born in 1894', 22], big: 'Born 1894', small: ctx.W < 380 ? 'men in France, by age' : 'men in France: risk of dying by age', at: 27, spike: [20, '1914 to 1918'] }),
     g => { const p = ctx.phone; footLabels(g); levelLabels(g); for (const [y, s] of [[1937, '21 in 1937'], [1977, '61 in 1977'], [2006, '90 in 2006']]) if (!p || y !== 1977) sign(g, y - X0 + 0.5, y - 1916 + 0.5, s, p ? 30 : 60, p ? -14 : -22); },
     g => {
       if (!held) return; const c = Math.round(v.target(held.at)), t = goal, p = ctx.phone, un = !places[t.id].hmdTo;
@@ -360,8 +360,8 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- the pointer: a ray to the first ground it meets, and turning the land
   function under(x, y) {
-    if (noGL) { const [t, a] = [(x - see(0, 0, 0)[0]) / (see(1, 0, 0)[0] - see(0, 0, 0)[0]), (see(0, 0, 0)[1] - y) / (see(0, 0, 0)[1] - see(0, 0, -S())[1])]; if (ctx.step) return t >= west && t < east && a >= 0 && a < AGES ? [t, a] : null; }
-    if (ctx.step < 1) { const r = sheet(), t = (x - r.x0) / scan().k, a = ((r.y1 - y) / (r.y1 - r.y0)) * AGES; return t >= 0 && t < Math.floor(scan().n + 1e-6) && a >= 0 && a < AGES ? [t, a] : null; }
+    if (noGL) { const [t, a] = [(x - see(0, 0, 0)[0]) / (see(1, 0, 0)[0] - see(0, 0, 0)[0]), (see(0, 0, 0)[1] - y) / (see(0, 0, 0)[1] - see(0, 0, -S())[1])]; if (here) return t >= west && t < east && a >= 0 && a < AGES ? [t, a] : null; }
+    if (here < 1) { const r = sheet(), t = (x - r.x0) / scan().k, a = ((r.y1 - y) / (r.y1 - r.y0)) * AGES; return t >= 0 && t < Math.floor(scan().n + 1e-6) && a >= 0 && a < AGES ? [t, a] : null; }
     const [X, Y, Z] = axes(v.yaw, v.pitch), k = Math.exp(v.zoom), sx = (x - v.cx) / k, sy = (v.cy - y) / k, s = S(), at = q => { const w = 1 - v.persp * q; return [v.tx, v.ty, v.tz].map((c, i) => c + (X[i] * sx + Y[i] * sy) * w + Z[i] * q); };
     const p = at(0), d = at(1).map((q, i) => q - p[i]), top = (TALL - p[1]) / d[1], end = -p[1] / d[1], n = Math.ceil(Math.abs(top - end) * 2);   // from the top of the world down to its floor
     for (let i = 0; i <= n; i++) { const q = lerp(top, end, i / n), t = p[0] + d[0] * q, a = -(p[2] + d[2] * q) / s; if (t >= west && t < east && a >= 0 && a < AGES && p[1] + d[1] * q <= ground(t, a) * TALL) return [t, a]; }
@@ -373,27 +373,27 @@ export default async function (ctx) {
     const y = X0 + Math.floor(spot[0]), a = Math.min(100, Math.floor(spot[1])), r = A.raw(y, a);
     ctx.tip.show(p.x, p.y, `<b>${y}, ${a === 100 ? '100 or older' : 'age ' + a}</b><br>${A.what === 'pop' ? `${fmt.big(r.people)} people, ${fmt.pct(r.share, 1)} of all` : r.rate > 0 ? `1 death per ${fmt.num(1 / r.rate, 1 / r.rate < 10 ? 1 : 0)} people` : 'no deaths'}`);
   }
-  const twist = (dx, dy) => { if (ctx.step === LAST) { play.turn = clamp(play.turn - dx * 0.35, -80, 80); play.tilt = clamp(play.tilt + dy * 0.25, 12, 90); turn.set(Math.round(play.turn)); tilt.set(Math.round(play.tilt)); } else { nudge.yaw -= dx * 0.35; nudge.pitch += dy * 0.25; } rest(view(ctx.step), { dur: 140, ease: 'out' }); hint.hidden = true; };
+  const twist = (dx, dy) => { if (here === LAST) { play.turn = clamp(play.turn - dx * 0.35, -80, 80); play.tilt = clamp(play.tilt + dy * 0.25, 12, 90); turn.set(Math.round(play.turn)); tilt.set(Math.round(play.tilt)); } else { nudge.yaw -= dx * 0.35; nudge.pitch += dy * 0.25; } rest(view(here), { dur: 140, ease: 'out' }); hint.hidden = true; };
   ctx.onPointer({
     // fingers turn the land sideways only and never take the scroll away, so this must not become a drag for the kit
-    move(p) { if (p.touch && ctx.pointer.down) { if (ctx.step > 0 && !noGL) twist(p.dx, 0); return; } ctx.cursor(!noGL && ctx.step > 0 && p.x > b.x - 20 ? 'grab' : ''); read(p); },
+    move(p) { if (p.touch && ctx.pointer.down) { if (here > 0 && !noGL) twist(p.dx, 0); return; } ctx.cursor(!noGL && here > 0 && p.x > b.x - 20 ? 'grab' : ''); read(p); },
     leave() { spot = null; ctx.tip.hide(); }, tap: read,
-    grab(p) { if (p.touch || noGL || ctx.step < 1 || p.x < b.x - 20) return false; ctx.cursor('grabbing'); spot = null; ctx.tip.hide(); return true; },
+    grab(p) { if (p.touch || noGL || here < 1 || p.x < b.x - 20) return false; ctx.cursor('grabbing'); spot = null; ctx.tip.hide(); return true; },
     drag(p) { twist(p.dx, p.dy); }, drop() { ctx.cursor('grab'); },
   });
   const hint = ctx.add('div', { class: 'hint', hidden: true }, 'drag to turn the land');
 
   // ---------------------------------------------------------------- the reader's controls
-  const box = ctx.controls(), again = () => { bounds(); return show([play.id, play.what, play.sex], { dur: 1400 }, 1600); };
-  const span = () => { const c = places[play.id], y0 = c?.years ? c.years[0] : 1950, y1 = c?.hmdTo || data.EST; return play.kind === 'age' ? [0, 100] : play.kind === 'year' ? [y0, y1] : [y0 - 80, y1 - 5]; };
+  const box = ctx.controls(), again = () => { if (here !== LAST) return; bounds(); return show(surfaceOf(LAST), { dur: 1400 }, 1600); };
+  const span = () => { const c = places[play.id], y0 = c.years ? c.years[0] : 1950, y1 = c.hmdTo || data.EST; return play.kind === 'age' ? [0, 100] : play.kind === 'year' ? [y0, y1] : [y0 - 80, y1 - 5]; };
   function bounds() { const [lo, hi] = span(), k = play.kind; play.at[k] = clamp(play.at[k], lo, hi); where.bounds(lo, hi); where.set(play.at[k]); where.el.querySelector('label span').textContent = { age: 'Age', year: 'Year', born: 'Year of birth' }[k]; if (held?.kind === k) rest({ [held.at]: play.at[k] }, { dur: 200, ease: 'out' }); }
   const task = () => goal.id === 'SWE' && goal.what === 'mx' && held?.kind === 'age'; let solved = false;
   const along3 = ui.choice(box, { label: 'Cut along', options: [['age', 'an age'], ['year', 'a year'], ['born', 'a birth year']], value: play.kind, on: x => { play.kind = x; bounds(); cut(x, play.at[x]); } });
   const where = ui.range(box, { label: 'Age', min: 0, max: 100, step: 1, value: play.at.age, on: x => { play.at[play.kind] = x; if (held) rest({ [held.at]: x }, { dur: 200, ease: 'out' }); } });
-  const what = ui.choice(box, { label: noGL ? 'Brightness shows' : 'Height shows', options: [['mx', 'risk of dying'], ['pop', 'people']], value: play.what, on: x => { play.what = x; again(); } });
-  const who = ui.choice(box, { label: 'Of', options: [['b', 'everyone'], ['f', 'women'], ['m', 'men']], value: play.sex, on: x => { play.sex = x; again(); } });
-  const land0 = ui.country(box, { label: 'Country', value: play.id, about: 'deaths', on: id => { play.id = id; return again(); } });
-  const pair = box.appendChild(h('div', { class: 'pair' })), aim = () => rest(view(ctx.step), { dur: 200, ease: 'out' });
+  const what = ui.choice(box, { label: 'Height shows', options: [['mx', 'risk of dying'], ['pop', 'people']], value: play.what, on: x => { play.what = x; return again(); } });
+  const who = ui.choice(box, { label: 'Of', options: [['b', 'everyone'], ['f', 'women'], ['m', 'men']], value: play.sex, on: x => { play.sex = x; return again(); } });
+  const land0 = ui.country(box, { label: 'Country', value: play.id, about: 'deaths', on: async (id, mine) => { await get(id); if (!mine()) return; play.id = id; return again(); } });
+  const pair = box.appendChild(h('div', { class: 'pair' })), aim = () => rest(view(here), { dur: 200, ease: 'out' });
   const turn = ui.range(pair, { label: 'Turn', min: -80, max: 80, step: 1, value: play.turn, format: x => fmt.num(x, 0) + '°', on: x => { play.turn = x; aim(); } });
   const tilt = ui.range(pair, { label: 'Tilt', min: 12, max: 90, step: 1, value: play.tilt, format: x => (x >= 90 ? 'from above' : x + '°'), on: x => { play.tilt = x; aim(); } });
   ui.button(ui.row(box), { label: 'Back to Sweden', kind: 'quiet', icon: 'again', on: () => { Object.assign(play, FRESH, { turn: 38, tilt: 34 }); play.at.age = 20; solved = false; along3.set('age'); what.set('mx'); who.set('b'); land0.set('SWE'); turn.set(38); tilt.set(34); again(); cut('age', 20); } });
@@ -426,25 +426,36 @@ export default async function (ctx) {
     if (held?.kind === 'born') { const y = Math.round(v.target(held.at)); return { caption: `${name}, born ${y}: ${unit} at each age${est}`, head: ['Age', 'Year', unit], rows: ages.filter(a => y + a >= t.first && y + a <= t.last).map(a => [a, y + a, of(y + a, a)]) }; }
     const ys = [...new Set([...years, ...every])]; return { caption: `${name}: ${unit}, by age and year${est}`, head: ['Age', ...ys], rows: ages.map(a => [a, ...ys.map(y => of(y, a))]) };
   });
-  data.france().then(c => { places.FRA ??= c; women = born(c, 1894, 'f'); ctx.invalidate(); });
+  get('FRA').catch(() => {});                              // a large file; if it does not come now, the steps that need it ask again
+
+  /** A step takes the stage when the figures of its country are there. Until then the picture of the step before stays, with its own words; whoever comes straight to France waits in Sweden. */
+  let wish = 0, note = null;
+  function come(i) {
+    const t = ++wish, [id] = surfaceOf(i), retry = () => t === wish && come(i); note?.remove(); if (places[id]) return enter(i); if (here < 0) enter(4);
+    get(id).then(() => t === wish && enter(i), () => {
+      if (t !== wish) return; addEventListener('online', retry, { once: true });
+      ctx.steps[i].firstElementChild.append((note = h('div', { class: 'controls' }, h('p', { class: 'missed', role: 'status' }, 'The figures of France did not arrive.'), h('button', { type: 'button', class: 'btn quiet', onclick: retry }, 'Try again'))));
+    });
+  }
+  function enter(i) {
+    const prev = here, up = +(i > 0 && !noGL), first = prev === 0 && i === 1, late = first ? (v.scan < 1 ? 450 : 150) : 0, other = surfaceOf(i)[1] !== goal.what && prev >= 0 ? 900 : 0; here = i; nudge.yaw = nudge.pitch = 0;
+    if (i === 0 && prev < 0) v.set({ scan: 0 }).to({ scan: 1 }, { dur: 10500, ease: 'linear' }); else rest({ scan: 1 }, { dur: 450 });
+    ctx.describe(SAYS[i] || FIRST); if (i > 2 && i < LAST) ahead(...surfaceOf(i + 1)).catch(() => {});
+    show(surfaceOf(i), { dur: prev < 0 ? 0 : other ? 2300 : first ? 2000 : 1700, delay: late }, prev < 0 ? 0 : 2200); rest({ head: +(i === LAST) }, { dur: 700 });
+    rest({ up }, { dur: up ? 2400 : 1100, delay: late * 1.5 }); rest({ tint: up, sun: up ? 30 : 7 }, { dur: up ? 2100 : 900, delay: late * 1.5 });
+    rest({ sea: i === 2 ? hOf(0.01) : -0.02, shore: +(i === 2) }, { dur: i === 2 ? 2600 : 900 }); rest({ crop: i === 6 ? 139 : 0 }, { dur: 1400 });
+    if (i === 3) cut('year', 1773, 900 + other); else if (i === 4) cut('year', 1918, 1300 + other); else if (i === 5) cut('born', 1894, 1600 + other); else if (i === LAST) { bounds(); cut(play.kind, play.at[play.kind], 700 + other); } else cut(null);
+    lab.to(Array.from({ length: LAST + 1 }, (_, k) => +(k === i)), { dur: 260, stagger: k => (k === i && prev >= 0 ? REST[i] + other : 0) }); top.to(Array.from({ length: LAST + 1 }, (_, k) => +(k === i)), { dur: 260, stagger: k => (k === i && prev >= 0 ? (i === 6 ? other : TOP[i]) : 0) }); hint.hidden = i !== 1 || noGL; ctx._fillNumbers?.();
+  }
 
   return {
     *resize() {
-      ({ W, H, box: b } = ctx); const all = [A, B, goal, next]; for (const t of all) if (t && !lands[[t.id, t.what, t.sex, S()]]) lands[[t.id, t.what, t.sex, S()]] = yield* relief(places[t.id], t.id, t.what, t.sex, S()); [A, B, goal, next] = all.map(t => t && make(t.id, t.what, t.sex));          // the land is deeper in the narrow layout
-      v.set(view(ctx.step)); ctx.place(hint, { left: b.x + 6, bottom: ctx.compact ? 6 : 26 });
+      ({ W, H, box: b } = ctx); for (const t of [A, B, goal, next]) if (t && !lands[[t.id, t.what, t.sex, S()]]) lands[[t.id, t.what, t.sex, S()]] = yield* relief(places[t.id], t.id, t.what, t.sex, S()); [A, B, goal, next] = [A, B, goal, next].map(t => t && make(t.id, t.what, t.sex));          // the land is deeper in the narrow layout
+      v.set(view(here)); ctx.place(hint, { left: b.x + 6, bottom: ctx.compact ? 6 : 26 });
     },
     leave() { land?.free(); land = null; },
-    you(p) { if (p) play.at.born = p.born; if (ctx.step === LAST) bounds(); },
-    step(i, prev) {
-      const up = +(i > 0 && !noGL), first = prev === 0 && i === 1, late = first ? (v.scan < 1 ? 450 : 150) : 0, other = surfaceOf(i)[1] !== goal.what && prev >= 0 ? 900 : 0; nudge.yaw = nudge.pitch = 0;
-      if (i === 0 && prev < 0) v.set({ scan: 0 }).to({ scan: 1 }, { dur: 10500, ease: 'linear' }); else rest({ scan: 1 }, { dur: 450 });
-      ctx.describe(SAYS[i] || FIRST); if (i > 2 && i < LAST) ahead(...surfaceOf(i + 1)).catch(() => {});
-      show(surfaceOf(i), { dur: prev < 0 ? 0 : other ? 2300 : first ? 2000 : 1700, delay: late }, prev < 0 ? 0 : 2200); rest({ head: +(i === LAST) }, { dur: 700 });
-      rest({ up }, { dur: up ? 2400 : 1100, delay: late * 1.5 }); rest({ tint: up, sun: up ? 30 : 7 }, { dur: up ? 2100 : 900, delay: late * 1.5 });
-      rest({ sea: i === 2 ? hOf(0.01) : -0.02, shore: +(i === 2) }, { dur: i === 2 ? 2600 : 900 }); rest({ crop: i === 6 ? 139 : 0 }, { dur: 1400 });
-      if (i === 3) cut('year', 1773, 900 + other); else if (i === 4) cut('year', 1918, 1300 + other); else if (i === 5) cut('born', 1894, 1600 + other); else if (i === LAST) { bounds(); cut(play.kind, play.at[play.kind], 700 + other); } else cut(null);
-      lab.to(Array.from({ length: LAST + 1 }, (_, k) => +(k === i)), { dur: 260, stagger: k => (k === i && prev >= 0 ? REST[i] + other : 0) }); top.to(Array.from({ length: LAST + 1 }, (_, k) => +(k === i)), { dur: 260, stagger: k => (k === i && prev >= 0 ? (i === 6 ? other : TOP[i]) : 0) }); hint.hidden ||= false; hint.hidden = i !== 1 || noGL; ctx._fillNumbers?.();
-    },
+    you(p) { if (p) play.at.born = p.born; if (here === LAST) bounds(); },
+    step: come,
     frame() {
       const g = ctx.g; g.clearRect(0, 0, W, H);
       if (next && v.rise <= 0.001) { was = [west, east]; A = goal = next; B = next = null; v.to({ rise: 1 }, { dur: 1500 }); }
@@ -456,7 +467,7 @@ export default async function (ctx) {
       if (land) { if (!queued) { queued = true; queueMicrotask(paint); } } else flat(g);
       for (let i = 0; i <= LAST; i++) if (lab.v[i] > 0.004) { g.save(); g.globalAlpha = lab.v[i]; drawn[i](g); g.restore(); }
       for (const i in titles) if (top.v[i] > 0.004) { g.save(); g.globalAlpha = top.v[i]; titles[i](g); g.restore(); }
-      if (spot) { const [x, y] = ctx.step ? pt(...spot) : [ctx.pointer.x, ctx.pointer.y]; dot(g, x, y, 5, INK, DARK); }
+      if (spot) { const [x, y] = here ? pt(...spot) : [ctx.pointer.x, ctx.pointer.y]; dot(g, x, y, 5, INK, DARK); }
       return false;
     },
   };

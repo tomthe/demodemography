@@ -161,7 +161,7 @@ export default async function (ctx) {
     for (const i of SHOWN) woman(g, i, v.ex * (1 - dim), true); if (st.hover >= 0 && dim < 0.5) woman(g, st.hover, 1, true);
     if (sweep < T) line(g, x(sweep), L.top - 4, x(sweep), L.base, theme.accent, 2);
     text(g, 'age of the mother', L.X0 + (ph ? 5 : 9), L.top + (ph ? 13 : 20), { size: ph ? 13 : 16, weight: 600, color: theme.ink2, halo: theme.ground, haloWidth: 4 });
-    const w = L.beside ? ['along', 'the lives'] : ph ? ['along the lives'] : ['children per woman,', 'counted along', 'their lives'], u = ph ? [`in year ${Math.round(c + 1)}`] : ['children per woman,', 'counted in', `year ${Math.round(c + 1)}`];
+    const some = v.q < 1.995, w = L.beside ? (some ? ['twenty', 'generations'] : ['along', 'the lives']) : ph ? [some ? 'in the twenty generations' : 'along the lives'] : some ? ['children per woman', 'in the twenty', 'generations'] : ['children per woman,', 'counted along', 'their lives'], u = ph ? [`in year ${Math.round(c + 1)}`] : ['children per woman,', 'counted in', `year ${Math.round(c + 1)}`];
     if (L.beside) { tally(g, L.sx, L.top + 22, v.q.toFixed(2), w, P.life, v.life, done); tally(g, L.sx, L.base - 10 * L.d + 8, M.rate(c).toFixed(2), u, P.year, v.year, done); }
     else if (ph) { tally(g, ctx.box.x, ctx.box.b - 16, v.q.toFixed(2), w, P.life, v.life, done); tally(g, ctx.box.x + 176, ctx.box.b - 16, M.rate(c).toFixed(2), u, P.year, v.year, done); }
     else { const S = L.k ? 34 : 42; tally(g, L.sx, L.top + S, v.q.toFixed(2), w, P.life, v.life, done); tally(g, L.sx, L.base - 10 * L.d + (L.k ? 6 : 30), M.rate(c).toFixed(2), u, P.year, v.year, done); }
@@ -207,7 +207,7 @@ export default async function (ctx) {
   function sweden(g, k) {
     if (k <= 0.01) return; const S = place(full), ph = L.ph, W = { size: ph ? 13 : 16, weight: 600, color: theme.ink, halo: theme.ground }; g.save(); g.globalAlpha *= k;
     const spot = (y, s, dx, dy, align) => { const X = S.x(y), Y = S.y(at(SWE.tfr, y)); dot(g, X, Y, ph ? 3.6 : 5, theme.ink, theme.ground, 2); text(g, s, X + dx, Y + dy, { ...W, align }); };
-    spot(1964, '2.48 in 1964', ph ? 6 : 10, ph ? -7 : -10, 'left'); spot(1999, '1.51 in 1999', 0, ph ? 18 : 28, 'center'); spot(1990, '2.14 in 1990', 0, ph ? -8 : -13, 'center'); spot(2024, '1.43 in 2024', ph ? 2 : 0, ph ? 18 : 28, 'right');
+    spot(1964, '2.48 in 1964', ph ? 6 : 10, ph ? -7 : -10, 'left'); spot(1999, '1.51 in 1999', 0, ph ? 18 : 28, 'center'); spot(1990, '2.14 in 1990', 0, ph ? Math.min(-8, S.y(SWE.y[20]) - S.y(at(SWE.tfr, 1990)) - 26) : -13, 'center'); spot(2024, '1.43 in 2024', ph ? 2 : 0, ph ? 18 : 28, 'right');
     text(g, ph ? 'rate of the year' : 'the rate of each year', S.x(ph ? 2011.3 : 2012.5), S.y(1.6), { ...W, weight: 500, color: theme.ink2, align: 'center' });
     if (v.guess > 0.01) {
       const m = 1.87, f = v.guess; curve(g, 46, i => [S.x(Y0 + i), S.y(m + v.swing * (SWE.tfr[i] - m))], theme.accent, ph ? 2.6 : 3.4, { alpha: lerp(1, 0.45, v.ans) * f });
@@ -215,8 +215,11 @@ export default async function (ctx) {
     }
     const f = smooth(v.ans * 2.5 - 1.5); if (f > 0) {
       const e = NB - 1, X = j => S.x(SWE.x[j]), Y = j => S.y(SWE.y[j]);
-      text(g, L.k ? 'the generations' : 'children of each generation', X(L.k ? 14 : 15), Y(20) - (ph ? 11 : 18), { ...W, weight: 700, align: 'center', alpha: f });
-      text(g, 'born in 1940', X(5) + 24, Y(5) + 46, { ...W, align: 'right', alpha: ph ? 0 : f }); text(g, 'born in 1974', X(e), Y(e) - (ph ? 11 : 18), { ...W, align: 'center', alpha: f });
+      const few = L.k || Y(20) - S.y(at(SWE.tfr, 1990)) < 20; // in a low window the long words would reach into those of 1990
+      text(g, few ? 'the generations' : 'children of each generation', X(few ? 14 : 15), Y(20) - (ph ? 11 : 18), { ...W, weight: 700, align: 'center', alpha: f });
+      const y40 = ph ? S.y(at(SWE.tfr, 1973)) + 14 : Y(5) + 46; line(g, X(5), Y(5) + (ph ? 5 : 9), X(5), y40 - (ph ? 12 : 15), theme.a('ink', f), 1.5); // which of the forty dots
+      if (ph) ['born in', '1940'].forEach((s, i) => text(g, s, X(5), y40 + 15 * i, { ...W, align: 'center', alpha: f })); else text(g, 'born in 1940', X(5) + 14, y40, { ...W, align: 'right', alpha: f });
+      let y74 = Y(e); for (let j = e; X(j) > X(e) - (ph ? 44 : 52); j--) y74 = Math.min(y74, Y(j)); text(g, 'born in 1974', X(e), y74 - (ph ? 8 : 13), { ...W, align: 'center', alpha: f }); // the row rises to the left, under the words
     }
     g.restore();
   }
@@ -229,16 +232,19 @@ export default async function (ctx) {
   const play = ctx.controls('.play'), weeks = n => (n === 0 ? 'no longer' : `${Math.abs(n)} week${Math.abs(n) === 1 ? '' : 's'} ${n > 0 ? 'longer' : 'less'}`);
   const later = ui.range(play, { label: 'Each generation waits', min: -10, max: 26, step: 1, value: 7, format: weeks, on: () => pull() });
   const fewer = ui.range(play, { label: 'Children per woman', min: 1.2, max: 2, step: 0.1, value: 2, format: n => n.toFixed(1), on: () => pull() });
-  const year = ui.range(play, { label: 'Paper of year', min: 1, max: 56, step: 1, value: CUT + 1, on: y => v.set({ cut: y - 1 }) });
+  const year = ui.range(play, { label: 'Paper of year', min: 1, max: 56, step: 1, value: CUT + 1, on: y => { v.set({ cut: y - 1 }); result(); } });
   function pull(dur = 260) { v.to({ s: later.value / WEEKS, q: fewer.value }, { dur, ease: 'out' }); result(); }
-  const won = () => (M.rate(CUT).toFixed(1) === '1.5' && ctx.step === LAST ? (v.target('q') === 2 ? 'Later: still two children each' : later.value === 0 ? 'Fewer: 1.5 children each' : '') : '');
+  const won = () => (ctx.step === LAST && M.news(v.cut) === 'Births at record low: 1.5' ? (v.target('q') === 2 ? 'Later: still two children each' : later.value === 0 ? 'Fewer: 1.5 children each' : '') : '');
   function result() {
-    const n = later.value, q = fewer.value, r = q / (1 + n / WEEKS), gone = Math.round(50 * (2 - q) + (5 * SPAN * n) / WEEKS);
+    const n = later.value, q = fewer.value, r = q / (1 + n / WEEKS), gone = Math.round(50 * (2 - q) + (5 * SPAN * n) / WEEKS), c = v.target('cut'); M.set(n / WEEKS, q);
+    // before and after the low the paper counts the children of other women than the sliders change
+    const born = M.births.filter((b, j) => M.keep[j] && M.t[j] >= c && M.t[j] < c + BIN), k = c < M.from || c > M.till ? born.filter(b => b.w < C0 || b.w > C0 + SPAN).length / born.length : 0;
+    const others = k ? `${k === 1 ? 'The' : k < 0.5 ? 'Some' : 'Most'} mothers of year ${Math.round(c + 1)} were born ${c > M.till ? 'later' : 'earlier'}, and they have two children each.` : '';
     ctx.out('result', n === 0 && q === 2 ? 'Nobody waits, every woman has two children, and there is nothing to report.'
       : n < 0 && q === 2 ? `Every woman still has two children, only sooner. In the paper that is a baby boom. In the United States in 1947 the rates added up to 1.3 first children per woman, on paper.`
       : q === 2 ? `The rate falls to ${r.toFixed(2)}, and every woman still has two children. The paper cannot see that. ${gone} births never come.`
-      : n === 0 ? `The rate falls to ${r.toFixed(2)}, and this time it is true: that is how many children these women have. The headline is the same.`
-      : `The rate says ${r.toFixed(2)}, the women end up with ${q.toFixed(1)}. ${n > 0 ? 'Part of the low is waiting, part is smaller families.' : 'Early births hide how much smaller the families are.'}`);
+      : n === 0 ? `The rate falls to ${r.toFixed(2)}, and this time it is true: that is how many children these women have. ${others || 'The headline is the same.'}`
+      : `The rate ${M.calm ? 'stays at' : M.dip ? 'falls to' : 'rises to'} ${r.toFixed(2)}, the women end up with ${q.toFixed(1)}. ${others || (n > 0 ? 'Part of the low is waiting, part is smaller families.' : 'Early births hide how much smaller the families are.')}`);
   }
   result();
   function show(C, dur) { st.left = C; rate.to(C.tfr, { dur }); gx.to(C.x, { dur }); gy.to(C.y, { dur }); ga.to(C.a, { dur }); v.to({ bot: Math.min(0.9, Math.min(...C.tfr) - 0.12), cap: Math.max(3.05, Math.max(...C.tfr) + 0.05) }, { dur }); }
@@ -255,7 +261,7 @@ export default async function (ctx) {
     },
     leave() { if (ctx.now === touched) return; st.hover = -1; ctx.cursor(''); ctx.tip.hide(); }, // a finger leaves right after its tap
     grab(p) { if (!inModel() || v.target('cutA') < 1 || !inside(p) || Math.abs(p.x - x(v.cut + 1)) > L.p + (p.touch ? 18 : 12)) return false; ctx.tip.hide(); return true; },
-    drag(p) { const c = clamp((p.x - L.X0) / L.p - 1, 0, T - BIN); v.set({ cut: c }); if (ctx.step === LAST) year.set(Math.round(c + 1)); },
+    drag(p) { const c = clamp((p.x - L.X0) / L.p - 1, 0, T - BIN); v.set({ cut: c }); if (ctx.step === LAST) { year.set(Math.round(c + 1)); result(); } },
     tap(p) { if (!inModel()) { probe(p); touched = ctx.now; } },
   });
   function probe(p) {
@@ -271,7 +277,7 @@ export default async function (ctx) {
       : i < 4 ? 'The same women, but for twenty years of birth each generation has its children 13 weeks later than the one before. The columns sink from ten births to eight and fill up again; a bracket marks 25 births that never came. Along the lives every woman still has two children.'
       : i === 4 ? 'Total fertility rate of Sweden, 1960 to 2024: 2.48 in 1964, 1.60 in 1978, 2.14 in 1990, 1.51 in 1999, 1.43 in 2024. The reader’s guess for the generations lies over it.'
       : i === 5 ? 'Sweden: the yearly rate goes up and down between 2.5 and 1.4, while the children per woman of each generation born 1940 to 1974 form a flat line close to 2.'
-      : i === 6 ? `Two charts. ${st.left.name}: rate of the year and children of each generation. Spain: both lines fall, the rate to 1.12, the generations from 2.15 to 1.40.` : 'The invented country again, with two sliders: how much later each generation has its children, and how many. A newspaper headline follows the yearly rate.');
+      : i === 6 ? `Two charts. ${st.left.name}: rate of the year and children of each generation. Spain: both lines fall, the rate to 1.12, the generations from 2.15 to 1.40.` : 'The invented country again, with two sliders for twenty generations: how much later each has its children, and how many. A newspaper headline follows the yearly rate.');
   }
   ctx.numbers(() => { const C = REAL[st.other], f = (a, i, n, from = 0) => (i >= from && i < n ? a[i].toFixed(2) : ''); return { caption: 'Children per woman: the rate of each calendar year, and the children that women born in that year ended up with', head: ['Year', 'Sweden, rate', 'Sweden, born then', `${C.name}, rate`, `${C.name}, born then`, 'Spain, rate', 'Spain, born then'],
     rows: Array.from({ length: 90 }, (_, k) => [B0 + k, ...[SWE, C, ESP].flatMap(c => [f(c.tfr, B0 + k - Y0, c.nP), f(c.y, k, c.nC, c.from)])]) }; });
@@ -280,10 +286,9 @@ export default async function (ctx) {
     resize: layout,
     step(i, prev) {
       ctx.tip.hide(); const model = i < 4 || i === LAST, near = Math.abs(i - prev) === 1 && prev >= 0;
-      if (i === 0 && prev < 0) { v.set({ sweep: 0 }); v.to({ sweep: T + 7 }, { dur: 6400, ease: 'linear' }); } else if (i > 0 && v.target('sweep') !== v.sweep) v.to({ sweep: T + 7.001 }, { dur: 500, ease: 'out' });
-      if (i === LAST) pull(near ? 1200 : 900); else v.to({ s: i === 0 ? 0 : 0.25, q: 2 }, { dur: i === 1 ? 3200 : 900, delay: i === 1 ? 300 : 0 });
-      if (i === LAST) year.set(CUT + 1);
+      if (i === 0 && prev < 0) { v.set({ sweep: 0 }); v.to({ sweep: T + 7 }, { dur: 6400, ease: 'linear' }); } else if (v.sweep < T + 7) v.to({ sweep: T + 7.001 }, { dur: 500, ease: 'out' }); // also for a reader who opens the page in a later step
       const go = i === 3; if (model) v.to({ cut: go ? 46 : CUT }, { dur: go ? 6000 : 900, ease: go ? 'linear' : 'inOut', delay: go ? 300 : 0 });
+      if (i === LAST) { year.set(CUT + 1); pull(near ? 1200 : 900); } else v.to({ s: i === 0 ? 0 : 0.25, q: 2 }, { dur: i === 1 ? 3200 : 900, delay: i === 1 ? 300 : 0 });
       v.to({ tag: i === 0 ? 1 : 0, cutA: model && i > 0 ? 1 : 0, ex: i === 1 ? 1 : 0, brk: model && i > 0 ? 1 : 0, dim: i === 2 ? 1 : 0 }, { dur: 600 });
       v.to({ year: i === 2 ? 1 : 0 }, { dur: i === 2 ? 1500 : 500, delay: i === 2 ? 500 : 0, ease: 'linear' }); v.to({ life: i === 2 ? 1 : 0 }, { dur: i === 2 ? 1500 : 500, delay: i === 2 ? 2300 : 0, ease: 'linear' });
       v.to({ real: model ? 0 : 1 }, { dur: 1600 }); v.to({ mark: i === 4 || i === 5 ? 1 : 0 }, { dur: 300, delay: i === 4 ? 1500 : 0 }); v.to({ guess: i === 4 || (i === 5 && st.guessed) ? 1 : 0 }, { dur: 500, delay: i === 4 ? 1500 : 0 });

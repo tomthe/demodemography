@@ -4,7 +4,7 @@
 // birth year: first three clocks, then three sets of effects, one stem for every row, column and diagonal of the map.
 // ln m = mu + A(age) + P(year) + C(born). Each set hangs on a lever L; the map is right whenever the three levers stand at the same place.
 
-import { clamp, lerp, ease, smooth, fmt, rgba, parseColor, text, line, dot, arrow, person, curve, ageGradient, data, h } from '../kit/index.js';
+import { clamp, lerp, ease, smooth, fmt, rgba, parseColor, font, text, wrap, line, dot, arrow, person, curve, ageGradient, data, h } from '../kit/index.js';
 
 // Frost 1939: deaths from tuberculosis per 100,000 men, Massachusetts; rows are ages 10-19 to 70 and over
 const FY = [1880, 1890, 1900, 1910, 1920, 1930], FA = ['10–19', '20–29', '30–39', '40–49', '50–59', '60–69', '70+'];
@@ -37,12 +37,12 @@ export default async function (ctx) {
     const left = ph ? 22 : 32, under = ph ? 22 : 28, over = ph ? 6 : k ? 16 : 22, side = ph ? 92 : k ? 190 : 236, low = b.h * (ph ? 0.5 : 0.47);
     let s = Math.min((b.h - low - under - over) / 50, (b.w - left - side) / 75); if (s >= 4) s = Math.floor(s * dpr) / dpr;
     const map = { s, x: Math.round(b.x + left), y: Math.round(b.y + over), w: 75 * s, h: 50 * s }, top = map.y + map.h + under + (ph ? 10 : k ? 12 : 26);
-    const gap = ph ? 10 : 32, first = b.x + (ph ? 20 : k ? 34 : 0), cw = (b.r - first - 2 * gap) / 3, head = ph ? 45 : k ? 42 : 50, foot = ph ? 17 : 22;
+    const gap = ph ? 10 : 32, first = b.x + (ph ? 20 : k ? 34 : Math.max(0, 64 - b.x)), cw = (b.r - first - 2 * gap) / 3, head = ph ? 45 : k ? 42 : 50, foot = ph ? 17 : 22;
     const plot = { y: top + head, b: b.b - foot }; plot.mid = (plot.y + plot.b) / 2; plot.h = (plot.b - plot.y) / 2;
     // Frost's table with the profile on its right
     const fl = ph ? 40 : 60, fr = ph ? 86 : 312, rest = ph ? 92 : 78, S = Math.min((b.h - rest) / 7, (b.w - fl - fr) / 6), ft = (ph ? 20 : 40) + Math.max(0, b.h - 7 * S - rest) * 0.5;
     const S2x = Math.min((top - b.y - (ph ? 30 : 44)) / 2, b.w * 0.25);
-    G = { map, top, plot, cw, col: [0, 1, 2].map(j => first + j * (cw + gap)), dial: ph ? clamp(cw * 0.2, 17, 21) : k ? 34 : clamp(cw * 0.225, 40, 84), side: { x: map.x + map.w + (ph ? 14 : 84), r: b.r }, u0: plot.h / 6.55, u1: (plot.h * 0.86) / 0.186,
+    G = { map, top, plot, cw, words: first - b.x, col: [0, 1, 2].map(j => first + j * (cw + gap)), dial: ph ? clamp(cw * 0.2, 17, 21) : k ? 34 : clamp(cw * 0.225, 40, 84), side: { x: map.x + map.w + (ph ? 14 : 84), r: b.r }, u0: plot.h / 6.55, u1: (plot.h * 0.86) / 0.186,
       // the three places of the camera: pixels per year, x of the year 1900, y of age 0
       cams: [{ s: S / 10, x: b.x + fl + 2.5 * S, y: b.y + ft + 8 * S }, { s: S2x / 10, x: b.cx - S2x / 2, y: b.y + (ph ? 6 : 8) + 4 * S2x }, { s, x: map.x - 50 * s, y: map.y + 90 * s }] };
   }
@@ -146,7 +146,7 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- three clocks
   /** one turn is sixty years. `from` is where the hand stood before the last move */
   function clock(g, j, value, from, k) {
-    const ph = ctx.phone, r = G.dial, cx = G.col[j] + r + (ph ? -18 : ctx.compact ? -32 : 2), cy = G.top + r + (ph ? 4 : 10), a = q => (q / 60) * 6.2832 - 1.5708, moved = Math.abs(value - from) > 0.05;
+    const ph = ctx.phone, r = G.dial, cx = G.col[j] + r + 2 - G.words, cy = G.top + r + (ph ? 4 : 10), a = q => (q / 60) * 6.2832 - 1.5708, moved = Math.abs(value - from) > 0.05;
     g.save(); g.globalAlpha = k;
     g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.strokeStyle = theme.ink3; g.lineWidth = ph ? 1.5 : 2; g.stroke();
     for (let q = 0; q < 60; q += 5) { const c = Math.cos(a(q)), s = Math.sin(a(q)), l = q % 15 ? 0.9 : 0.82; line(g, cx + c * r * l, cy + s * r * l, cx + c * r * 0.97, cy + s * r * 0.97, theme.ink3, ph ? 1 : 1.5); }
@@ -177,7 +177,7 @@ export default async function (ctx) {
     });
     if (near <= 0.01) return;
     // the walker on Frost's squares: one figure stays at home, one goes
-    const P = ([a, t]) => [cam.X(t), cam.Y(a)], h = S * 0.5, home = P(HOME), type = ph ? 12.5 : ctx.compact ? 14.5 : 17;
+    const P = ([a, t]) => [cam.X(t), cam.Y(a)], h = S * 0.5, home = P(HOME), type = ph ? 12.5 : ctx.compact ? 14.5 : Math.min(17, (ctx.box.w / 2 - 10 * G.cams[1].s - 18) / 10.7);   // the longest line ends at the edge of the box
     const words = [[['Age 35 in 1900'], 'older men, born 1865', -1], [['Age 25 in 1910'], 'the same age, born 1885', 1], [['Age 35 in 1910'], 'the same men, born 1875', 1]];
     g.save(); g.globalAlpha = near;
     const label = (bold, plain, side, y, a) => { const x = side < 0 ? cam.X(1895) - (ph ? 8 : 18) : cam.X(1915) + (ph ? 8 : 18), o = { size: type, color: theme.ink, align: side < 0 ? 'right' : 'left', alpha: a }; const rows = ph ? [...bold.split(' in ').map((t, i) => (i ? 'in ' : '') + t), ...plain.split(', ').slice(S < 70 ? -1 : 0)] : [bold, plain]; rows.forEach((t, i) => text(g, t, x, y + (i - (rows.length - 1) / 2) * type * 1.3 + 5, { ...o, weight: i < (ph ? 2 : 1) ? 700 : 500 })); };
@@ -236,7 +236,7 @@ export default async function (ctx) {
       const t = (ph ? [[50, 80], [1960, 2010], [1880, 1960]] : [[40, 60, 80], [1960, 1990, 2020], [1870, 1920, 1970]])[j]; for (const q of t) text(g, String(q), PX(j, q - FROM[j]), plot.b + (ph ? 13 : 17), { size, color: theme.ink2, align: 'center' });
       const y = G.top + (ph ? 8 : 12), [r1, r2] = v.fold > 0.5 ? [['bends up', 'around 65'], ['bends down', 'around 1980'], ['bends down', 'around 1930']][j] : reading(j, v['L' + j]), there = landed(j);
       text(g, NAME[j], x, y, { size: ph ? 14 : 18, weight: 700, color: theme.ink });
-      if (ph) { text(g, r1, x, y + 15, { size, color: theme.ink2, alpha: there }); text(g, r2, x, y + 29, { size, color: theme.ink2, alpha: there }); } else text(g, r1 + ' ' + r2, x, y + 20, { size: ctx.compact ? 14 : 15, color: theme.ink2, alpha: there });
+      if (ph) { text(g, r1, x, y + 15, { size, color: theme.ink2, alpha: there }); text(g, r2, x, y + 29, { size, color: theme.ink2, alpha: there }); } else text(g, r1 + ' ' + r2, x, y + 20, { size: ctx.compact || cw < 170 ? 14 : 15, color: theme.ink2, alpha: there });
     });
 
     for (let j = 0; j < 3; j++) {
@@ -264,27 +264,29 @@ export default async function (ctx) {
   const TITLE = [['times', 'It’s the', 'times'], ['born', 'It’s the', 'generations'], ['none', 'Nobody', 'ages']];
   function drawSide(g) {
     const ph = ctx.phone, cp = ctx.compact, { side, map } = G, q = cp ? 1 : map.h / 350, small_ = ph ? 12.5 : cp ? 15 : clamp(15 * q, 13.5, 17);
+    // a caption stands in the lines given, or breaks anew where the space beside the map is too narrow for them
+    const say = (list, y, step) => { const f = font(small_), w = side.r - side.x; g.font = f; (!ph && list.some(s => g.measureText(s).width > w) ? wrap(g, list.join(' '), w, f) : list).forEach((s, i) => text(g, s, side.x, y + i * step, { size: small_, color: theme.ink2 })); };
     if (v.trip > 0.01) { // the death rate in the square that the traveller stands on
       const p = Math.min(2, Math.floor(v.route)), e = 35 * ease.inOut(clamp((v.route - p) / 0.82)), a = Math.round(p === 1 ? 80 : 45 + e), t = Math.round(p ? 1965 + e : 1965), m = Math.exp(raw[cell(a, t)]) * 1000;
       g.save(); g.globalAlpha = v.trip * v.swe; text(g, fmt.num(m, 1), side.x, map.y + (ph ? 40 : 60 * q), { size: ph ? 28 : 56 * q, weight: 800, face: 'display', color: theme.ink });
-      (ph ? ['deaths per', '1,000 people', 'in this square'] : ['deaths per 1,000 people', 'a year in this square']).forEach((s, i) => text(g, s, side.x, map.y + (ph ? 60 : 60 * q + 28) + i * (ph ? 15 : 20), { size: small_, color: theme.ink2 })); g.restore();
+      say(ph ? ['deaths per', '1,000 people', 'in this square'] : ['deaths per 1,000 people', 'a year in this square'], map.y + (ph ? 60 : 60 * q + 28), ph ? 15 : 20); g.restore();
     }
     const k = Math.max(v.err, v.gauge); if (k <= 0.01) return;
     const L = v.L0, link = Math.max(Math.abs(v.L0 - v.L1), Math.abs(v.L1 - v.L2), Math.abs(v.L0 - v.L2)) < 2e-4, near = TITLE.find(([n]) => link && (cur.film == null ? Math.abs(L - STORY[n]) < 6e-4 : Math.abs(L - STORY[n]) < SLOW * 1.2 && slows())), name = v.fold > 0.5 ? ['Every', 'story'] : near ? near.slice(1) : link ? ['Fits', 'as well'] : ['Does not', 'fit'];
     g.save(); g.globalAlpha = k; name.forEach((s, i) => text(g, s, side.x, map.y + (ph ? 12 : 26 * q) + i * (ph ? 17 : cp ? 28 : 33 * q), { size: ph ? 15 : cp ? 23 : 30 * q, weight: ph ? 700 : 800, face: ph ? 'text' : 'display', color: theme.ink })); g.restore();
     const seen = q => clamp(q * 2 - 1);                                        // they share a place: one is gone before the other comes
-    if (v.err > 0.5) { g.save(); g.globalAlpha = seen(v.err); text(g, '3.4%', side.x, map.y + (ph ? 64 : cp ? 120 : 170 * q), { size: ph ? 28 : cp ? 40 : 56 * q, weight: 800, face: 'display', color: theme.ink }); (ph ? ['typical error', 'of the', 'rebuilt map'] : ['typical error of the map', 'rebuilt from 249 numbers']).forEach((s, i) => text(g, s, side.x, map.y + (ph ? 81 : cp ? 142 : 170 * q + 28) + i * (ph ? 15 : 20), { size: small_, color: theme.ink2 })); g.restore(); }
+    if (v.err > 0.5) { g.save(); g.globalAlpha = seen(v.err); text(g, '3.4%', side.x, map.y + (ph ? 64 : cp ? 120 : 170 * q), { size: ph ? 28 : cp ? 40 : 56 * q, weight: 800, face: 'display', color: theme.ink }); say(ph ? ['typical error', 'of the', 'rebuilt map'] : ['typical error of the map', 'rebuilt from 249 numbers'], map.y + (ph ? 81 : cp ? 142 : 170 * q + 28), ph ? 15 : 20); g.restore(); }
     if (v.gauge > 0.5) {
       const low = ph && map.h < 130, r = ph ? 34 : cp ? 52 : 92 * q, gx = side.x + r + (ph ? 4 : 8), gy = map.y + (low ? 32 : ph ? 86 : cp ? 128 : 200 * q), ang = e => Math.PI * (1 + clamp(e / Math.log(1000))), end = Math.PI * 2;
       g.save(); g.globalAlpha = seen(v.gauge);
       if (!low) {
         g.beginPath(); g.arc(gx, gy, r, Math.PI, end); g.strokeStyle = theme.ink3; g.lineWidth = 2; g.stroke();
-        ['0', '× 10', '× 100', '× 1,000'].forEach((s, i) => { const a = ang(i * Math.LN10), c = Math.cos(a), n = Math.sin(a); line(g, gx + c * r * 0.88, gy + n * r * 0.88, gx + c * r, gy + n * r, theme.ink2, 2); if (!cp) text(g, s, gx + c * (r + 12), gy + n * (r + 10) + (i % 3 ? 2 : 18), { size: 13, color: theme.ink2, align: i % 3 ? (c < 0 ? 'right' : 'left') : 'center' }); });
+        ['0', '× 10', '× 100', '× 1,000'].forEach((s, i) => { const a = ang(i * Math.LN10), c = Math.cos(a), n = Math.sin(a); line(g, gx + c * r * 0.88, gy + n * r * 0.88, gx + c * r, gy + n * r, theme.ink2, 2); if (!cp) text(g, s, Math.min(gx + c * (r + 12), side.r - 20), gy + n * (r + 10) + (i % 3 ? 2 : 18), { size: 13, color: theme.ink2, align: i % 3 ? (c < 0 ? 'right' : 'left') : 'center' }); });
         const a = ang(worst); line(g, gx, gy, gx + Math.cos(a) * r * 0.86, gy + Math.sin(a) * r * 0.86, theme.accent, ph ? 3 : 5); dot(g, gx, gy, ph ? 4 : 7, theme.accent);
       }
       const big = worst < 5e-6 ? '0.000%' : worst < Math.LN2 ? fmt.num((Math.exp(worst) - 1) * 100, 0) + '%' : '× ' + fmt.int(+Math.exp(worst).toPrecision(2));
       text(g, big, side.x, gy + (ph ? 32 : cp ? 42 : 72 * q), { size: ph ? 21 : cp ? 30 : 42 * q, weight: 800, face: 'display', color: theme.ink });
-      (ph ? ['largest change', 'in the map'] : ['largest change of any square', 'of the map']).forEach((s, i) => text(g, s, side.x, gy + (ph ? 48 : cp ? 62 : 72 * q + 24) + i * (ph ? 14 : 19), { size: small_, color: theme.ink2 }));
+      say(ph ? ['largest change', 'in the map'] : ['largest change of any square', 'of the map'], gy + (ph ? 48 : cp ? 62 : 72 * q + 24), ph ? 14 : 19);
       g.restore();
     }
   }

@@ -215,12 +215,12 @@ export default async function (ctx) {
     }
     film.none = !n0; film.dies = n * Math.exp(-M.r * (T + 1)) < 0.001; film.end = film.dies ? film.empty : film.gone; film.stop = Math.min(T, film.dies ? film.end + 4 : Math.max(50, film.end + 30)); if (ctx.step === LAST) tellGame();
   }
-  const PRESET = { city: () => Float64Array.from(CITY, c => parseInt(c, 36)), newborn: () => only(0), forty: () => only(40), upside: () => Float64Array.from(M.end).reverse(), home: async () => (await data.country(ctx.home)).pop(2023, 'f'), nothing: () => draft.map(() => 0) };
+  const PRESET = { city: () => Float64Array.from(CITY, c => parseInt(c, 36)), newborn: () => only(0), forty: () => only(40), upside: () => Float64Array.from(M.end).reverse(), home: async () => (await data.country(home)).pop(2023, 'f'), nothing: () => draft.map(() => 0) };
   const tellGame = () => ctx.describe(`${WORDS[LAST]}${film.none || film.dies ? '' : ` This one is forgotten after ${film.gone} years.`}`);
   function rewind() { year = fit = rest = 0; playing = false; foresee(); ctx.invalidate(); }
-  async function load(name) { const p = share(await PRESET[name]()); cut(); draft.set(p); asked = ctx.now; rewind(); }
+  async function load(name, mine) { const p = share(await PRESET[name]()); if (mine && !mine()) return; if (ctx.step === LAST) cut(); draft.set(p); asked = ctx.now; rewind(); }
   function span() { T = Math.ceil((limit(M) * 1.25) / 5) * 5; slider.bounds(0, T); ctx.out('limit', String(limit(M))); }
-  async function setRates(id) { const m = await machine(id), on = playing, k = px(); M = m; for (let a = 0; a < N; a++) draft[a] *= k / px(); goal.to(M.end.map(n => n * px()), { dur: 700 }); cut(); span(); rewind(); playing = on; }
+  async function setRates(id, mine) { const m = await machine(id), on = playing, k = px(); if (!mine()) return; M = m; for (let a = 0; a < N; a++) draft[a] *= k / px(); goal.to(M.end.map(n => n * px()), { dur: 700 }); if (ctx.step === LAST) cut(); span(); rewind(); playing = on; }
 
   /** the columns of the game, in px: the drawing, or what has become of it */
   function heights(out) {
@@ -290,7 +290,8 @@ export default async function (ctx) {
     text(g, big, ctx.box.r, G.sky + s, { size: s, weight: 800, face: 'display', color: theme.ink, ...o }); text(g, small, ctx.box.r, G.sky + s + G.size * 1.7, { size: G.size, color: theme.ink2, ...o });
   }
   function game(g, i, ms) {
-    const on = smooth(v.play * 2 - 1); if (!on) return false; let busy = false; const y0 = v.base, lit = year > 0 && year >= film.gone && !film.dies; if (lit && !v.target('seal')) v.to({ seal: 1 }, { dur: 1200 }); // the final shape: shown when a drawing has reached it, and from then on g.save(); g.globalAlpha = on;
+    const on = smooth(v.play * 2 - 1); if (!on) return false; let busy = false; const y0 = v.base, lit = year > 0 && year >= film.gone && !film.dies; if (lit && !v.target('seal')) v.to({ seal: 1 }, { dur: 1200 }); // the final shape: shown when a drawing has reached it, and from then on
+    g.save(); g.globalAlpha = on;
     if (fit > 0) trace(g, film.P[0], px(), y0, -1, lerp(0.4, 0.2, lit ? smooth((year - film.gone) / 3) : 0) * fit);
     const end = a => [X(clamp(a - 0.5, 0, N)), y0 - goal.v[clamp(a - 1, 0, N - 1)]], dash = lit ? [] : [0.1, 7]; if (v.seal > 0) { const n = Math.ceil((N + 2) * v.seal); curve(g, n, end, theme.a('ground', 0.5), 6); curve(g, n, end, theme.ink, 3, { dash }); if (lit) text(g, 'the final shape', X(27), y0 - Math.max(...goal.v.slice(27, 28 + Math.ceil((G.size * 7) / G.d))) - 12, { size: G.size, weight: 700, color: theme.ink, halo: theme.ground, alpha: smooth(v.seal * 4 - 3) }); } strip(g); g.restore(); if (i !== LAST) return false;
     if (year === 0 && !ctx.still) for (let a = 0; a < N; a++) { const m = 1 - (ctx.now - wet[a]) / 420; if (m > 0) { g.fillStyle = theme.a('ink', m); g.fillRect(X(a) + 0.5, y0 - shown[0][a + 1] - 1.5, G.d - 1, 3); } } // the last strokes are still wet
@@ -313,9 +314,16 @@ export default async function (ctx) {
     const y = !up ? (ctx.compact ? ctx.box.b - (lines.length - 1) * s * 1.2 - 1 : G.foot + 23) : inside ? G.top + (ctx.compact ? 40 : s) : G.top - (lines.length - 1) * s * 1.3 - (ctx.compact ? 6 : 12);
     lines.forEach((t, k) => text(g, t, x, y + k * s * 1.3, { size: k ? s * 0.92 : s, weight: k ? 500 : 700, color: k ? theme.ink2 : theme.ink, align: 'right', halo: theme.ground, haloWidth: 7, alpha }));
   }
-  const own = () => (['WLD', 'NGA', 'KOR'].includes(ctx.home) ? 'DEU' : ctx.home), nameOf = async id => (await data.country(id)).name, box = ctx.controls();
-  const starts = ui.choice(box, { label: 'Start with', value: 'city', options: [['city', 'A city'], ['newborn', 'Only newborns'], ['forty', 'Only 40-year-olds'], ['upside', 'Upside down'], ['home', `${await nameOf(ctx.home)} 2023`], ['nothing', 'Nobody yet']], on: name => { intro = 1; load(name); } });
-  const places = ui.choice(box, { label: 'Birth and death rates of 2023 in', value: 'WLD', options: [['WLD', 'the world'], ['NGA', 'Nigeria'], ['KOR', 'South Korea'], ['own', await nameOf(own())]], on: id => { intro = 1; setRates(id === 'own' ? own() : id); } });
+  // the reader's country stands on two buttons: as a start, and with its rates if it is not among those before it
+  let home = ctx.home; const own = (id = home) => (['WLD', 'NGA', 'KOR'].includes(id) ? 'DEU' : id), nameOf = async id => (await data.country(id)).name, names = async id => [`${await nameOf(id)} 2023`, await nameOf(own(id))], called = await names(home), box = ctx.controls();
+  const starts = ui.choice(box, { label: 'Start with', value: 'city', options: [['city', 'A city'], ['newborn', 'Only newborns'], ['forty', 'Only 40-year-olds'], ['upside', 'Upside down'], ['home', called[0]], ['nothing', 'Nobody yet']], on: (name, mine) => { intro = 1; return load(name, mine); } });
+  const places = ui.choice(box, { label: 'Birth and death rates of 2023 in', value: 'WLD', options: [['WLD', 'the world'], ['NGA', 'Nigeria'], ['KOR', 'South Korea'], ['own', called[1]]], on: (id, mine) => { intro = 1; return setRates(id === 'own' ? own() : id, mine); } });
+  /** the reader has another country: once its figures are there, the two buttons take its name, and what was chosen with them changes too */
+  async function moved() {
+    const id = ctx.home, now = await names(id), was = own(); if (id !== ctx.home || id === home) return;
+    home = id; [[starts, 'home'], [places, 'own']].forEach(([c, v], k) => (c.el.querySelector(`[value=${v}] + span`).textContent = now[k]));
+    if (places.value === 'own' && own() !== was) places.set('own', true); if (starts.value === 'home') starts.set('home', true); // the rates first: they set the scale
+  }
   const slider = ui.range(box, { label: 'Years passed', max: T, step: 1, on: seek });
   const keys = h('div', { class: 'keys' }), spot = ui.range(keys, { label: 'Draw at age', max: 99, step: 3, value: 30 }); box.append(keys); // the keyboard's way to draw, on screen while it is used
   ui.range(keys, { label: 'Height of the columns there', max: 100, step: 5, value: 50, format: x => `${x}%`, on: x => touch({ x: X(spot.value + 0.5), y: G.floor - (x / 100) * (G.room - 1) }) });
@@ -338,18 +346,18 @@ export default async function (ctx) {
     if (i === LAST) { asked = ctx.now + 2600; if (!touched) { intro = ctx.still ? 1 : 0; ringY = 0; } } else playing = false;
   }
   function frame(dt) {
-    const { g } = ctx, i = Math.max(0, ctx.step), ms = ctx.step < 0 ? 0 : ctx.stepTime, short = ctx.phone, later = short ? 'years' : 'years later'; let busy = false; g.clearRect(0, 0, ctx.W, ctx.H); if (i === LAST) tick(dt);
+    const { g } = ctx, i = Math.max(0, ctx.step), ms = ctx.step < 0 ? 0 : ctx.stepTime, short = ctx.phone, brief = short || ctx.box.w < 720, later = short ? 'years' : 'years later'; let busy = false; g.clearRect(0, 0, ctx.W, ctx.H); if (i === LAST) tick(dt);
     if (v.tower > 0.88) {
       if (v.stand > 0) echoes(g, i === 2 ? passed(ms, G.lexis.T, 1700, 8, 16, 5) : G.lexis.T);
       const s = skylines(g, Math.max(1, i), ms), k = Math.floor(s.t), on = smooth((ms - 900) / 500); busy = s.busy;
-      if (i === 1) { tell([String(k), later], [pct(D[1][k]), short || ctx.box.w < 720 ? 'would have to change their age' : 'would have to change their age to match the other world']); absurd.forEach((a, w) => tag(g, !w, [w ? 'Began as 1,000 women aged 40' : 'Began as 1,000 newborn girls', `now ${fmt.int(a.size[k])}${w && !ctx.compact ? `, drawn ${Math.round(absurd[0].q / absurd[1].q)} times as large` : ''}`], on)); }
+      if (i === 1) { tell([String(k), later], [pct(D[1][k]), brief ? 'would have to change their age' : 'would have to change their age to match the other world']); absurd.forEach((a, w) => tag(g, !w, [w ? 'Began as 1,000 women aged 40' : 'Began as 1,000 newborn girls', `now ${fmt.int(a.size[k])}${w && !ctx.compact ? `, drawn ${Math.round(absurd[0].q / absurd[1].q)} times as large` : ''}`], on)); }
       if (i === 2) tell([String(k), later]);
       if (i > 2 && i < LAST && ms < 2300) busy = true; // from below the film is over at once, the outline still has to come
       if (i > 2 && i < LAST) FILM[i].forEach((P, w) => trace(g, P[0], s.scale, v.base + (w ? G.gut : 0), w ? 1 : -1, 0.7 * smooth((ms - 1400) / 600)));
       if (i > 2 && i < LAST) { const a = i === 3 ? 72 : 60, y = v.base - FILM[i][0][0][a] * s.scale - 9; if (y > G.top + (ctx.compact ? 54 : 24) + G.size) text(g, i === 3 ? (short ? 'start' : 'both began like this') : '1950', X(a), y, { size: ctx.compact ? 14 : 15, color: theme.ink2, halo: theme.ground, alpha: smooth((ms - 1600) / 600) }); }
       if (i === 3) euler.style.opacity = smooth((s.t - 120) / 30); // the equation waits until both shapes have settled
       if (i === 3) [NER, KOR].forEach((m, w) => tag(g, !w, [w ? 'With South Korea’s rates' : 'With Niger’s rates', `${w ? 'halves' : 'doubles'} every ${Math.round(Math.LN2 / Math.abs(m.r))} years, ${fmt.pct(sum(m.end.subarray(65)))} aged 65 or over`], on, true));
-      if (i === 4) { tell([String(1950 + k), short ? '' : 'with Nigeria’s birth and death rates'], [pct(D[4][k]), short ? 'would have to change their age' : 'would have to change their age to match the other population']); tag(g, true, ['Began as Germany’s women of 1950'], on, true); tag(g, false, ['Began as Nigeria’s women of 1950'], on); }
+      if (i === 4) { tell([String(1950 + k), short ? '' : 'with Nigeria’s birth and death rates'], [pct(D[4][k]), brief ? 'would have to change their age' : 'would have to change their age to match the other population']); tag(g, true, ['Began as Germany’s women of 1950'], on, true); tag(g, false, ['Began as Nigeria’s women of 1950'], on); }
       busy = game(g, i, ms) || busy;
       if (i === LAST) { hint.hidden = touched && !film.none || year > 0 || playing; const y = Math.floor(year); const grow = 100 * film.growth[y]; if (film.none) tell(['0', 'women']); else if (film.dies && year > 0) tell([String(y), later], [pct(film.size[y]), 'of the women are left']); else tell([String(y), later], [pct(film.d[y]), `would have to change their age${ctx.compact ? '' : ' to fit the final shape'}`], !ctx.compact && [(Math.abs(grow) < 0.05 ? '0.0' : fmt.signed(grow)) + '%', 'growth this year']); label(y); }
     }
@@ -364,5 +372,5 @@ export default async function (ctx) {
   layout(); span(); await load('city');
   for (const [name, value] of Object.entries({ d100: pct(D[1][100]), d150: pct(D[1][150]), gen: Math.round(W.wave.period), half: Math.round(W.wave.halfLife), dbl: Math.round(Math.LN2 / NER.r), hlv: Math.round(-Math.LN2 / KOR.r), g0: pct(D[4][0]), g1: pct(D[4][70]) })) ctx.out(name, String(value));
   ctx.numbers(() => ({ caption: `Share of women by age, rates of ${M.c.the} in 2023`, head: ['Age', 'Your drawing', `After ${Math.floor(year)} years`, 'Final shape'], rows: Array.from({ length: SLOTS }, (_, i) => [i === SLOTS - 1 ? '95+' : `${5 * i} to ${5 * i + 4}`, ...[film.P[0], film.P[Math.floor(year)], M.end].map(p => fmt.pct(slot(p, i), 1))]) }));
-  return { step, frame, resize, sleep() { cloth = null; } };
+  return { step, frame, resize, you: moved, sleep() { cloth = null; } };
 }

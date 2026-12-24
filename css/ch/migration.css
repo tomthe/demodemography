@@ -1,7 +1,7 @@
 #migration .stage { touch-action: pan-y; }
 #migration .paths { width: 226px; font-size: 15px; line-height: 1.2; }
 #migration .paths[hidden] { display: none; }
-#migration .paths .row { display: grid; grid-template-columns: 1fr 1fr 42px; gap: 8px; width: 100%; padding: 7px 0; text-align: left; font: inherit; color: var(--ink-2); background: none; border: 0; border-top: 1px solid var(--rule); align-items: baseline; }
+#migration .paths .row { display: grid; grid-template-columns: 1fr 1fr 42px; gap: 8px; width: 100%; padding: var(--gap, 7px) 0; text-align: left; font: inherit; color: var(--ink-2); background: none; border: 0; border-top: 1px solid var(--rule); align-items: baseline; }
 #migration .paths.one .row { grid-template-columns: 1fr 64px; }
 #migration .paths .row > :last-child { text-align: right; font-feature-settings: "tnum"; }
 #migration .paths .row > :last-child, #migration .paths .now { color: var(--ink); font-weight: 650; }

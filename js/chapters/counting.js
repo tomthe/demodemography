@@ -108,11 +108,11 @@ export default async function (ctx) {
     const side = !ctx.phone, top = b.y + head + (side ? 0 : 27), gap = ctx.phone ? 6 : 12, ch = (b.b - top - gap - (side ? 0 : 22)) / SIDE, cw = Math.min(ch * 0.96, (b.w - gap - (side ? 230 : 0)) / SIDE);
     F = { side, gap, cw, ch, y: top, w: cw * SIDE + gap, h: ch * SIDE + gap }; F.x = side ? (b.x + b.r - F.w) / 2 : b.cx - F.w / 2;
     line_up();
-    K = { p: ctx.phone ? 8 : ctx.compact ? 9.5 : 14, y: b.y + (ctx.phone ? 0 : ctx.compact ? 0 : -8) };
+    const [most, rest] = ctx.phone ? [8, 129] : ctx.compact ? [9.5, 186] : [14, 202]; K = { p: Math.min(most, (b.h - rest) / SIDE), y: b.y + (ctx.compact ? 0 : -8) }; // in a low window the block gives way, not the pile of estimates below it
     places(); if (ctx.step < 0) { px.set(A.x); py.set(A.y); } else step(ctx.step, ctx.step);
   }
   /** Everybody gets a place in the block of their group, close to where they stood: the back of the crowd becomes the back rows, the left the left columns. */
-  function line_up() { FIELDS.forEach((f, k) => { const q = order.filter(i => kind[i] === k).sort((i, j) => B.y[i] - B.y[j]); for (let r = 0; r < f.h; r++) q.slice(r * f.w, (r + 1) * f.w).sort((i, j) => B.x[i] - B.x[j]).forEach((i, c) => { col[i] = f.c + c; row[i] = f.r + r; }); }); deal(SEED); }
+  function line_up() { FIELDS.forEach((f, k) => { const q = order.filter(i => kind[i] === k).sort((i, j) => B.y[i] - B.y[j]); for (let r = 0; r < f.h; r++) q.slice(r * f.w, (r + 1) * f.w).sort((i, j) => B.x[i] - B.x[j]).forEach((i, c) => { col[i] = f.c + c; row[i] = f.r + r; }); }); deal(seed); }
   const inRow = i => F.x + (col[i] + 0.5) * F.cw, inCol = i => F.y + (row[i] + 1) * F.ch - F.ch * 0.1;
 
   // ---------------------------------------------------------------- drawing: people
@@ -176,7 +176,7 @@ export default async function (ctx) {
       heading(g, 0, String(n1), ctx.phone ? 'first count' : 'in the first count', { alpha: square * first, one: true });
       heading(g, 1, String(n2), ctx.phone ? 'second' : 'in the second', { alpha: square * second, two: true });
       heading(g, 2, String(m), 'on both lists', { alpha: square * second, one: true, two: true });
-      heading(g, lerp(guess ? 2 : 1, 3, second), '?', second < 0.02 ? 'missed' : ctx.phone ? 'on neither' : 'on neither list', { alpha: square * first, color: theme.ink3 });
+      heading(g, lerp(!guess ? 1 : ctx.phone && guess > 999 ? 2.3 : 2, 3, second), '?', second < 0.02 ? 'missed' : ctx.phone ? 'on neither' : 'on neither list', { alpha: square * first, color: theme.ink3 });
     }
     if (v.close > 0) { heading(g, 0, '400', ctx.phone ? 'people' : 'people in the square', { alpha: v.close * (1 - smooth((v.form - 1) * 3)) }); if (guess) heading(g, 1, fmt.int(guess), 'your guess', { alpha: v.close * (1 - smooth((v.form - 1) * 3)), color: theme.you, wide: ctx.phone ? 130 : 230 }); }
   }
@@ -196,7 +196,7 @@ export default async function (ctx) {
     FIELDS.forEach((f, j) => {
       const q = box(f), a = j === 3 ? smooth(v.frame * 4) : 1, value = String(j === 3 ? shown : f.w * f.h); if (a <= 0) return;
       if (F.side) { const S = big() * 0.78, left = !f.c, x = left ? q.x - 18 : q.x + q.w + 18, y = q.y + q.h / 2, o = { align: left ? 'right' : 'left', alpha: a }; text(g, value, x, y, { ...o, size: S, weight: 800, face: 'display', color: theme.ink }); f.say.forEach((s, l) => text(g, s, x, y + small() * (1.5 + l * 1.2), { ...o, size: small(), color: theme.ink2 })); }
-      else { const y = f.r ? q.y + q.h + 21 : q.y - 8, w = text(g, value, q.x + (f.c ? 4 : 0), y, { size: 21, weight: 800, face: 'display', color: theme.ink, alpha: a }); g.save(); g.font = font(13); const s = w + 9 + g.measureText(f.s).width > q.w + F.gap ? f.s.replace(/^on | only$/, '') : f.s; g.restore(); text(g, s, q.x + (f.c ? 4 : 0) + w + 5, y, { size: 13, color: theme.ink2, alpha: a }); }
+      else { const y = f.r ? q.y + q.h + 21 : q.y - 8, wide = (s, ...f) => { g.font = font(...f); return g.measureText(s).width; }; g.save(); const w = wide(value, 21, 800, 'display') + 5, s = w + 4 + wide(f.s, 13) > q.w + F.gap ? f.s.replace(/^on | only$/, '') : f.s, x = f.c ? q.x + 4 : q.x + Math.min(0, q.w + gap - w - 4 - wide(s, 13)); g.restore(); text(g, value, x, y, { size: 21, weight: 800, face: 'display', color: theme.ink, alpha: a }); text(g, s, x + w, y, { size: 13, color: theme.ink2, alpha: a }); } // where the left half is narrower than its label, the label begins before it
     });
     g.restore();
   }
@@ -270,8 +270,8 @@ export default async function (ctx) {
     const turn = []; queue.forEach((i, k) => { turn[i] = k < from ? 0 : wait + 4300 * Math.sqrt((k - from) / WOMEN); }); open.to(asked(), { dur: now ? 0 : 900, stagger: now ? 0 : i => turn[i] });
   }
   function places() {
-    const b = ctx.box, p = ctx.phone, top = b.y + (p ? 32 : ctx.compact ? 40 : 50), tracks = p ? 124 : ctx.compact ? 158 : 190;
-    G = { top, w: b.w / 10, h: (b.b - tracks - top) / 10, y1: b.b - tracks + (p ? 26 : 34), step: (b.w - (p ? 0 : ctx.compact ? 130 : 190)) / 62, x: b.r - (b.w - (p ? 0 : ctx.compact ? 130 : 190)) };
+    const b = ctx.box, p = ctx.phone, top = b.y + (p ? 32 : ctx.compact ? 40 : 50), left = p ? 0 : ctx.compact ? 130 : 190, step = (b.w - left) / 62, tracks = Math.max(p ? 124 : ctx.compact ? 158 : 190, (p ? 90 : 105) + 6 * step); // two rows of dots, three high, and the lines below them
+    G = { top, w: b.w / 10, h: (b.b - tracks - top) / 10, y1: b.b - tracks + (p ? 26 : 34), step, x: b.x + left };
     G.y2 = G.y1 + G.step * 3 + (p ? 24 : 26); G.s = Math.min(G.h * 0.84, 46);
   }
   const stand = i => [ctx.box.x + ((i % 10) + 0.5) * G.w - Math.min(G.w * 0.28, G.s * 0.55), G.top + (((i / 10) | 0) + 1) * G.h - G.h * 0.06];
@@ -280,7 +280,7 @@ export default async function (ctx) {
     if (v.women <= 0.01) return; const b = ctx.box, d = ctx.dpr, z = small(), p = ctx.phone, r = Math.max(1.8, G.step * 0.4), ink = { size: z, color: theme.ink2 }; g.save(); const show = smooth(v.women * 3 - 2);
     const fig = (a, x, y, s, alpha = 1) => { g.globalAlpha = alpha; g.fillStyle = theme.age(a); g.setTransform((d * s) / 100, 0, 0, (d * s) / 100, x * d, y * d); g.fill(shape[a | 0]); g.setTransform(d, 0, 0, d, 0, 0); };
     // the key
-    const y0 = b.y + (p ? 4 : 2); g.globalAlpha = show; const w0 = text(g, p ? 'India 1991' : '100 women aged 20 to 24, India 1991', b.x, y0 + z * 0.4, { size: z, weight: 700, color: theme.ink }); text(g, p ? 'invented women, real rates' : 'Invented women, real rates.', b.x + w0 + 10, y0 + z * 0.4, ink);
+    const y0 = b.y + (p ? 4 : 2), tight = p || b.w < 640; g.globalAlpha = show; const w0 = text(g, tight ? 'India 1991' : '100 women aged 20 to 24, India 1991', b.x, y0 + z * 0.4, { size: z, weight: 700, color: theme.ink }); text(g, b.w < 330 ? 'invented, real rates' : tight ? 'invented women, real rates' : 'Invented women, real rates.', b.x + w0 + 10, y0 + z * 0.4, ink);
     const kx = b.r - (p ? 92 : 128); fig(2, kx, y0 + z * 0.45, p ? 40 : 52, show); g.globalAlpha = show; text(g, 'alive', kx + 9, y0 + z * 0.4, ink); dot(g, kx + (p ? 50 : 68), y0 + z * 0.08, p ? 3 : 4, theme.age(0)); text(g, 'died', kx + (p ? 58 : 78), y0 + z * 0.4, ink);
     // the women step out of the bars of their ages; her children open beside her and are counted below, all in the first pool, those alive in the second
     let n = 0, alive = 0, died = 0, N1 = 0, N2 = 0, N3 = 0, aloud = -1; const gx = Math.min(G.s * 0.33, (G.w * 0.66) / 5), say = [];
@@ -313,12 +313,15 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- controls
   const soft = t => t - Math.sin(t * 6.2832) / 14; // nearly constant speed, but no jerk at either end
-  /** everybody stops, and the first count passes over the square */
-  function first_count(delay) { if (v.s1 > 0) return; v.set({ stroll: 1, s1: 0 }); v.to({ stroll: 0 }, { dur: 350, delay }); v.to({ s1: 1 }, { dur: 2300, delay: delay + 350, ease: soft }); }
+  /** everybody stops, and the first count passes over the square; a count that has been left half-way goes on from there */
+  function first_count(delay) {
+    const begun = v.s1 > 0; if (!begun) v.set({ stroll: 1, s1: 0 });
+    v.to({ stroll: 0 }, { dur: 350, delay: begun ? 0 : delay }); v.to({ s1: 1 }, { dur: 2300 * (1 - v.s1), delay: begun ? 0 : delay + 350, ease: soft });
+  }
   const WAIT = 9000, guesser = ui.range(ctx.controls('.guess'), { label: 'Your guess', min: 0, max: 1000, step: 10, value: 0, format: x => (x ? fmt.int(x) : '?'), on: x => { guess = x || null; if (ctx.step === SQUARE) first_count(WAIT); } });
   guesser.input.addEventListener('change', () => { if (ctx.step === SQUARE) first_count(700); }); // the hand has let go of the slider
   const ask_box = ui.row(ctx.controls('.mothers'));
-  ui.button(ask_box, { label: 'Ask everybody', on: () => { by_hand = false; ask_all(); } });
+  ui.button(ask_box, { label: 'Ask everybody', on: () => { by_hand = false; if (open.v.every(o => o === open.v[0])) { invite(crop); open.set(new Array(WOMEN).fill(0)); } ask_all(); } }); // nobody or everybody has answered: from the beginning
   ui.button(ask_box, { label: 'Another hundred', kind: 'quiet', icon: 'again', on: () => { by_hand = false; invite(++crop); open.set(new Array(WOMEN).fill(0)); ask_all(); } });
   const box = ctx.controls('.play'), again = dur => { stack(count(plan), 'play', dur); tell(); }, missed = () => E.max < 395 && E.agree > right.agree + 0.02;
   const c1 = ui.range(box, { label: 'The first count finds', min: 0.25, max: 0.95, step: 0.05, value: FIRST, format: x => fmt.pct(x), on: x => { plan.a = x; again(260); } });
@@ -351,7 +354,7 @@ export default async function (ctx) {
     right = count(story); hidden = count({ ...story, hide: HIDE }); ctx.out('lo', fmt.int(right.lo)); ctx.out('hi', fmt.int(right.hi)); ctx.out('wrong', fmt.int(Math.round(hidden.mean / 10) * 10));
     const pileOn = i === HUNDRED || i === WRONG || i === PLAY, aged = i === AGED || i === REGISTER;
     // the first count waits for a guess, but not for ever
-    if (i === SQUARE) { if (prev < 0) { v.set({ stroll: 1, s1: 0 }); first_count(ctx.still ? 0 : WAIT); } else v.to({ out: 1 }, { dur: D(900) }); }
+    if (i === SQUARE) { v.to({ out: 1 }, { dur: D(900) }); if (!same) first_count(ctx.still ? 0 : WAIT); }
     else v.to({ stroll: 0, out: 0 }, { dur: D(900) });
     const late = i === AGAIN && v.s1 < 0.6 && !jump ? 1300 : 0; if (i > SQUARE) v.to({ s1: 1 }, { dur: late || D(300) }); // somebody scrolled past the first count: catch up with it
     // positions

@@ -4,7 +4,8 @@
 
 import { clamp, lerp, ease, smooth, sum, linear, fmt, font, text, line, callout, data, TODAY } from '../kit/index.js';
 
-const NOW = Math.floor(TODAY), PER_DOT = 20000, N = 101, GUT = 9, NONE = new Float64Array(N);
+const NOW = 2026, PER_DOT = 20000, N = 101, GUT = 9, NONE = new Float64Array(N); // NOW is the year in the sentences and in the descriptions, so it stands still while the calendar goes on
+const BORN = Math.max(NOW, Math.floor(TODAY)); // the last birth year there is so far; whoever comes later is not born yet
 
 // Cohorts that carry a story, by country: birth years, what happened, which side to write on, and when to show it.
 const MARKS = { // t: label, s: short label for phones
@@ -13,7 +14,7 @@ const MARKS = { // t: label, s: short label for phones
     { b: [1931, 1933], t: ['Not born in the', 'Great Depression'], s: ['Great', 'Depression'], side: 1 },
     { b: [1945, 1946], t: ['Not born at the', 'end of the war'], s: ['1945'], side: 1 },
     { b: [1909, 1927], t: ['Men killed in the', 'Second World War'], s: ['Killed in', 'the war'], side: -1, to: 1996 },
-    { b: [1964, 1964], t: ['1964, the largest', 'cohort of the boom'], s: ['Boom,', '1964'], side: 1, from: 1965 },
+    { b: [1964, 1964], t: ['1964, the largest', 'cohort of the boom'], s: ['Boom,', '1964'], side: 1, from: 1965, out: 0.9 }, // out: how far its bar ever reaches; where the long label has no room beside that, the short one stands
     { b: [1975, 1975], t: ['1975: births are', 'down by 42%'], s: ['1975'], side: -1, from: 1976 },
     { b: [1991, 1995], t: ['Births fall in the', 'east after 1990'], s: ['The east', 'after 1990'], side: 1, from: 1994 },
   ],
@@ -21,13 +22,13 @@ const MARKS = { // t: label, s: short label for phones
   CHN: [{ b: [1959, 1961], t: ['The famine of', '1959 to 1961'], s: ['Famine,', '1959 to 61'], side: 1, at: [72, 73] }],
   // the three shapes: these come one after the other (seq), in the order of the text; `at` is the age at which the words stand, `over` puts them above the bracket
   NER: [{ b: [1996, 2025], t: ['under 30:', 'three of', 'four people'], s: ['under 30:', '3 of 4'], side: 1, seq: 0, over: true, at: [62, 84] }],
-  ITA: [{ b: [1968, 1968], t: ['2.5 people', 'aged 57'], s: ['2.5', 'at 57'], side: 1, seq: 1, at: [68, 70] }, { b: [2025, 2025], t: ['for every', 'baby'], s: ['for one', 'baby'], side: 1, seq: 1, at: [5, 5] }],
+  ITA: [{ b: [1968, 1968], t: ['2.5 people', 'aged 57'], s: ['2.5', 'at 57'], side: 1, seq: 1, at: [68, 70] }, { b: [2025, 2025], t: ['for every', 'baby'], s: ['per', 'baby'], side: 1, seq: 1, at: [5, 5] }],
   QAT: [{ b: [1976, 2000], t: ['25 to 49:', 'three men for', 'every woman'], s: ['25 to 49:', '3 men per', 'woman'], side: 1, seq: 2, over: true, at: [60, 60] }],
-  ROU: [{ b: [1967, 1967], t: ['Born in 1967,', 'after the ban'], s: ['1967, after', 'the ban'], side: 1, from: 1968 }, { b: [1966, 1966], t: ['Born in 1966'], s: ['1966'], side: -1, from: 1968 }],
+  ROU: [{ b: [1967, 1967], t: ['Born in 1967,', 'after the ban'], s: ['1967, after', 'the ban'], side: 1, from: 1968 }, { b: [1966, 1966], t: ['Born in 1966'], s: ['1966'], side: -1, from: 1968, up: 5 }], // up: px, off the longer bars below
 };
-/** Romania: the years pass slowly while the law enters the picture, stand still, and then run on to today */
+/** Romania: the years pass slowly while the law enters the picture, stand still, and then run on to 2026 */
 const law = q => (q < 0.32 ? lerp(1966, 1970, q / 0.32) : q < 0.45 ? 1970 : lerp(1970, NOW, (q - 0.45) / 0.55));
-const UNBORN = { b: [NOW + 1, 2100], t: ['Not born yet'], s: ['Not', 'born yet'], side: 1, from: NOW + 1.5 };
+const UNBORN = { b: [BORN + 1, 2100], t: ['Not born yet'], s: ['Not', 'born yet'], side: 1, from: BORN + 1.5 };
 
 export default async function (ctx) {
   const { theme, ui } = ctx;
@@ -56,14 +57,15 @@ export default async function (ctx) {
   }
   const alone = (dur = 900) => S.forEach((s, i) => s.v.to(i ? { a: 0 } : { x: 0, w: 1, a: 1, solo: 1, room: 0 }, { dur }));
   /** several countries side by side. One percent has the same length everywhere, so a country with a longer longest bar gets a wider slot;
-   *  room[i] is empty space in px to the right of a pyramid, for its labels; at the left stands the age axis they share. A new shape opens where it stands */
+   *  room[i] is empty space in px to the right of a pyramid, for its labels; at the left stands the age axis they share. A new shape opens where it stands.
+   *  The name below a shape stays with it: when the next step makes another country of it, the name fades first */
   function sideBySide(ids, room = [], dur = 900) {
     const m = ids.map(id => { const p = share(id, NOW); return Math.max(...p.f, ...p.m); }), left = ctx.compact ? 22 : 32, air = (GUT + 5) * 2 * ids.length + sum(room) + left, k = (ctx.box.w - air) / (2 * sum(m)); let x = left / ctx.box.w;
-    S.forEach((s, i) => { if (i >= ids.length) return s.v.to({ a: 0 }, { dur }); const r = room[i] || 0, w = (2 * (m[i] * k + GUT + 5) + r) / ctx.box.w; const fresh = i && s.v.a < 0.02 && dur; if (fresh) { s.v.set({ x, w, solo: 0, room: r }); s.f.set(NONE); s.m.set(NONE); } fill(i, ids[i], NOW, { abs: false, max: m[i], dur, delay: fresh ? 460 : 0 }); s.v.to({ x, w, a: 1, solo: 0, room: r }, fresh ? { dur: 300, delay: 460 } : { dur }); x += w; });
+    S.forEach((s, i) => { if (i >= ids.length) return s.v.to({ a: 0 }, { dur }); const r = room[i] || 0, w = (2 * (m[i] * k + GUT + 5) + r) / ctx.box.w; const fresh = i && s.v.a < 0.02 && dur; if (fresh) { s.v.set({ x, w, solo: 0, room: r }); s.f.set(NONE); s.m.set(NONE); } s.name = C[ids[i]].name; fill(i, ids[i], NOW, { abs: false, max: m[i], dur, delay: fresh ? 460 : 0 }); s.v.to({ x, w, a: 1, solo: 0, room: r }, fresh ? { dur: 300, delay: 460 } : { dur }); x += w; });
   }
 
   // ---------------------------------------------------------------- geometry
-  let Y, row, dots = null, hover = null;
+  let Y, row, dots = null, hover = null, at = null; // at: where the pointer rests
   const geo = s => { const b = ctx.box, w = s.v.w * b.w - s.v.room, x = b.x + s.v.x * b.w, k = s.v.solo, gut = lerp(GUT, ctx.compact ? 17 : 22, k), pad = lerp(5, ctx.phone ? 4 + 50 * v.marks : ctx.compact ? 70 : 96, k); return { cx: x + w / 2, half: Math.max(1, w / 2 - gut - pad), gut, x, w }; };
   /** the age axis; it moves down a little when numbers stand above the picture */
   function layout() { const b = ctx.box, top = b.y + (ctx.compact ? 26 : 30) + v.head * (ctx.phone ? 40 : ctx.compact ? 44 : 62), base = b.b - (ctx.compact ? 40 : 48); row = (base - top) / N; Y = a => base - a * row; }
@@ -76,7 +78,7 @@ export default async function (ctx) {
     g.save(); g.globalAlpha = s.v.a * (1 - v.dots); g.lineCap = 'round';
     for (let k = 0; k < N; k++) {
       const y0 = Y(lo(k, t)), y1 = Y(hi(k, t)), h = y0 - y1 - gap; if (h <= 0.2) continue; const c = theme.age((lo(k, t) + hi(k, t)) / 2);
-      if (born(k, t) <= NOW) { g.fillStyle = c; g.fillRect(cx - gut, y1, -s.m.v[k] * half, h); g.fillRect(cx + gut, y1, s.f.v[k] * half, h); continue; }
+      if (born(k, t) <= BORN) { g.fillStyle = c; g.fillRect(cx - gut, y1, -s.m.v[k] * half, h); g.fillRect(cx + gut, y1, s.f.v[k] * half, h); continue; }
       const w = Math.max(1.4, h - 0.6), y = y1 + h / 2; g.strokeStyle = c; g.lineWidth = w; g.setLineDash([0.01, w * 1.5]); g.beginPath();
       for (const [d, len] of [[-1, s.m.v[k] * half], [1, s.f.v[k] * half]]) if (len > w * 0.6) { g.moveTo(cx + d * (gut + w / 2), y); g.lineTo(cx + d * (gut + Math.max(w / 2 + 0.1, len - w / 2)), y); }
       g.stroke();
@@ -100,7 +102,7 @@ export default async function (ctx) {
       for (const t of [0, ...tk]) for (const d of [-1, 1]) { const x = cx + d * (gut + sc(t)); line(g, x, Y(0) + 3, x, Y(0) + 8, theme.ink3, 1.5); if (t) text(g, f(t), x, Y(0) + 24, { size: 14, color: theme.ink2, align: 'center' }); }
     } else {
       const size = ctx.phone ? 13 : ctx.compact ? 15 : 16, tight = +!(ctx.phone && s.id === 'ITA'); text(g, 'Men', cx - gut, Y(103) - 2, { size, weight: 600, color: theme.ink, align: 'right', alpha: tight }); text(g, 'Women', cx + gut, Y(103) - 2, { size, weight: 600, color: theme.ink, alpha: tight });
-      text(g, C[s.id].name, cx, Y(0) + 26, { size: ctx.phone ? 15 : 19, weight: 700, color: theme.ink, align: 'center' }); text(g, String(NOW), cx, Y(0) + 45, { size: 14, color: theme.ink2, align: 'center' });
+      text(g, s.name, cx, Y(0) + 26, { size: ctx.phone ? 15 : 19, weight: 700, color: theme.ink, align: 'center' }); text(g, String(NOW), cx, Y(0) + 45, { size: 14, color: theme.ink2, align: 'center' });
     }
     g.restore();
   }
@@ -120,12 +122,12 @@ export default async function (ctx) {
       L.push({ ...m, k, a0, a1, y: Y((a0 + a1) / 2), on: m.at ? Y(m.at[ctx.phone ? 1 : 0]) : null, x: cx + m.side * (gut + len * half + 5), t: ctx.phone ? m.s : m.t });
     }
     const size = ctx.compact ? 14 : 16, lead = size * 1.22, gap = size * 0.75;
-    g.font = font(size, 600); for (const l of L) l.w = Math.max(...l.t.map(t => g.measureText(t).width));
-    for (const side of [-1, 1]) { const q = L.filter(l => l.side === side).sort((p, r) => p.y - r.y); let last = -1e9; for (const l of q) { const hgt = l.t.length * lead; l.ty = Math.max((l.on ?? l.y) - hgt / 2 + size * 0.8, last + gap + size * 0.8); last = l.ty + hgt - size * 0.8; } }
+    g.font = font(size, 600); const wide = t => Math.max(...t.map(s => g.measureText(s).width)), right = ctx.W - (ctx.compact ? 26 : 34), left = Math.max(8, ctx.box.x - 20); for (const l of L) { if (cx + gut + l.out * half + 15 > right - wide(l.t)) l.t = l.s; l.w = wide(l.t); }
+    for (const side of [-1, 1]) { const q = L.filter(l => l.side === side).sort((p, r) => p.y - r.y); let last = -1e9; for (const l of q) { const hgt = l.t.length * lead; l.ty = Math.max((l.on ?? l.y) - (l.up || 0) - hgt / 2 + size * 0.8, last + gap + size * 0.8); last = l.ty + hgt - size * 0.8; } }
     for (const l of L) {
-      const free = l.side > 0 ? ctx.W - (ctx.compact ? 26 : 34) - l.w : 8 + l.w, stay = x => (l.side > 0 ? Math.min(x, free) : Math.max(x, free)), edge = solo ? cx + l.side * (gut + half + (ctx.phone ? -2 : 0)) : cx + l.side * half * 0.62, reach = ctx.phone ? 22 : ctx.compact ? 40 : 130, far = stay(l.side > 0 ? Math.max(l.x + (ctx.phone ? 16 : 26), Math.min(edge, l.x + reach)) : Math.min(l.x - (ctx.phone ? 16 : 26), Math.max(edge, l.x - reach)));
-      if (l.over) { // the bracket grows over its layers and runs on to the words above it
-        const p = clamp(l.k * 1.6), up = Y(l.a1), low = l.ty + (l.t.length - 1) * lead + 6, right = l.seq ? 'left' : 'right', x = l.seq ? Math.min(l.x + 2, ctx.W - (ctx.compact ? 24 : 34) - l.w) : l.x + (ctx.phone ? 6 : 18); g.save(); g.globalAlpha = s.v.a; line(g, l.x, Y(l.a0), l.x, lerp(Y(l.a0), up, p), theme.ink, 2.5);
+      const free = l.side > 0 ? right - l.w : left + l.w, stay = x => (l.side > 0 ? Math.min(x, free) : Math.max(x, free)), edge = solo ? cx + l.side * (gut + half + (ctx.phone ? -2 : 0)) : cx + l.side * half * 0.62, reach = ctx.phone ? 22 : ctx.compact ? 90 : 130, far = stay(l.side > 0 ? Math.max(l.x + (ctx.phone ? 16 : 26), Math.min(edge, l.x + reach)) : Math.min(l.x - (ctx.phone ? 16 : 26), Math.max(edge, l.x - reach)));
+      if (l.over) { // the bracket grows over its layers and runs on to the words above it, which keep clear of the bars beside them
+        const p = clamp(l.k * 1.6), up = Y(l.a1), low = l.ty + (l.t.length - 1) * lead + 6, right = l.seq ? 'left' : 'right', x = l.seq ? Math.min(l.x + 2, ctx.W - (ctx.compact ? 24 : 34) - l.w) : ctx.phone ? l.x + 6 : Math.max(l.x + 18, cx + gut + Math.max(...s.f.v.slice(Math.floor((Y(0) - low) / row))) * half + 8 + l.w); g.save(); g.globalAlpha = s.v.a; line(g, l.x, Y(l.a0), l.x, lerp(Y(l.a0), up, p), theme.ink, 2.5);
         for (const a of [l.a0, l.a1]) if (p >= 1 || a === l.a0) line(g, l.x - 5, Y(a), l.x + 1, Y(a), theme.ink, 2.5); const q = clamp(l.k * 2.5 - 1.5); if (q > 0) line(g, l.x, up, l.x, lerp(up, low, q), theme.ink, 1.5); l.t.forEach((str, i) => text(g, str, x, l.ty + i * lead, { size, weight: 600, color: theme.ink, align: right, halo: theme.ground, haloWidth: 6, alpha: q })); g.restore(); continue;
       }
       if (l.b === UNBORN.b && ctx.phone && far < l.x + 14) { line(g, l.x, Y(l.a0), l.x, Y(l.a1), theme.a('ink', l.k * s.v.a), 2.5); l.t.forEach((str, i) => text(g, str, ctx.W - 26, Y(l.a1) - 7 - (l.t.length - 1 - i) * lead, { size, weight: 600, color: theme.ink, align: 'right', halo: theme.ground, alpha: l.k * s.v.a })); continue; } // no room beside the bars
@@ -167,6 +169,7 @@ export default async function (ctx) {
 
   const placeName = id => (C[id].the || C[id].name);
   function show(dur) {
+    if (ctx.step !== LAST) return; // the figures have come late, or the reader has said who they are, in another step
     const c = C[st.id], t = st.year, y = ctx.you.get(), all = c.cohorts(t - 0.5).n, total = sum(all), med = c.median(t - 0.5), old = c.count(65, Infinity, t - 0.5) / total;
     fill(0, st.id, t, st.abs ? { abs: true, dur } : { abs: false, max: Math.max(0.0125, longest(st.id, share), st.vs ? longest(st.vs, share) : 0), dur });
     R[0].set(fmt.big(total), ctx.phone ? 'people' : `people in ${placeName(st.id)}`); R[1].set(fmt.num(med, 1), 'median age'); R[2].set(fmt.pct(old), ctx.phone ? 'aged 65+' : 'aged 65 or over');
@@ -177,8 +180,8 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- one bar under the pointer
   function point(p) {
-    const s = S.find(s => { if (s.v.a < 0.5 || !s.id) return false; const q = geo(s); return p.x >= q.x && p.x < q.x + q.w; }), a = (Y(0) - p.y) / row; hover = null;
-    if (s && a >= 0 && a < 101) { const k = clamp(Math.floor(a - (s.t % 1)) + 1, 0, 100), { cx, half, gut } = geo(s); if (Math.abs(p.x - cx) < gut + half + 30) hover = { s, k }; }
+    at = p; const s = S.find(s => { if (s.v.a < 0.5 || !s.id) return false; const q = geo(s); return p.x >= q.x && p.x < q.x + q.w; }), a = (Y(0) - p.y) / row; hover = null;
+    if (s && a >= 0 && a < 101) { const k = clamp(Math.floor(a - (s.t % 1)) + 1, 0, 100), { cx, half, gut } = geo(s); if (Math.abs(p.x - cx) < gut + half + 30) hover = { s, k, id: s.id, t: s.t }; }
     if (!hover) return ctx.tip.hide(); const { k } = hover, t = s.t, f = C[s.id].cohorts(t - 0.5, 'f').n[k], m = C[s.id].cohorts(t - 0.5, 'm').n[k], old = Math.floor(t) - 1 - born(k, t);
     ctx.tip.show(p.x, p.y, `${s.v.solo < 0.5 ? C[s.id].name + '<br>' : ''}<b>Born ${k === 100 ? `${born(k, t)} or earlier` : born(k, t)}</b>${k === 100 ? '' : `, aged ${t % 1 ? `${Math.max(0, old)} or ${old + 1}` : old}`}<br>${fmt.big(f + m)} people${m > 0 && f + m > 2000 ? `<br>${Math.round((100 * f) / m)} women per 100 men` : ''}`);
   }
@@ -186,7 +189,7 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- steps
   const scale = (id = 'DEU') => longest(id, count, id === 'DEU' ? 1950 : 1966, 2026);
-  const SAY = [ctx.$('canvas').getAttribute('aria-label'), 'Three population pyramids for 2026: Niger, widest at age 0 and narrower with every age; Italy, widest in the fifties on a narrow foot; Qatar, with a bulge of men of working age.', 'The pyramid of Germany in 1950, with dents at the ages of those not born in the First World War, the Great Depression and at the end of the war, and too few men between 25 and 39.', 'The pyramid of Germany from 1950 to 2026. The dents climb by one year of age per year, and the baby boom with its peak of 1964 follows below them.', 'The pyramids of Japan and China in 2026. Japan has a notch one year wide at the people born in 1966, China a gap at those born from 1959 to 1961.', 'The pyramid of Romania from 1966 to 2026. The people born in 1967 stand out like a shelf above those born in 1966.'];
+  const SAY = [ctx.$('canvas').getAttribute('aria-label'), 'Three population pyramids for 2026: Niger, widest at age 0 and narrower with every age; Italy, widest in the fifties on a narrow foot; Qatar, with a bulge of men of working age.', 'The pyramid of Germany in 1950, with dents at the ages of those not born in the First World War, the Great Depression and at the end of the war, and too few men between 25 and 39.', 'The pyramid of Germany from 1950 to 2026. The dents climb by one year of age per year, and the baby boom with its peak of 1964 follows below them.', 'The pyramids of Japan and China in 2026. Japan has a notch one year wide at the people born in 1966, China a gap at those born from 1959 to 1961.', 'The pyramid of Romania from 1966 to 2026. The people born in 1967 stand out like a shelf below those born in 1966.'];
   function step(i, prev) {
     if (i < LAST) ctx.describe(SAY[i]); const jump = prev < 0; hover = null; ctx.tip.hide(); ro.hidden = i !== LAST; ghost.style.opacity = i === 1 || i === 4 ? 0 : ''; if (i !== LAST) when.play(false);
     if (i === 0 || i === 2) setYear(i ? 1950 : NOW); v.to({ head: +(i === LAST) }, { dur: 700 });
@@ -206,6 +209,7 @@ export default async function (ctx) {
     const { g, W, H } = ctx; layout(); g.clearRect(0, 0, W, H);
     const id = { 3: 'DEU', 5: 'ROU' }[ctx.step], year = ctx.step === 3 ? v.year : law(v.law);
     if (id && year !== shown) { shown = year; fill(0, id, year, { max: scale(id), dur: 0 }); S[0].f._update(0); S[0].m._update(0); setYear(year); }
+    if (hover && (hover.t !== hover.s.t || hover.id !== hover.s.id)) point(at); // the note follows the years, and another country
     const said = ctx.step === 0 ? smooth((ctx.stepTime - 1500) / 700) : 1;
     shared(g); const on = drawDots(g); for (const s of S) { pyramid(g, s); frameOf(g, s, said); marks(g, s); } outline(g); projected(g);
     return on || (ctx.step === 0 && ctx.stepTime < 2300);
@@ -216,5 +220,5 @@ export default async function (ctx) {
     if (ctx.step < 0) { fill(0, 'DEU', NOW, { max: scale(), dur: 0 }); S[0].v.set({ x: 0, w: 1, a: 1, solo: 1 }); v.set({ dots: 1 }); ro.hidden = true; setYear(NOW); }
     else if (ctx.step === 1 || ctx.step === 4) step(ctx.step, ctx.step);
   }
-  return { step, frame, resize, you: async () => { if (ctx.step === LAST) { st.id = ctx.home; await get(st.id); who.set(st.id); show(700); } } };
+  return { step, frame, resize, you: () => who.set(ctx.home, true) };
 }

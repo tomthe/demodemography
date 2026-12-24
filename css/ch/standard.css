@@ -1,4 +1,4 @@
-#standard .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+#standard .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 #standard .two select { padding-right: 32px; }
 #standard .step .verdict { margin-top: 14px; font-size: 16px; line-height: 1.4; }
 #standard .play { gap: 12px; margin-top: 12px; }

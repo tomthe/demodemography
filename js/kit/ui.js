@@ -107,7 +107,7 @@ export function makeUI(scene) {
       btn.addEventListener('click', () => { willed = scene.still; play(!playing); });
       scene.tick(dt => { if (!playing) return false; if (scene.still && !willed) { if (loop) { play(false); return true; } v = max; } else v += (speed * dt) / 1000; if (v >= max) { if (loop) v = min; else { v = max; play(false); } } paint(); on?.(v); return true; });
       const el = h('div', { class: 'ctl scrub' }, h('div', { class: 'lab' }, h('label', { for: i }, label), out), btn, inp); parent.append(el); paint();
-      return { el, get value() { return v; }, get playing() { return playing; }, play, set(x, fire = false) { v = clamp(x, min, max); paint(); if (fire) { on?.(v); poke(); } } };
+      return { el, get value() { return v; }, get playing() { return playing; }, play, set(x, fire = false) { v = clamp(x, min, max); paint(); if (fire) { on?.(v); poke(); } }, bounds(a, b) { inp.min = min = a; inp.max = max = b; paint(); } };
     },
     /** number with a caption: const r = ui.readout(parent, {value, label}); r.set('82.3', 'years') */
     readout(parent, { value = '', label = '', cls = '' }) {

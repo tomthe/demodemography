@@ -170,12 +170,12 @@ export class Scene {
       const url = new URL((this.root.dataset.module || this.id) + '.js', MODULES).href, again = () => import(`${url}?again=${this._tries = (this._tries || 0) + 1}`); // a browser may remember that an address failed
       const mod = await (this._tries ? again() : import(url).catch(() => wait(1200).then(again)));
       await Promise.race([document.fonts?.ready, wait(2500)]); // a font that hangs must not keep the picture back; it is drawn again when the font arrives
-      if (you.get()) this._away = await country(you.get().country).then(() => false, () => true); // the figures of the reader's country do not come: go on with Germany
+      const reader = you.get(); if (reader) this._away = await country(reader.country).then(() => false, () => true); // the figures of the reader's country do not come: go on with Germany
       this.api = (await mod.default(this)) || {};
       this.$$('output').forEach(o => o.closest('[aria-live]') || o.setAttribute('aria-live', 'off')); // numbers inside sentences and sliders change many times a second; a screen reader must not announce each
       this._bindPointer();
       this.state = 'ready'; this._resized();
-      you.on(p => { if (this.state === 'ready') { if (this._laying) this.work(Infinity); this._call('you', p); this.dirty = true; } });
+      const meet = p => { this._away = false; if (this._laying) this.work(Infinity); this._call('you', p); this.dirty = true; }; you.on(meet); if (you.get() !== reader) meet(you.get()); // (somebody has said who they are, or changed it, while the chapter was being set up)
       if (this._wantStep != null) this.goto(this._wantStep);
       Scene.changed?.();
     })().catch(e => { this.state = 'failed'; console.error(`[${this.id}]`, e); this._sorry(plain); }));

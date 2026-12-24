@@ -59,12 +59,13 @@ export default async function (ctx) {
     m.s = (m.b - m.y) / 101; m.t0 = 1865 - (m.r - m.x) / 2 / m.s; m.X = t => m.x + (t - m.t0) * m.s; m.Y = a => m.b - a * m.s; m.t1 = m.t0 + (m.r - m.x) / m.s;
     const big = [b.y + head, b.y + head * 2 + S + foot + gap].map(y => ({ x: b.x, y, S })), small = SQUARES.map(q => ({ x: m.X(1860), y: m.Y(q.a + 10), S: 10 * m.s }));
     // the rows: 26 of them have to fit, ten for the old and sixteen for the young
-    const top = ph ? 34 : 58, p = Math.min((b.h - 2 * top - (ph ? 0 : 6)) / 25.6, 28), band = p * 0.7, S2 = Math.min(9 * p + band, b.w * (ph ? 0.22 : 0.3)), rx = b.x + S2 + (ph ? 18 : 44), y = [b.y + top, b.y + 2 * top + 10 * p];
+    const top = ph ? 34 : 58, p = Math.min((b.h - 2 * top - (ph ? 0 : 6)) / 25.6, ph ? 28 : (b.h - 172) / 20, 28), band = p * 0.7, S2 = Math.min(9 * p + band, b.w * (ph ? 0.22 : 0.3)), rx = b.x + S2 + (ph ? 18 : 44), y = [b.y + top, b.y + 2 * top + 10 * p];
     const flat = y.map(y => ({ x: b.x, y, S: S2 }));
-    // the last step: 274 years at the same scale in both directions
-    const w = { x: b.x + (ph ? 22 : 30), r: b.r, y: b.y + (c ? 0 : 4) }; w.s = (w.r - w.x) / NY; w.b = w.y + AGES * w.s; w.X = t => w.x + (t - Y0) * w.s; w.Y = a => w.b - a * w.s;
-    const num = w.b + (ph ? 26 : 36), wy = num + (ph ? 90 : c ? 78 : 104), wp = Math.min(20, (b.b - wy - (ph ? 30 : 24)) / ROWS);
-    Object.assign(G, { S, m, big, small, flat, p, band, rx, y, k: (b.r - rx) / Math.max(LONG, SQ[1].E / 10), w, num, wy, wp });
+    // the last step: 274 years at the same scale in both directions. In a low window the last two steps get smaller words, and the map gets narrower to leave the wall its room
+    const low = c || b.h < 500, tight = ph && b.h < 280, axis = ph ? 26 : 36, say = ph ? (tight ? 72 : 90) : low ? 78 : 104, note = ph ? 30 : 24;
+    const w = { x: b.x + (ph ? 22 : 30), y: b.y + (c ? 0 : 4) }; w.s = Math.min((b.r - w.x) / NY, (b.b - w.y - axis - say - note - ROWS * (ph ? 1.6 : 4)) / AGES); w.r = w.x + NY * w.s; w.b = w.y + AGES * w.s; w.X = t => w.x + (t - Y0) * w.s; w.Y = a => w.b - a * w.s;
+    const num = w.b + axis, wy = num + say, wp = Math.min(20, (b.b - wy - note) / ROWS);
+    Object.assign(G, { S, m, big, small, flat, p, band, rx, y, k: (b.r - rx) / Math.max(LONG, SQ[1].E / 10), w, num, wy, wp, low, tight });
   }
   /** where a square is now: in the map, large, or beside its rows */
   const square = i => { const mix = (p, q, k) => ({ x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k), S: lerp(p.S, q.S, k) }); return mix(mix(G.small[i], G.big[i], v.sq), G.flat[i], v.shrink); };
@@ -108,7 +109,7 @@ export default async function (ctx) {
     const lab = smooth((v.sq - 0.7) / 0.3) * smooth(near * 2 - 1), yb = r.y + r.S;
     if (lab > 0.01) {
       g.globalAlpha = k * lab; text(g, q.name, r.x, r.y - (ph ? 7 : 11), { size: ph ? 15 : 18, weight: 700, color: theme.ink });
-      if (r.S < 240) text(g, `${fmt.int(q.D)} deaths`, r.x, yb + (ph ? 16 : 19), { size: 15, weight: 600, color: theme.ink });
+      if (G.big[i].S < 290) text(g, `${fmt.int(q.D)} deaths`, r.x, yb + (ph ? 16 : 19), { size: 15, weight: 600, color: theme.ink });
       else {
         text(g, `${fmt.int(q.D)} deaths`, r.x + r.S, r.y - 11, { size: 22, weight: 800, face: 'display', color: theme.ink, align: 'right' });
         for (const d of [0, 1]) text(g, String(1860 + d * 10), r.x + d * r.S, yb + 20, { size: 14, color: theme.ink2, align: d ? 'right' : 'left' });
@@ -149,24 +150,25 @@ export default async function (ctx) {
   }
   function sayRibbon(g) {
     const k = clamp(1 - v.any * 2.5) * (1 - v.play) * v.shrink; if (k <= 0.01) return; const { rx, y, k: px, p, band } = G, ph = ctx.phone, c = ctx.compact, r = ctx.box.r;
-    g.save(); g.globalAlpha = k; const set = smooth((v.fly - 0.9) * 10), done = smooth((v.wrap - 0.985) * 66), rows = set * (1 - smooth(v.even * 3)), big = ph ? 30 : c ? 40 : 62;
+    g.save(); g.globalAlpha = k; const set = smooth((v.fly - 0.9) * 10), done = smooth((v.wrap - 0.985) * 66), rows = set * (1 - smooth(v.even * 3)), big = ph ? 30 : c ? 40 : 62, tight = 100 * px < 280; // rows so short that the words beside and above them need a second line
     SQ.forEach((q, i) => {
       const n = q.years * ease.out(clamp(v.fly)); if (v.fly > 0.01) { const w = text(g, fmt.int(set >= 1 ? q.years : n), rx, y[i] - (ph ? 16 : 26), { size: ph ? 17 : 24, weight: 800, face: 'display', color: theme.ink }); text(g, 'years lived', rx + w + 7, y[i] - (ph ? 16 : 26), { size: ph ? 14 : 16, weight: 600, color: theme.ink2 }); }
       // the ruler above the first row
-      const span = i ? lerp(100, LONG, v.wrap) : 0, k2 = i ? Math.max(rows, done) : 0; if (k2 > 0.01) { const yy = y[1] - (ph ? 5 : 9), x1 = rx + span * px; g.save(); g.globalAlpha *= k2; line(g, rx, yy, x1, yy, theme.ink, 1.5); for (const x of [rx, x1]) line(g, x, yy - 4, x, yy + 4, theme.ink, 1.5); const side = ph && done < 0.5; text(g, done > 0.5 ? '157 years' : '100 years', x1 + (side ? 7 : -8), yy + (side ? 4 : -6), { size: ph ? 13 : 15, weight: 600, color: theme.ink, align: side ? 'left' : 'right' }); g.restore(); }
+      const span = i ? lerp(100, LONG, v.wrap) : 0, k2 = i ? Math.max(rows, done) : 0; if (k2 > 0.01) { const yy = y[1] - (ph ? 5 : 9), x1 = rx + span * px; g.save(); g.globalAlpha *= k2; line(g, rx, yy, x1, yy, theme.ink, 1.5); for (const x of [rx, x1]) line(g, x, yy - 4, x, yy + 4, theme.ink, 1.5); const side = tight && done < 0.5; text(g, done > 0.5 ? '157 years' : '100 years', x1 + (side ? 7 : -8), yy + (side ? 4 : -6), { size: ph ? 13 : 15, weight: 600, color: theme.ink, align: side ? 'left' : 'right' }); g.restore(); }
     });
-    if (rows > 0.01) { const x = rx + 100 * px + (ph ? 8 : 22), yy = y[1] + (ph ? 44 : 100); text(g, String(Math.round(TIMES)), x, yy, { size: ph ? 36 : c ? 48 : 84, weight: 800, face: 'display', color: theme.ink, alpha: rows }); (ph ? ['times as', 'much life'] : ['times as much life']).forEach((t, j) => text(g, t, x, yy + (ph ? 18 : 26) + j * 16, { size: ph ? 14 : c ? 15 : 18, weight: 600, color: theme.ink, alpha: rows })); }
+    if (rows > 0.01) { const x = rx + 100 * px + (ph ? 8 : 22), yy = Math.min(y[1] + (ph ? 44 : 100), ctx.box.b - 40); text(g, String(Math.round(TIMES)), x, yy, { size: ph ? 36 : c ? 48 : 84, weight: 800, face: 'display', color: theme.ink, alpha: rows }); (tight ? ['times as', 'much life'] : ['times as much life']).forEach((t, j) => text(g, t, x, yy + (ph ? 18 : 26) + j * (ph ? 16 : 21), { size: ph ? 14 : c ? 15 : 18, weight: 600, color: theme.ink, alpha: rows })); }
     if (done > 0.01) SQ.forEach((q, i) => {
       const x = i ? rx : rx + (q.E / 10) * px + (ph ? 14 : 34), yy = i ? y[1] + 10 * p + big * 0.86 : y[0] + 5 * p - (ph ? 4 : 12), w = text(g, fmt.int(q.n), x, yy, { size: big, weight: 800, face: 'display', color: theme.ink, alpha: done }), L = ph && i ? ['years lived for every death'] : ['years lived', 'for every death'];
       if (!ph || i) L.forEach((t, j) => text(g, t, x + w + 12, yy - (L.length - 1 - j) * (c ? 18 : 24), { size: ph ? 15 : c ? 16 : 20, weight: 700, color: theme.ink, alpha: done })); else text(g, 'years lived for every death', x + w + 8, yy, { size: 15, weight: 700, color: theme.ink, alpha: done });
-      text(g, `${ph ? '' : `${fmt.int(q.D)} deaths ÷ ${fmt.int(q.years)} years = `}${fmt.num(1000 / q.n, q.n > 50 ? 1 : 0)} ${ph ? 'deaths ' : ''}per 1,000 years`, x, yy + (ph ? 20 : 32), { size: ph ? 13 : 16, color: theme.ink2, alpha: done });
+      const rate = fmt.num(1000 / q.n, q.n > 50 ? 1 : 0), way = ph ? [`${rate} deaths per 1,000 years`] : [`${fmt.int(q.D)} deaths ÷ ${fmt.int(q.years)} years`, `= ${rate} per 1,000 years`];
+      (tight && !i ? way : [way.join(' ')]).forEach((t, j) => text(g, t, x, yy + (ph ? 20 : 32) + j * 21, { size: ph ? 13 : 16, color: theme.ink2, alpha: done }));
     });
     g.restore();
   }
 
   // ---------------------------------------------------------------- the same length of life, other events
   function drawAny(g) {
-    const k = clamp(v.any * 2), landed = +(v.land >= 1); if (k <= 0.01 || (v.rest <= 0.01 && landed >= 1)) return; const b = ctx.box, ph = ctx.phone, c = ctx.compact, e = ease.inOut(v.any), h = (b.h - (ph ? 24 : 40)) / 3, band = ph ? 20 : c ? 26 : 52, px = b.w / LONG;
+    const k = clamp(v.any * 2), landed = +(v.land >= 1); if (k <= 0.01 || (v.rest <= 0.01 && landed >= 1)) return; const b = ctx.box, ph = ctx.phone, c = G.low, e = ease.inOut(v.any), h = (b.h - (ph ? 24 : 40)) / 3, band = ph ? 20 : c ? 26 : 52, px = b.w / LONG;
     g.save(); g.globalAlpha = k; const Y = j => b.y + h * j + (ph ? 0.72 : 0.7) * h, told = smooth((v.any - 0.75) * 4), h1 = G.wp * 0.72, kr = k * v.rest;
     // the first row of the young, taken out of its block; in the last step it lands as the beginning of the wall
     if (landed < 1) { const q = SQ[1], l = v.land, k1 = k * (moved() ? v.rest : 1 - landed), x0 = lerp(G.rx, b.x, e), kk = lerp(lerp(G.k, px, e), b.w / ROW, l) * (LONG / (q.E / 10)), y = lerp(lerp(G.y[1] + G.band / 2, Y(0), e), G.wy + h1 / 2, l), t = lerp(lerp(G.band, band, e), h1, l); for (const p of q.P) { if (p.u0 >= q.E / 10) break; const u1 = Math.min(p.u0 + p.len, q.E / 10); g.globalAlpha = k1 * lerp(SOFT, 0.3, l); g.fillStyle = theme.age(q.a + p.a0 + p.len / 2); g.fillRect(x0 + p.u0 * kk + 0.5, y - t / 2, Math.max(0.6, (u1 - p.u0) * kk - 1.1), t); } g.globalAlpha = moved() ? k1 : k; const P = q.P.find(p => p.j === 0); dot(g, x0 + (q.E / 10) * kk - (ph ? 3 : 6) * e * (1 - l), y, lerp(lerp(G.band * 0.56, ph ? 7 : 14, e), h1 * 0.62, l) * (1 + 0.4 * Math.sin(Math.PI * v.beat)), theme.age(q.a + P.a0 + P.len), theme.ground, ph ? 1.6 : 2.5); }
@@ -187,10 +189,10 @@ export default async function (ctx) {
   const frameOf = () => { const { w } = G, x = w.X(st.y), y = w.Y(st.a + st.na), W = st.ny * w.s, H = st.na * w.s, off = Math.min(W, H) < 14 ? 10 : 0; return { x, y, W, H, hx: x + W + off, hy: y - off, off }; };
   const moved = () => st.y !== 1860 || st.ny !== 10 || st.a !== 20 || st.na !== 10; // the reader has moved the box: the row of the step before is not the beginning of this wall
   function drawPlay(g) {
-    const shown = v.play; if (shown <= 0.01) return; const { w, num, wy, wp } = G, b = ctx.box, ph = ctx.phone, c = ctx.compact, size = ph ? 13 : 14, axes = shown * smooth(v.sweep * 5); g.save(); g.globalAlpha = axes;
+    const shown = v.play; if (shown <= 0.01) return; const { w, num, wy, wp, low: c, tight } = G, b = ctx.box, ph = ctx.phone, size = ph ? 13 : 14, axes = shown * smooth(v.sweep * 5); g.save(); g.globalAlpha = axes;
     for (let a = 0; a <= 100; a += ph ? 50 : 20) { line(g, w.x, w.Y(a), w.r, w.Y(a), theme.rule, 1); text(g, String(a), w.x - 7, w.Y(a) + 5, { size, color: theme.ink2, align: 'right' }); }
     g.save(); g.beginPath(); g.rect(0, 0, w.X(Y0 + NY * v.sweep), ctx.H); g.clip(); stamp(g, WALLMAP); g.restore();
-    for (let t = 1800; t <= (ph ? 1900 : 2000); t += ph ? 100 : 50) { line(g, w.X(t), w.b, w.X(t), w.b + 5, theme.ink3, 1.5); text(g, String(t), w.X(t), w.b + 19, { size, color: theme.ink2, align: 'center' }); } text(g, String(Y0), w.x, w.b + 19, { size, color: theme.ink2 }); text(g, '2024', w.r, w.b + 19, { size, color: theme.ink2, align: 'right' });
+    for (let t = w.s < 1 ? 1900 : 1800; t <= (ph ? 1900 : w.s < 2 ? 1950 : 2000); t += ph ? 100 : 50) { line(g, w.X(t), w.b, w.X(t), w.b + 5, theme.ink3, 1.5); text(g, String(t), w.X(t), w.b + 19, { size, color: theme.ink2, align: 'center' }); } text(g, String(Y0), w.x, w.b + 19, { size, color: theme.ink2 }); text(g, '2024', w.r, w.b + 19, { size, color: theme.ink2, align: 'right' });
     const you = ctx.you.get(); g.globalAlpha = shown * smooth(v.sweep * 10 - 9); if (you && you.born < 2024) { const t = you.born + 0.5, e = Math.min(2025 - t, 101); line(g, w.X(t), w.Y(0), w.X(t + e), w.Y(e), theme.you, 3); text(g, 'you', w.X(t) - 6, w.Y(0) - 6, { size: 15, weight: 700, color: theme.you, align: 'right', halo: theme.ground }); }
 
     // the box is set down on the map
@@ -198,21 +200,22 @@ export default async function (ctx) {
     g.strokeStyle = theme.ground; g.lineWidth = 6; g.strokeRect(f.x, f.y, f.W, f.H); g.strokeStyle = theme.ink; g.lineWidth = 2.5; g.strokeRect(f.x, f.y, f.W, f.H); if (f.off) line(g, f.x + f.W, f.y, f.hx, f.hy, theme.ink, 2); dot(g, f.hx, f.hy, ph ? 6 : 7, theme.ink, theme.ground, 2); g.restore(); g.globalAlpha = shown * v.say;
 
     // one death's worth of life
-    const q = count(st.y, st.ny, st.a, st.na), few = q.D < 29.5, big = ph ? 34 : c ? 46 : 62, n = few ? 0 : Math.exp(v.ln), today = count(2015, 10, st.a, st.na), ty = num + big * 0.8; let x = b.x;
-    if (few) text(g, 'Too few deaths to say much', b.x, ty, { size: ph ? 20 : 30, weight: 800, face: 'display', color: theme.ink });
+    const q = count(st.y, st.ny, st.a, st.na), few = q.D < 29.5, big = ph ? 34 : c ? 46 : b.w < 640 ? 54 : 62, n = few ? 0 : Math.exp(v.ln), today = count(2015, 10, st.a, st.na), ty = num + big * 0.8; let x = b.x;
+    if (few) text(g, 'Too few deaths to say much', b.x, ty, { size: ph ? 20 : b.w < 720 ? 22 : 30, weight: 800, face: 'display', color: theme.ink });
     else { x += text(g, long(q.n), x, ty, { size: big, weight: 800, face: 'display', color: theme.ink }) + (ph ? 8 : 14); const L = ['years lived', 'for every death']; L.forEach((t, j) => text(g, t, x, ty - (1 - j) * (ph ? 16 : 23), { size: ph ? 14 : c ? 16 : 19, weight: 700, color: theme.ink })); }
     const right = [`${to(st.y, st.ny)}, ${ages(st)}`, `${fmt.int(q.D)} deaths ÷ ${fmt.big(q.E)} years`]; right.forEach((t, j) => text(g, t, ph ? b.x : b.r, ph ? ty + 18 + j * 16 : ty - (1 - j) * 23, { size: ph ? 13 : c ? 14 : 16, weight: j ? 500 : 700, color: j ? theme.ink2 : theme.ink, align: ph ? 'left' : 'right' }));
-    if (st.said) text(g, st.said, b.x, ty + (ph ? 51 : c ? 22 : 28), { size: ph ? 13 : c ? 15 : 17, weight: 700, color: theme.ink });
+    if (st.said && !tight) text(g, st.said, b.x, ty + (ph ? 51 : c ? 22 : 28), { size: ph ? 13 : c ? 15 : 17, weight: 700, color: theme.ink });
 
     // the wall: always the same amount of life, with a dot for every death that falls into it. Here the crowd of dots does show the danger
-    const kx = b.w / ROW, h = wp * 0.72, wall = shown * +(v.land >= 1), end = lerp(moved() ? 0 : LONG, ROWS * ROW, v.wall), gr = g.createLinearGradient(b.x, 0, b.x + b.w, 0); for (let j = 0; j <= 8; j++) gr.addColorStop(j / 8, theme.age(Math.min(100, st.a + (st.na * j) / 8)));
-    g.fillStyle = gr; g.globalAlpha = wall * 0.3; for (let r = 0; r < ROWS; r++) g.fillRect(b.x, wy + r * wp, b.w * clamp(end / ROW - r), h); g.globalAlpha = wall;
+    const kx = b.w / ROW, h = wp * 0.72, wall = shown * +(v.land >= 1), end = lerp(moved() ? 0 : LONG, ROWS * ROW, v.wall);
+    const shades = T => { const gr = g.createLinearGradient(b.x, 0, b.x + b.w, 0); for (let j = 0; j <= st.na; j++) gr.addColorStop(clamp(count(st.y, st.ny, st.a, j)[T] / (q[T] || 1)), theme.age(st.a + j)); return gr; }; // every age is as wide as its share: of the years lived in the rows, of the deaths in the dots
+    g.fillStyle = shades('E'); g.globalAlpha = wall * 0.3; for (let r = 0; r < ROWS; r++) g.fillRect(b.x, wy + r * wp, b.w * clamp(end / ROW - r), h); g.globalAlpha = wall;
     if (n) {
-      const gap = n * kx, tall = Math.max(0.5, h * lerp(0.62, 1, clamp((v.ln - 6) / 3))), rad = clamp(gap * 0.44, 0.5, tall); g.beginPath();
+      const gap = n * kx, tall = Math.max(0.5, h * lerp(0.62, 1, clamp((v.ln - 6) / 3))), rad = clamp(gap * 0.44, 0.5, tall); g.fillStyle = shades('D'); g.beginPath();
       for (let u = n; u <= end + 1e-6; u += n) { const row = Math.floor(u / ROW - 1e-9), x = b.x + (u - row * ROW) * kx, y = wy + row * wp + h / 2; g.moveTo(x + rad, y); g.ellipse(x, y, rad, tall, 0, 0, 6.2832); } // crowded dots get narrow, never low, so that the wall fills up
       if (gap > 9) { g.strokeStyle = theme.ground; g.lineWidth = 2.5; g.stroke(); } g.fill();
     }
-    g.globalAlpha = shown * smooth(v.wall * 5 - 4); const note = [few ? '20,000 years lived' : '20,000 years lived at this rate, a dot for every death', ...(!few && today.D >= 29.5 && st.y + st.ny < 2016 ? [`At the same ages in 2015 to 2024: ${long(today.n)} years for every death`] : [])]; const under = b.w < 750; note.forEach((t, j) => text(g, t, under || !j ? b.x : b.r, wy + ROWS * wp + (ph ? 11 : 17) + (under ? j * (ph ? 15 : 19) : 0), { size: ph ? 13 : c ? 14 : 15, color: theme.ink2, align: under || !j ? 'left' : 'right' }));
+    g.globalAlpha = shown * smooth(v.wall * 5 - 4); const note = [few ? '20,000 years lived' : '20,000 years lived at this rate, a dot for every death', ...(tight && st.said ? [st.said] : !few && today.D >= 29.5 && st.y + st.ny < 2016 ? [`${ph ? 'Same ages,' : 'At the same ages in'} 2015 to 2024: ${long(today.n)} years for every death`] : [])]; const under = b.w < 750; note.forEach((t, j) => text(g, t, under || !j ? b.x : b.r, wy + ROWS * wp + (ph ? 11 : 17) + (under ? j * (ph ? 15 : 19) : 0), { size: ph ? 13 : c ? 14 : 15, color: theme.ink2, align: under || !j ? 'left' : 'right' }));
     g.restore();
   }
 
@@ -254,7 +257,7 @@ export default async function (ctx) {
     }
     ctx.describe(`Map of deaths in Sweden by year and age with a box on ${to(st.y, st.ny)}, ${ages(st)}: ${D < 29.5 ? 'too few deaths to say much' : `one death for every ${long(n)} years lived`}.`); ctx.invalidate();
   }
-  const tell = (word, where, q, more) => (ctx.phone ? `Found the ${word}: ${to(q.y, 10)}, ages ${to(q.a, 10)}.` : `Found. The ${word} square ${where} is ${to(q.y, 10)}, ages ${to(q.a, 10)}: ${long(q.n)} years.${more}`);
+  const tell = (word, where, q, more) => (ctx.phone ? `Found the ${word}: ${to(q.y, 10)}, ages ${to(q.a, 10)}.` : `Found. The ${word} square ${where} is ${to(q.y, 10)}, ages ${to(q.a, 10)}: ${long(q.n)} years.${ctx.box.w > (G.low ? 620 : 700) ? more : ''}`);
 
   // ---------------------------------------------------------------- pointer
   const hit = p => { const f = frameOf(), pad = p.touch ? 24 : 6; const far = Math.hypot(p.x - f.hx, p.y - f.hy); return far < (p.touch ? 26 : 14) && far < Math.hypot(p.x - f.x - f.W / 2, p.y - f.y - f.H / 2) ? 'size' : p.x > f.x - pad && p.x < f.x + f.W + pad && p.y > f.y - pad && p.y < f.y + f.H + pad ? 'box' : null; };

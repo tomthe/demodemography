@@ -64,9 +64,9 @@ export default async function (ctx) {
   let L, F; // the Lexis diagram; the frame of the survival curve
   function aim() {
     const b = ctx.box, ph = ctx.phone, x0 = b.x + (ph ? 24 : 34), y0 = b.b - (ph ? 20 : 28), up = b.y + (ph ? 16 : 26);
-    const all = (y0 - up) / 37, near = Math.min((b.r - x0 - (ph ? 36 : 62)) / 20, (y0 - up) / 21), span = Math.sqrt(20 * Math.max(1, v.c - FROM)), s = Math.exp(lerp(Math.log(all), Math.log((near * 20) / span), v.zoom)); // close to a young study; the camera draws back as it lasts longer
+    const all = Math.min((y0 - up) / 37, ph ? (b.r - x0 - 119) / 20 : 99), near = Math.min((b.r - x0 - (ph ? 36 : 62)) / 20, (y0 - up) / 21), span = Math.sqrt(20 * Math.max(1, v.c - FROM)), s = Math.exp(lerp(Math.log(all), Math.log((near * 20) / span), v.zoom)); // close to a young study; the camera draws back as it lasts longer
     L = { s, span, wide: near * 20, x: t => x0 + (t - FROM) * s, y: a => y0 - (a - 60) * s, r: Math.min(x0 + 20 * s, x0 + near * 20), top: y0 - 20.6 * near };
-    const l = b.x + (ph ? 36 : 50), r = b.r - (ph ? 2 : 8), top = b.y + (ph ? 20 : 26), base = b.b - (ph ? 22 : 30) - v.low * b.h, k = (r - l) / lerp(20.4, 40, v.wide);
+    const l = b.x + (ph ? 36 : 50), r = b.r - (ph ? 2 : 8), top = b.y + (ph ? 20 : 26), base = b.b - (ph ? 22 : 30) - Math.max(v.low * b.h, (ph ? 40 : ctx.compact ? 62 : 0) * (v.rows + v.groups)), k = (r - l) / lerp(20.4, 40, v.wide);
     F = { l, r, top, base, h: base - top, x: a => l + (a - 60) * k, y: q => base - q * (base - top) };
   }
   const over = (g, alpha = 1) => ageGradient(g, theme, F.x(0), F.x(100), alpha, true);
@@ -78,7 +78,7 @@ export default async function (ctx) {
     if (v.lex <= 0.01) return; const ph = ctx.phone, c = v.c, z = v.zoom, x0 = L.x(FROM), x1 = L.x(c), y0 = L.y(60), top = L.y(lerp(97, 60 + c - FROM + 1, z)), size = ph ? 13 : 14;
     g.save(); g.globalAlpha = v.lex; g.fillStyle = theme.ground2; g.fillRect(x0, top, x1 - x0, y0 - top);
     for (let n = 0; n < 35; n++) { const t = FROM + n, y = L.y(60 + n), alpha = n % (z > 0.5 ? 5 : 10) ? z * smooth((11 - L.span) / 3) : 1; if (alpha < 0.01) continue; // single years while the study is young
-      if (y > L.top - 6 || z < 0.5) { g.save(); g.globalAlpha *= alpha; line(g, x0, y, L.r, y, theme.rule, 1); g.restore(); text(g, String(60 + n), x0 - 8, y + 5, { size, color: theme.ink2, align: 'right', alpha }); }
+      if (y > L.top + 1 || z < 0.5) { g.save(); g.globalAlpha *= alpha; line(g, x0, y, L.r, y, theme.rule, 1); g.restore(); text(g, String(60 + n), x0 - 8, y + 5, { size, color: theme.ink2, align: 'right', alpha }); }
       if (n <= 20 && L.x(t) < L.r + 2 && (n % 5 === 0 || !ph)) text(g, String(t), L.x(t), y0 + (ph ? 17 : 22), { size, color: theme.ink2, align: 'center', alpha }); }
     text(g, 'age', x0 - 8, lerp(L.y(97), L.top - (ph ? 12 : 18), z) + (ph ? 2 : 6), { size, color: theme.ink2, align: 'right', weight: 600 });
     for (const young of [false, true]) { // those who were older when the study began recede when the camera turns to the others
@@ -91,17 +91,18 @@ export default async function (ctx) {
       }
     }
     g.globalAlpha = v.lex; line(g, x1, y0, x1, top, theme.ink, ph ? 2 : 2.5);
-    text(g, z < 0.5 && v.open > 0.5 ? '1 January 1880' : String(Math.floor(c + 1e-6)), x1, top - (ph ? 6 : 9), { size: ph ? 14 : 18, weight: 700, color: theme.ink, align: 'center' });
+    const [wide, deep] = ph ? [175, 89] : ctx.compact || L.wide < 400 ? [214, 129] : [0, 0], yr = top + lerp(ph ? -6 : -9, 15, z), aside = v.needle * z * smooth((x0 + wide - x1) / 12); // the room of the words at the upper left; the year stays below them until it is to the right of them
+    text(g, z < 0.5 && v.open > 0.5 ? '1 January 1880' : String(Math.floor(c + 1e-6)), x1 + z * (ph ? 24 : 44), Math.max(yr, lerp(yr, L.top + deep, aside)), { size: ph ? 14 : 18, weight: 700, color: theme.ink, align: 'center' }); // close up it stands beside the line, clear of the words at the upper left
     if (z < 1) verdict(g, L.x(TO), v.open * (1 - z)); if (v.needle > 0.01) needle(g, c, x1);
     g.restore();
   }
 
   /** what became of the 4,603, beside the window */
   function verdict(g, edge, k) {
-    if (k <= 0.01) return; const b = ctx.box, ph = ctx.phone, x = edge + (ph ? 26 : 74), big = ph ? 46 : ctx.compact ? 92 : 124, s = ph ? 13.5 : 18; let y = b.y + b.h * (ph ? 0.3 : 0.36);
+    if (k <= 0.01) return; const b = ctx.box, ph = ctx.phone, z = ph ? 1 : Math.min(1, (b.r - edge) / 356), x = edge + (ph ? 26 : 74 * z), big = ph ? 46 : ctx.compact ? 92 : 124 * z, s = ph ? 13.5 : 18 * z; let y = Math.max(b.y + b.h * (ph ? 0.3 : 0.36), L.y(97) + 44); // on a tablet the words give way, not the diagram
     g.save(); g.globalAlpha *= Math.min(1, k); text(g, '57%', x - big * 0.03, y, { size: big, weight: 800, face: 'display', color: theme.ink });
-    y += s * 1.9; y += block(g, ph ? ['have no ending', 'in the books'] : ['of 4,603 people have no', 'ending in the books'], x, y, { size: ph ? 14.5 : 22, weight: 600, color: theme.ink }) + s * 1.1;
-    for (const [n, what, died] of [[D.died, 'died', 1], [D.alive, ph ? 'still alive' : 'were alive at the end'], [D.lost, ph ? 'lost' : 'moved away or lost']]) { const cx = x + (ph ? 4 : 6), col = theme.age(70); died ? dot(g, cx, y - s * 0.33, ph ? 3 : 4.6, col) : trail(g, cx - (ph ? 8 : 13), y - s * 0.33, 0, col, 1, ph ? 1.3 : 2); text(g, fmt.int(n), x + (ph ? 14 : 24), y, { size: s, weight: 700, color: theme.ink }); text(g, what, x + (ph ? 53 : 76), y, { size: s, color: theme.ink2 }); y += s * 1.55; }
+    y += s * 1.9; y += block(g, ph ? ['have no ending', 'in the books'] : ['of 4,603 people have no', 'ending in the books'], x, y, { size: ph ? 14.5 : 22 * z, weight: 600, color: theme.ink }) + s * 1.1;
+    for (const [n, what, died] of [[D.died, 'died', 1], [D.alive, ph ? 'still alive' : 'were alive at the end'], [D.lost, ph ? 'lost' : 'moved away or lost']]) { const cx = x + (ph ? 4 : 6), col = theme.age(70); died ? dot(g, cx, y - s * 0.33, ph ? 3 : 4.6, col) : trail(g, cx - (ph ? 8 : 13), y - s * 0.33, 0, col, 1, ph ? 1.3 : 2); text(g, fmt.int(n), x + (ph ? 14 : 24), y, { size: s, weight: 700, color: theme.ink }); text(g, what, x + (ph ? 53 : 24 + 52 * z), y, { size: s, color: theme.ink2 }); y += s * 1.55; }
     g.restore();
   }
 
@@ -111,11 +112,11 @@ export default async function (ctx) {
     g.save(); g.globalAlpha *= v.needle;
     for (const [list, w, dash] of [[D.all, 2, [9, 7]], [D.dead, ph ? 2.5 : 3.5]]) { const p = i => [L.x(t(i)), L.y(at(list, t(i)))]; curve(g, n, p, theme.ground2, w + 6); curve(g, n, p, theme.ink, w, { dash }); }
     dot(g, x1, L.y(m), ph ? 5 : 7, theme.age(m), theme.ink, 2); text(g, fmt.num(m, 1), x1 + (ph ? 10 : 30), L.y(m) + (ph ? 5 : 7), { size: ph ? 15 : 21, weight: 800, face: 'display', color: theme.ink, halo: theme.ground });
-    const halo = L.y(61 + c - FROM) < L.top + 60 ? theme.ground2 : theme.ground, mid = ctx.compact && !ph, x = L.x(FROM) + (ph ? 10 : 24), big = ph ? 44 : mid ? 72 : 100; let y = L.top + big * 0.95;
+    const halo = L.y(61 + c - FROM) < L.top + 60 ? theme.ground2 : theme.ground, mid = !ph && (ctx.compact || L.wide < 400), x = L.x(FROM) + (ph ? 10 : 24), big = ph ? 44 : mid ? 72 : 100; let y = L.top + big * 0.84;
     text(g, fmt.num(m, 1), x, y, { size: big, weight: 800, face: 'display', color: theme.ink, halo });
-    y += ph ? 17 : mid ? 25 : 30; text(g, ph ? 'average age of the dead' : 'average age of those who died', x, y, { size: ph ? 13 : mid ? 16 : 18, weight: 600, color: theme.ink, halo });
-    y += ph ? 17 : mid ? 22 : 28; text(g, `${fmt.num(at(D.all, c), 1)}${ctx.compact ? ' if all are counted dead' : ' if the others are counted as dead, too'}`, x, y, { size: ph ? 13 : mid ? 15 : 16, color: theme.ink2, halo });
-    const m0 = mid || L.y(60) - L.top < 500 ? 7.4 : 10.4; if (!ph) text(g, 'nobody has been watched for longer than this', L.x(FROM + m0) - 8, L.y(60 + m0) - 8, { size: 15, color: theme.ink2, align: 'center', rotate: UP, alpha: smooth((c - 1876) / 3) });
+    y += ph ? 17 : mid ? 25 : 30; text(g, L.wide < 360 ? 'average age of the dead' : 'average age of those who died', x, y, { size: ph ? 13 : mid ? 16 : 18, weight: 600, color: theme.ink, halo });
+    y += ph ? 17 : mid ? 22 : 28; text(g, `${fmt.num(at(D.all, c), 1)}${ctx.compact || L.wide < 500 ? ' if all are counted dead' : ' if the others are counted as dead, too'}`, x, y, { size: ph ? 13 : mid ? 15 : 16, color: theme.ink2, halo });
+    const m0 = L.wide < 360 ? 7 : mid || L.y(60) - L.top < 500 ? 7.4 : 10.4; if (!ph) text(g, 'nobody has been watched for longer than this', L.x(FROM + m0) - 8, L.y(60 + m0) - 8, { size: 15, color: theme.ink2, align: 'center', rotate: UP, alpha: smooth((c - 1876) / 3) });
     g.restore();
   }
 
@@ -189,22 +190,27 @@ export default async function (ctx) {
       else { const s = ease.inOut(clamp(k / 0.3)); person(g, lerp(x, F.x(e.age), s), lerp(y, F.y(e.S) - (ph ? 1 : 2), s) - Math.sin(Math.PI * s) * 14, tall, 60, theme.age(e.age)); }
     }
     if (last === E.at(-1)) trail(g, F.x(last.age) + 6, F.y(S), 0, theme.ink, smooth(q(last)), ph ? 1.4 : 2.2);
-    said(g, S, now); sums(g);
+    said(g, S, now, tall); sums(g);
     g.restore();
   }
 
   /** words beside the pile: what just happened, how many are left, for how many people each of them now speaks */
-  function said(g, S, now) {
-    const ph = ctx.phone, k = 1 - Math.min(1, v.stairs * 3), size = ph ? 13 : 16;
+  function said(g, S, now, tall) {
+    const ph = ctx.phone, k = 1 - Math.min(1, v.stairs * 3), size = ph ? 13 : 16, mid = !ph && (ctx.compact || F.h < 420), two = ctx.compact || F.h < 620;
+    const x = ctx.box.r, y = F.top + (ph ? 24 : mid ? 40 : 84), big = ph ? 34 : mid ? 56 : 76, y1 = y + (ph ? 17 : mid ? 23 : 28), y2 = y + (ph ? 35 : mid ? 44 : 54);
+    const taken = k > 0 ? [[big * 2.3, y - big * 0.72, y], [ph ? 51 : 70, y1 - 14, y1 + 1], [two ? size * 5.2 : 251, y2 - size * 0.8, y2 + 2], [size * 6.1, y2 + size * 0.4, y2 + size * 1.15 + 4]].map(([w, a, b]) => [x - w, a, x, b]) : []; // what the words at the upper right cover
+    const room = (l, a, w, b) => l + w < x + (ph ? 17 : 12) && !taken.some(t => l + w > t[0] - 2 && l < t[2] + 2 && b > t[1] && a < t[3]) && taken.push([l, a, l + w, b]);
     for (const e of now) { // where there is room the first death and the first departure keep their captions
-      const a = smooth(q(e) * 4) * ((e === E[0] && F.x(E[1].age) - F.x(e.age) > 58) || (e === E[1] && (!ctx.compact || k === 1)) ? 1 : k * (1 - smooth((q(e) - 0.8) / 0.2))), o = { size, weight: 600, color: theme.ink, alpha: a, halo: theme.ground, leading: 1.1 };
-      if (e.died) block(g, ['dies', `at ${Math.floor(e.age)}`], F.x(e.age) + (ph ? 7 : 13), F.y(e.S - e.W * 0.4) - (ph ? 1 : 3), o); else text(g, `last seen at ${Math.floor(e.age)}`, F.x(e.age) + (ph ? 9 : 16), F.y(e.S) - (ph ? 6 : 17), o);
+      const a = smooth(q(e) * 4) * ((e === E[0] && F.x(E[1].age) - F.x(e.age) > 58) || (e === E[1] && (!ctx.compact || k === 1)) ? 1 : k * (1 - smooth((q(e) - 0.8) / 0.2))), o = { size, weight: 600, color: theme.ink, alpha: a, halo: theme.ground, leading: 1.1 }; if (a <= 0.004) continue;
+      if (e.died) { const l = F.x(e.age) + (ph ? 7 : 13), b = F.y(e.S - e.W * 0.4) - (ph ? 1 : 3); if (room(l, b - size * 0.5, size * 2.25, b + size * 1.1 + 2)) block(g, ['dies', `at ${Math.floor(e.age)}`], l, b, o); continue; }
+      const words = ['last seen', `at ${Math.floor(e.age)}`], m = F.x(e.age), l = m + (ph ? 9 : 16), b = F.y(e.S) - (ph ? 6 : 17), c = F.y(e.S) - tall - size * 0.7, d = size * 1.1, p = E[E.indexOf(e) - 1], h = Math.max(m, p?.died ? F.x(p.age) + size * 2 + 5 : 0);
+      const beside = room(l, b - size * 0.8, size * 6.35, b + 3), stacked = !beside && room(l, b - d - size * 0.8, size * 4, b + 3), above = !beside && !stacked && room(h - size * 2, c - d - size * 0.8, size * 4, c + 3); // on the right of the person, in one line or in two, or else over the head
+      if (above) block(g, words, h, c - d, { ...o, align: 'center' }); else if (stacked) block(g, words, l, b - d, o); else if (beside) text(g, words.join(' '), l, b, o);
     }
     if (k <= 0) return; g.save(); g.globalAlpha *= k;
     let each = 1; for (const f of GIFTS) for (let i = 0; i < f.heirs; i++) each += (12 * f.W * got(f, i)) / f.heirs ** 2;
-    const x = ctx.box.r, mid = ctx.compact && !ph, y = F.top + (ph ? 24 : mid ? 40 : 84), small = { size: ph ? 13 : 16, color: theme.ink2, align: 'right' };
-    text(g, fmt.pct(S), x, y, { size: ph ? 34 : mid ? 56 : 76, weight: 800, face: 'display', color: theme.ink, align: 'right' }); text(g, 'still alive', x, y + (ph ? 17 : mid ? 23 : 28), { size: ph ? 13 : 18, weight: 600, color: theme.ink, align: 'right' });
-    const who = now.length > 10 ? 'the last ribbon' : 'each ribbon', much = `speaks for ${fmt.num(each, 1)}`; block(g, each < 1.005 ? ['one ribbon,', 'one person'] : ctx.compact ? [who, much] : [`${who} ${much} people`], x, y + (ph ? 35 : mid ? 44 : 54), { ...small, leading: 1.15 });
+    text(g, fmt.pct(S), x, y, { size: big, weight: 800, face: 'display', color: theme.ink, align: 'right' }); text(g, 'still alive', x, y1, { size: ph ? 13 : 18, weight: 600, color: theme.ink, align: 'right' });
+    const who = now.length > 10 ? 'the last ribbon' : 'each ribbon', much = `speaks for ${fmt.num(each, 1)}`; block(g, each < 1.005 ? ['one ribbon,', 'one person'] : two ? [who, much] : [`${who} ${much} people`], x, y2, { size, color: theme.ink2, align: 'right', leading: 1.15 });
     const e = E.at(-1); if (q(e) > 0 && !ph) { const o = { size: 16, weight: 600, color: theme.ink, align: 'right', alpha: smooth(q(e) * 2), leading: 1.15 }; text(g, 'own weight', F.x(e.age) - 12, F.y(W0 / 2) + 5, o); block(g, ['taken over from', 'those who left'], F.x(e.age) - 12, F.y(0.23), o); }
     g.restore();
   }
@@ -258,7 +264,7 @@ export default async function (ctx) {
     draw(g, WED, D.toMarried, over(g), ph ? 3 : 5); draw(g, SOLO, D.toNever, theme.ink, ph ? 1.8 : 2.5);
     curve(g, Math.round((D.toMarried - 60) * 4) + 1, j => [F.x(60 + j / 4), F.y(WED[j] ** h)], theme.accent, ph ? 1.6 : 2.5);
     text(g, 'married', F.x(83) + 10, F.y(heightAt(WED, 83)) - (ph ? 4 : 6), name); const a = ph ? 78 : 71.5; text(g, 'never married', F.x(a) - 12, F.y(heightAt(SOLO, a)) + (ph ? 14 : 20), { ...name, align: 'right' });
-    const x = ctx.box.r, y = F.top + (ph ? 62 : 90); text(g, `× ${fmt.num(h, 2)}`, x, y, { size: ph ? 36 : 84, weight: 800, face: 'display', color: theme.accent, align: 'right' }); block(g, ph ? ['the death rate', 'of the married'] : ['the death rate of the married', ...(Math.abs(h - HR) < 0.03 ? ['gives the curve of the never-married'] : [])], x, y + (ph ? 17 : 30), { size: ph ? 13 : 17, color: theme.ink, align: 'right' });
+    const x = ctx.box.r, y = F.top + (ph ? 62 : Math.min(90, F.h * 0.3)); text(g, `× ${fmt.num(h, 2)}`, x, y, { size: ph ? 36 : Math.min(84, F.h * 0.28), weight: 800, face: 'display', color: theme.accent, align: 'right' }); block(g, ph ? ['the death rate', 'of the married'] : ['the death rate of the married', ...(Math.abs(h - HR) < 0.03 ? ['gives the curve of the never-married'] : [])], x, y + (ph ? 17 : 30), { size: ph ? 13 : Math.min(17, F.h * 0.07), color: theme.ink, align: 'right' });
     [[60, 70], [70, 80], [80, 100]].forEach(([a, b], i) => { const x0 = F.x(a) + 4, x1 = F.x(b) - 4, yy = F.base + (ph ? 28 : 40); g.strokeStyle = theme.ink3; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, yy); g.lineTo(x0, yy + 6); g.lineTo(x1, yy + 6); g.lineTo(x1, yy); g.stroke(); text(g, fmt.num(D.ratio.neverByAge[i][0], 2), (x0 + x1) / 2, yy + (ph ? 23 : 32), { size: ph ? 15 : 22, weight: 800, face: 'display', color: theme.accent, align: 'center' }); });
     text(g, ph ? 'the ratio in each stretch of age alone' : 'the same ratio, measured in each stretch of age alone', F.l, F.base + (ph ? 74 : 100), { size: ph ? 13 : 15, color: theme.ink2 });
     g.restore();
@@ -279,11 +285,11 @@ export default async function (ctx) {
     });
     settle(dur);
   }
-  const big = () => (ctx.phone ? 2.2 : ctx.compact ? 3.2 : 4.4), high = () => (0.46 * ctx.box.h - (ctx.phone ? 24 : 34)) / 2;
+  const high = () => (0.46 * ctx.box.h - (ctx.phone ? 24 : 34)) / 2, slim = () => !ctx.phone && (ctx.compact || high() < 102), big = () => (ctx.phone ? 2.2 : slim() ? 3.2 : 4.4), deep = () => (ctx.phone && high() > 50 ? 5 : 4); // slim: a row too low for a caption of two lines
   /** every study finds its place in both piles; one that cannot answer stands at the right-hand end. The hundred answers are summed up by the one in the middle */
   function settle(dur = 400) {
-    const w = (2 * big() + 0.6) / ((F.r - F.l) / 40), x = [], y = [], deep = ctx.phone ? 5 : 4;
-    ['half', 'mean'].forEach((key, row) => { const n = {}, all = R.map(s => (s[key] === s[key] ? s[key] : 999)).sort((p, q) => p - q); let k = 0, most = 1; R.forEach((s, i) => { const ok = s[key] === s[key], bin = ok ? Math.round(s[key] / w) : 'none', j = n[bin] ? n[bin]++ : (n[bin] = 1) - 1; if (ok) { k++; most = Math.max(most, j + 1); } x[row * STUDIES + i] = ok ? bin * w : 99.6 - Math.floor(j / deep) * w; y[row * STUDIES + i] = ok ? j : j % deep; }); const m = (all[STUDIES / 2 - 1] + all[STUDIES / 2]) / 2; st.mean[row] = m < 200 ? m : NaN; if (!row) st.none = STUDIES - k; st.pack[row] = Math.min(2 * big() + 0.6, (high() * 0.86) / most); });
+    const w = (2 * big() + 0.6) / ((F.r - F.l) / 40), x = [], y = [];
+    ['half', 'mean'].forEach((key, row) => { const n = {}, all = R.map(s => (s[key] === s[key] ? s[key] : 999)).sort((p, q) => p - q); let k = 0, most = 1; R.forEach((s, i) => { const ok = s[key] === s[key], bin = ok ? Math.round(s[key] / w) : 'none', j = n[bin] ? n[bin]++ : (n[bin] = 1) - 1; if (ok) { k++; most = Math.max(most, j + 1); } x[row * STUDIES + i] = ok ? bin * w : 99.6 - Math.floor(j / deep()) * w; y[row * STUDIES + i] = ok ? j : j % deep(); }); const m = (all[STUDIES / 2 - 1] + all[STUDIES / 2]) / 2; st.mean[row] = m < 200 ? m : NaN; if (!row) st.none = STUDIES - k; st.pack[row] = Math.min(2 * big() + 0.6, (high() * 0.86) / most); });
     X.to(x, { dur, ease: 'out' }); Y.to(y, { dur, ease: 'out' });
   }
   const shown = () => (v.rain < 1 ? Math.min(STUDIES - 1, Math.floor(v.rain * STUDIES)) : st.pick);
@@ -305,15 +311,15 @@ export default async function (ctx) {
     draw(g, TRUE, 97, theme.accent, ph ? 1.8 : 2.5); g.beginPath(); path(s); g.strokeStyle = theme.ink; g.lineWidth = ph ? 2 : 3; g.stroke();
     line(g, F.l, F.y(0.5), xh, F.y(0.5), theme.accent, 1); line(g, xh, F.y(0.5), xh, ground(1), theme.accent, ph ? 1.5 : 2);
     text(g, 'the truth: half pass 76', F.x(77.6), F.y(0.5) + 1, { size: ph ? 13 : 16, weight: 600, color: theme.accent, halo: theme.ground });
-    const said = v.rain < 1 ? '' : verdictOf(half); if (said) block(g, said, ctx.box.r, F.top + (ph ? 6 : ctx.compact ? 14 : 78), { width: ph ? 128 : ctx.compact ? 220 : 270, size: ph ? 13 : ctx.compact ? 15 : 18, weight: 600, color: theme.ink, align: 'right', leading: 1.2 });
-    if (!(ctx.compact && said) && !ph) { text(g, `Study ${me + 1} of ${STUDIES}`, ctx.box.r, F.top + 14, { size: 18, weight: 700, color: theme.ink, align: 'right' }); text(g, `${s.dead} died, ${st.n - s.dead} unfinished`, ctx.box.r, F.top + 37, { size: 16, color: theme.ink2, align: 'right' }); }
-    const mid = ctx.compact && !ph, [t1, t2, t3] = ph ? [14, 51, 0] : mid ? [16, 48, 0] : [44, 104, 128], xt = F.x(86), k = v.rain < 1 ? smooth(v.rain * 4 - 3) : 1;
+    const tight = slim(), said = v.rain < 1 ? '' : verdictOf(half); if (said) block(g, said, ctx.box.r, F.top + Math.min(ph ? 6 : tight ? 14 : 78, F.h / 2 - (ph ? 64 : 50)), { width: ph ? 128 : tight ? 220 : 270, size: ph ? 13 : tight ? 15 : 18, weight: 600, color: theme.ink, align: 'right', leading: 1.2 });
+    if (!(tight && said) && !ph) { text(g, `Study ${me + 1} of ${STUDIES}`, ctx.box.r, F.top + 14, { size: 18, weight: 700, color: theme.ink, align: 'right' }); text(g, `${s.dead} died, ${st.n - s.dead} unfinished`, ctx.box.r, F.top + 37, { size: 16, color: theme.ink2, align: 'right' }); }
+    const roof = high() - deep() * (2 * big() + 0.6) - (ph ? 4 : 6), xt = Math.min(F.x(86), tight ? ctx.box.r - 214 : 1e9), k = v.rain < 1 ? smooth(v.rain * 4 - 3) : 1; // the words end above the studies that cannot answer
     [['Kaplan–Meier:', 'half pass'], ['Average age of', 'those who died']].forEach((what, row) => {
-      const y0 = ground(row), top = y0 - high(), m = st.mean[row]; line(g, F.l, y0, F.r, y0, theme.rule, 1);
+      const y0 = ground(row), top = y0 - high(), m = st.mean[row], t1 = tight ? 16 : clamp(roof - (ph ? 32 : 60), row ? 14 : ph ? -10 : -20, ph ? 14 : 44), t2 = t1 + (ph ? (m ? 37 : 32) : tight ? 32 : 60); line(g, F.l, y0, F.r, y0, theme.rule, 1);
       const spot = i => { const j = row * STUDIES + i, p = clamp((v.rain * 1.3 - i / STUDIES) / 0.3); if (p > 0) dot(g, F.x(X.v[j]), lerp(y0 - high() * 0.95, y0 - big() - 1 - Y.v[j] * st.pack[row], ease.out(p)), big(), R[i][row ? 'mean' : 'half'] > 0 ? theme.age(X.v[j]) : theme.ink3, i === me ? theme.ink : null, 2); };
       for (let i = 0; i < STUDIES; i++) if (i !== me) spot(i); spot(me);
-      block(g, mid ? [what.join(' ')] : what, xt, top + t1, { size: ph ? 13 : 16, weight: 600, color: theme.ink, leading: 1.15 }); text(g, m ? fmt.num(m, 1) : 'no answer', xt, top + t2 - (ph && !m ? 5 : 0), { size: (ph ? 22 : mid ? 30 : 40) * (m ? 1 : 0.7), weight: 800, face: 'display', color: theme.ink, alpha: k });
-      if (!row && st.none && m && t3) text(g, `${st.none} of 100 cannot say`, xt, top + t3, { size: 15, color: theme.ink2, alpha: k });
+      const flat = !m && (ph ? row && roof < 45 : tight && roof < 32); block(g, !flat ? (tight ? [what.join(' ')] : what) : ph ? ['Average of the', 'dead: no answer'] : [`${what[0]} no answer`], xt, top + (flat && ph ? clamp(roof - 14, 10, 14) : t1), { size: ph ? 13 : 16, weight: 600, color: theme.ink, leading: 1.15 }); if (!flat) text(g, m ? fmt.num(m, 1) : 'no answer', xt, top + (m || ph ? t2 : Math.min(t2, roof)), { size: (ph ? 22 : tight ? 30 : 40) * (m ? 1 : 0.7), weight: 800, face: 'display', color: theme.ink, alpha: k, halo: theme.ground });
+      if (!row && st.none && m && !ph && !tight) block(g, [`${st.none} of 100`, 'cannot say'], F.r, top + roof - 17, { size: 15, color: theme.ink2, align: 'right', alpha: k, leading: 1.15 });
     });
     g.restore();
   }
@@ -359,8 +365,8 @@ export default async function (ctx) {
     if (i === LAST) { v.set({ rain: 0 }); v.to({ rain: 1 }, { dur: 2800, delay: near ? 700 : 0, ease: 'linear' }); }
   }
   function frame() {
+    if (st.film && ctx.stepTime > st.film[0]) { const [, s, from] = st.film; s.set(ctx.still ? 1e9 : from, true); s.play(!ctx.still); } // motion switched off before the film began: its last picture
     const g = ctx.g; aim(); g.clearRect(0, 0, ctx.W, ctx.H);
-    if (st.film && ctx.stepTime > st.film[0]) { const [, s, from] = st.film; s.set(from, true); s.play(true); }
     if (ctx.step === 5) ratio.set(v.h);
     axes(g); lexis(g); pile(g); crowd(g); rows(g); groups(g); play(g);
     return !!st.film;
