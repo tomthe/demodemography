@@ -2,9 +2,10 @@
 // It mounts when the reader comes near, sleeps (and frees its canvas) when far away, and draws only when something changed.
 // All motion runs on one shared clock, so tests can freeze time, step it forward and photograph any moment.
 
-import { clamp, ease as EASE, ageLUT, rgba, lerp } from './core.js';
+import { clamp, ease as EASE, ageLUT, rgba, lerp, pause } from './core.js';
 import { makeUI, h } from './ui.js';
 import { you } from './you.js';
+import { country } from './data.js';
 
 export const clock = {
   now: 0,
@@ -78,7 +79,8 @@ class Theme {
 
 // ---------------------------------------------------------------- scene
 
-const MODULES = new URL('../chapters/', import.meta.url);
+const MODULES = new URL('../chapters/', import.meta.url), TEST = typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
+const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export class Scene {
   constructor(root) {
@@ -99,6 +101,8 @@ export class Scene {
   values(init) { const v = new Values(init); this._anims.push(v); return v; }
   series(n, init) { const s = new Series(n, init); this._anims.push(s); return s; }
   /** run fn(dt, now) every frame while on screen; return true to keep drawing */
+  /** `await ctx.pause()` between two pieces of a long calculation while the chapter is being set up: gives way to the page after every 12 ms of work */
+  pause() { return pause(); }
   tick(fn) { this._ticks.push(fn); return () => { this._ticks = this._ticks.filter(f => f !== fn); }; }
   invalidate() { this.dirty = true; }
   $(sel) { return this.root.querySelector(sel); }
@@ -124,7 +128,7 @@ export class Scene {
     const src = notes.querySelector('.sources'); src ? src.before(d) : notes.append(d);
   }
   /** country to show first: the reader's own if they gave one */
-  get home() { return you.get()?.country || 'DEU'; }
+  get home() { return (!this._away && you.get()?.country) || 'DEU'; }
 
   tip = {
     show: (x, y, html) => { const t = this._tip ||= this.stage.appendChild(h('div', { class: 'tip' })); if (html != null) t.innerHTML = html; const w = t.offsetWidth, k = t.offsetHeight; t.style.transform = `translate(${Math.round(clamp(x - w / 2, 8, this.W - w - 8))}px,${Math.round(y - k - 16 < 6 ? y + 22 : y - k - 16)}px)`; t.classList.add('on'); },
@@ -134,24 +138,40 @@ export class Scene {
   // ---- lifecycle (called by the app)
   async mount() {
     if (this.state !== 'idle') return this._mounting;
-    this.state = 'mounting';
+    this.state = 'mounting'; const plain = this.root.innerHTML;
     return (this._mounting = (async () => {
       this.canvas = this.stage.querySelector('canvas') || this.stage.insertBefore(document.createElement('canvas'), this.stage.firstChild);
       this.canvas.setAttribute('role', 'img'); if (!this.canvas.hasAttribute('aria-label')) this.canvas.setAttribute('aria-label', this.root.querySelector('h2,h1')?.textContent || '');
-      this.g = this.canvas.getContext('2d');
+      this.g = this.canvas.getContext('2d'); this.canvas.addEventListener('contextrestored', () => { if (!this.asleep) { this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this._resized(); } });
       this.over = this.stage.querySelector('.over') || this.stage.appendChild(h('div', { class: 'over' }));
       this.theme = new Theme(this.stage); this.ui = makeUI(this); this.you = you;
       this.measure();
-      const mod = await import(new URL((this.root.dataset.module || this.id) + '.js', MODULES).href);
-      await document.fonts?.ready;
+      const url = new URL((this.root.dataset.module || this.id) + '.js', MODULES).href, again = () => import(`${url}?again=${this._tries = (this._tries || 0) + 1}`); // a browser may remember that an address failed
+      const mod = await (this._tries ? again() : import(url).catch(() => wait(1200).then(again)));
+      await Promise.race([document.fonts?.ready, wait(2500)]); // a font that hangs must not keep the picture back; it is drawn again when the font arrives
+      if (you.get()) this._away = await country(you.get().country).then(() => false, () => true); // the figures of the reader's country do not come: go on with Germany
       this.api = (await mod.default(this)) || {};
       this.$$('output').forEach(o => o.closest('[aria-live]') || o.setAttribute('aria-live', 'off')); // numbers inside sentences and sliders change many times a second; a screen reader must not announce each
       this._bindPointer();
-      this.api.resize?.();
-      you.on(p => { if (this.state === 'ready') { this._call('you', p); this.dirty = true; } });
-      this.state = 'ready'; this.dirty = true;
+      this.state = 'ready'; this._resized();
+      you.on(p => { if (this.state === 'ready') { if (this._laying) this.work(Infinity); this._call('you', p); this.dirty = true; } });
       if (this._wantStep != null) this.goto(this._wantStep);
-    })().catch(e => { this.state = 'failed'; console.error(`[${this.id}]`, e); this.stage.classList.add('failed'); }));
+      Scene.changed?.();
+    })().catch(e => { this.state = 'failed'; console.error(`[${this.id}]`, e); this._sorry(plain); }));
+  }
+  /** The chapter could not be loaded: its text stays, the stage says so. A second try starts from the untouched HTML. */
+  _sorry(plain) {
+    const again = () => { removeEventListener('online', again); this.root.innerHTML = plain; this.stage = this.root.querySelector('.stage'); this.steps = [...this.root.querySelectorAll('.step')]; this._anims = []; this._ticks = []; this._handlers = []; this._tip = this._laying = this._fillNumbers = this.W = null; this.step = -1; this.visible = false; this.state = 'idle'; Scene.changed?.(); };
+    this.stage.append(h('div', { class: 'sorry', role: 'status' }, h('p', {}, 'This picture did not arrive. The text can be read without it.'), h('button', { type: 'button', class: 'btn quiet', onclick: again }, 'Try again'))); addEventListener('online', again);
+  }
+
+  /** The chapter lays its picture out anew. Its resize() may be a generator: then it is worked off in slices, frame by frame, and nothing is drawn until it is done. */
+  _resized() { const it = this._call('resize'); this._laying = typeof it?.next === 'function' ? it : null; this.dirty = true; if (this._laying && (TEST || (this.visible && this._seen))) this.work(Infinity); }
+  /** goes on with a layout for ms milliseconds */
+  work(ms) {
+    const it = this._laying, end = performance.now() + ms; let done = false; if (!it) return;
+    try { do done = it.next().done; while (!done && performance.now() < end); } catch (e) { done = true; console.error(`[${this.id}] resize:`, e); this._err = e; }
+    if (done && this._laying === it) { this._laying = null; this.dirty = true; if (this._wantStep != null) this.goto(this._wantStep); }
   }
 
   /** canvas size, device pixels, and `box`: the part of the stage that the reading column leaves free */
@@ -168,14 +188,16 @@ export class Scene {
     if (changed) { this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr); this.g.setTransform(dpr, 0, 0, dpr, 0, 0); }
     return changed;
   }
-  resize() { if (!this.canvas) return; if (this.measure() && this.state === 'ready') { this._call('resize'); this.dirty = true; } }
-  sleep() { if (this.asleep || !this.canvas) return; this.asleep = true; this.canvas.width = this.canvas.height = 0; }
-  wake() { if (!this.asleep) return; this.asleep = false; this.measure(); this.canvas.width = Math.round(this.W * this.dpr); this.canvas.height = Math.round(this.H * this.dpr); this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this._call('resize'); this.dirty = true; }
+  resize() { if (!this.canvas) return; if (this.measure() && this.state === 'ready') this._resized(); }
+  /** far away from the reader: the canvas is given back; a chapter that keeps pictures of its own drops them in api.sleep() */
+  sleep() { if (this.asleep || !this.canvas) return; this.asleep = true; this.canvas.width = this.canvas.height = 0; this._call('sleep'); this._slept = this._laying ? '' : [this.W, this.H, this.dpr, this.box.x, this.box.w].join(); this._laying = null; this._seen = false; }
+  /** back again. The layout is still good if the window has not changed; only chapters that threw something away have to make it anew */
+  wake() { if (!this.asleep) return; this.asleep = false; this.measure(); if (this._slept !== [this.W, this.H, this.dpr, this.box.x, this.box.w].join() || this.api?.sleep) this._resized(); this.dirty = true; }
 
   /** calls one of the chapter's own functions; a mistake in one chapter must not stop the others or the page's scrolling */
-  _call(name, ...args) { try { return this.api?.[name]?.(...args); } catch (e) { const m = `${name}: ${e.message}`; if (this._err?.message !== e.message) console.error(`[${this.id}] ${name}:`, e); this._err = e; this._said = m; } }
+  _call(name, ...args) { try { const r = this.api?.[name]?.(...args); if (typeof r?.then === 'function') r.then(null, e => console.warn(`[${this.id}] ${name}: ${e.message}`)); return r; } catch (e) { const m = `${name}: ${e.message}`; if (this._err?.message !== e.message) console.error(`[${this.id}] ${name}:`, e); this._err = e; this._said = m; } }
   goto(i) {
-    this._wantStep = i; if (this.state !== 'ready' || i === this.step) return;
+    this._wantStep = i; if (this.state !== 'ready' || this._laying || i === this.step) return;
     const prev = this.step; this.step = i; this._t0 = clock.now; this.dirty = true;
     this.steps.forEach((s, k) => s.classList.toggle('on', k === i));
     this._call('step', i, prev);
@@ -183,7 +205,9 @@ export class Scene {
   show(on) { if (on === this.visible) return; this.visible = on; if (on) { this.dirty = true; this._call('enter'); } else { this.tip.hide(); this._call('leave'); } }
 
   draw(dt, now) {
-    if (this.state !== 'ready' || !this.visible || this.asleep) return;
+    if (this.state !== 'ready' || this.asleep) return;
+    if (this._laying) { this.work(this.visible ? 30 : 8); return; }
+    if (!this.visible) return; this._seen = true;
     let on = this.dirty || this._live;
     for (const a of this._anims) on = a._update(now) || on;
     for (const t of this._ticks) on = t(dt, now) || on;
@@ -198,7 +222,7 @@ export class Scene {
     const el = this.stage, P = this.pointer; let grabbed = null, sx = 0, sy = 0, moved = 0;
     const pos = e => { const r = el.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top; const p = { x, y, dx: x - P.x, dy: y - P.y, touch: e.pointerType === 'touch', target: e.target }; P.x = x; P.y = y; return p; };
     const ours = e => e.target === this.canvas || e.target === el || e.target.classList?.contains('over') || e.target.closest?.('.pass');
-    const each = (name, p) => { for (const k of this._handlers) { let r; try { r = k[name]?.(p); } catch (e) { if (this._err?.message !== e.message) console.error(`[${this.id}] pointer ${name}:`, e); this._err = e; } if (r) return r; } };
+    const each = (name, p) => { if (this._laying || this.asleep) return; for (const k of this._handlers) { let r; try { r = k[name]?.(p); } catch (e) { if (this._err?.message !== e.message) console.error(`[${this.id}] pointer ${name}:`, e); this._err = e; } if (r) return r; } };
     el.addEventListener('pointermove', e => { const p = pos(e); P.over = true; moved += Math.abs(p.dx) + Math.abs(p.dy); if (grabbed) each('drag', p); else if (ours(e)) each('move', p); else each('leave', p); this.dirty = true; });
     el.addEventListener('pointerleave', () => { P.over = false; if (!grabbed) each('leave'); this.dirty = true; });
     el.addEventListener('pointerdown', e => { if (!ours(e) || e.button > 0) return; const p = pos(e); P.down = true; sx = p.x; sy = p.y; moved = 0; grabbed = each('grab', p) || null; if (grabbed) { try { el.setPointerCapture(e.pointerId); } catch {} if (!p.touch) e.preventDefault(); } this.dirty = true; });

@@ -26,6 +26,8 @@
 //
 // The packs are written by tools/data/wpp.py, which documents what was taken from which UN file and the storage format.
 
+import { pause, atOnce, slowly } from './core.js';
+
 export const AGES = 101;                          // 0..99 and 100+
 export const FIRST = 1950, EST = 2023, LAST = 2100;
 const YEARS = LAST - FIRST + 1;
@@ -44,7 +46,10 @@ async function file(path) {
     const { readFile } = await import('node:fs/promises');
     return JSON.parse(await readFile(url.startsWith('file:') ? new URL(url) : url, 'utf8'));
   }
-  const r = await fetch(url);
+  let r; for (let i = 0; ; i++) { // a file that does not come is asked for twice more
+    r = await fetch(url).catch(e => (i < 2 ? null : Promise.reject(new Error(`Could not load data/${path} (${e.message})`)))); if (r && (r.ok || r.status < 500 || i > 1)) break;
+    await new Promise(ok => setTimeout(ok, 500 + 1500 * i));
+  }
   if (!r.ok) throw new Error(`Could not load data/${path} (HTTP ${r.status})`);
   return r.json();
 }
@@ -58,7 +63,8 @@ function once(key, make) {
 
 /** Any file in data/: load('weekly') reads data/weekly.json. Every packed array in it becomes a Float64Array (Float32Array if it
  *  was stored on a log scale). The object is shared by all callers: do not change it. */
-export const load = name => once('f:' + name, async () => unpack(await file(name.replace(/\.json$/, '') + '.json')));
+export const load = name => once('f:' + name, async () => { const o = await file(name.replace(/\.json$/, '') + '.json'); for (const k in o) { o[k] = o[k]?.b === undefined && o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) ? await parts(o[k]) : unpack(o[k]); await pause(); } return o; });
+const parts = async o => { for (const k in o) { o[k] = unpack(o[k]); await pause(); } return o; };
 
 /** {n, s, o, b, log?} -> typed array: value = u * s + o with u from base64 little-endian uint16; log: exp(u * s + o), and u = 0 is 0. */
 function unpack(o) {
@@ -267,7 +273,7 @@ function middle(year) { const t = clamp(year - FIRST, 0, YEARS - 1), i = Math.fl
  *  Keys: pop (persons, 1 July), cbr, cdr, tfr, e0, med, mig (persons), gr, q5, mac, e65, u15 and o65 (% of the population under 15, 65 and over).
  *  Units as in Country.at. Two decimals (tfr, gr three). The arrays are shared: do not change them. */
 export const indicators = () => once('all', async () => {
-  const d = await file('indicators.json'), n = d.keys.length, u = seriesTable(d.b, ...d.n), v = new Float32Array(u.length), tens = new Set(d.tens);
+  const d = await file('indicators.json'), n = d.keys.length, u = await slowly(seriesRows(d.b, ...d.n)), v = new Float32Array(u.length), tens = new Set(d.tens);
   const row = new Map(d.ids.map((id, i) => [id, i])), col = new Map(d.keys.map((k, i) => [k, i]));
   if (sum31(u) !== d.h) throw new Error('data/indicators.json is damaged');
   for (let r = 0; r < d.n[0]; r++) { const k = r % n, s = d.keys[k] === 'pop' && tens.has(d.ids[(r / n) | 0]) ? 10 : d.steps[k]; for (let i = r * YEARS; i < (r + 1) * YEARS; i++) v[i] = u[i] * s; }
@@ -402,7 +408,8 @@ function bothTable(b64, F, M, P, rows, cols) {
 }
 
 /** Rows of yearly values, each predicted from the last value or from the last two. */
-function seriesTable(b64, rows, cols) {
+const seriesTable = (...a) => atOnce(seriesRows(...a));
+function* seriesRows(b64, rows, cols) {
   const r = new Reader(b64), U = new Int32Array(rows * cols);
   for (let y = 0, i = 0; y < rows; y++) {
     const line = r.bits(1); let z1 = 0, z2 = 0;
@@ -410,6 +417,7 @@ function seriesTable(b64, rows, cols) {
       const z = x < 2 ? r.bits(r.bits(5)) : r.rice(digits((z1 + z2) >>> 2)); z2 = x < 2 ? z : z1; z1 = z;
       U[i] = (x === 0 ? 0 : x === 1 || !line ? U[i - 1] : 2 * U[i - 1] - U[i - 2]) + signed(z);
     }
+    if (y % 60 === 59) yield;
   }
   return U;
 }

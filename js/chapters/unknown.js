@@ -26,6 +26,7 @@ export default async function (ctx) {
   /** from today to a peak: leaves with today's growth and arrives level */
   const toPeak = (year, bn) => { const L = Math.max(year - NOW, 0.01), m = Math.min(slope * L, 3 * Math.max(0, bn - today)); return k => { const a = k * k * (3 - 2 * k), b = k * (1 - k) * (1 - k); return [NOW + L * k, today + (bn - today) * a + m * b]; }; };
 
+  await ctx.pause();
   const LOW = places.filter(c => c.kind !== 'aggregate' && all.at(c.id, 'pop', 2023) > 1e6).map(c => {
     let from = 0; for (let y = 1950; y <= 2023 && !from; y++) if (all.at(c.id, 'tfr', y) < 1.5) from = y;
     return from && { id: c.id, name: c.name, from, n: 2023 - from, tfr: Array.from({ length: 2024 - from }, (_, i) => all.at(c.id, 'tfr', from + i)), med: Array.from({ length: 2024 - from }, (_, i) => all.at(c.id, 'med', from + i)), last: all.at(c.id, 'tfr', 2100) };

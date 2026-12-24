@@ -13,6 +13,8 @@ export const ICON = {
   pause: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="1.5" width="4" height="13" rx="1.2"/><rect x="9.5" y="1.5" width="4" height="13" rx="1.2"/></svg>',
   again: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2A5.8 5.8 0 1 0 13.8 8h-2.2A3.6 3.6 0 1 1 8 4.4v2.3l4.1-3.4L8 0z"/></svg>',
 };
+/** A chapter that has to load something for a new choice returns a promise. If the figures do not come, `back` puts the control right again and says so. */
+const careful = (p, el, back) => { if (typeof p?.then !== 'function') return; const said = el.querySelector('.missed'); p.then(() => said?.remove(), e => { console.warn(e.message); back?.(); said || el.append(h('p', { class: 'missed', role: 'status' }, 'The figures did not arrive. Please try again.')); }); };
 const slug = s => String(s).toLowerCase().replace(/<[^>]*>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32);
 
 let countryList = null;
@@ -59,15 +61,15 @@ export function makeUI(scene) {
         note.open = false; title.textContent = odd ? 'A word of caution about these figures' : 'From a model, not a count';
         note.replaceChildren(title, ...[odd && c.caution.text, model && 'The UN has no usable count of deaths by age here. It estimates them with a model, mostly from the risk of dying before the fifth birthday and between 15 and 60.'].filter(Boolean).map(t => h('p', {}, t))); el.append(note);
       };
-      s.addEventListener('change', () => { v = s.value; warn(); on?.(v); poke(); });
-      const ready = fillCountries(s, value, aggregates).then(() => { s.value = v; warn(); });
+      s.addEventListener('change', () => { const was = v; v = s.value; warn(); careful(on?.(v), el, () => { if (s.value === v) { s.value = v = was; warn(); on?.(was)?.catch?.(() => {}); } }); poke(); });
+      const ready = fillCountries(s, value, aggregates).then(() => { s.value = v; warn(); }).catch(() => {});
       return { el, input: s, ready, get value() { return v; }, set(x, fire = false) { v = x; s.value = x; warn(); if (fire) { on?.(x); poke(); } } };
     },
     /** any short list. {label, options: [[value, text], ...], value, on} */
     select(parent, { label, options, value, on }) {
       const i = id(label), s = h('select', { id: i }, options.map(([v, t]) => h('option', { value: v, selected: v === value }, t)));
-      s.addEventListener('change', () => { on?.(s.value); poke(); });
       const el = h('div', { class: 'ctl' }, h('label', { for: i }, label), s); parent.append(el);
+      s.addEventListener('change', () => { careful(on?.(s.value), el); poke(); });
       return { el, input: s, get value() { return s.value; }, set(v, fire = false) { s.value = v; if (fire) { on?.(v); poke(); } } };
     },
     toggle(parent, { label, value = false, on }) {

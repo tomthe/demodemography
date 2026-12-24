@@ -8,6 +8,14 @@ export const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
 export const sum = a => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s; };
 export const range = (a, b, step = 1) => { const r = []; for (let v = a; step > 0 ? v < b - 1e-9 : v > b + 1e-9; v += step) r.push(+v.toFixed(10)); return r; };
 
+let slice = -1e9; const FROZEN = typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');   // tests step the clock themselves and want everything at once
+/** `await pause()` between two pieces of a long calculation: after every 12 ms of work the browser gets a turn to paint and to answer. */
+export async function pause() { if (FROZEN || performance.now() - slice < 12) return; await (globalThis.scheduler?.yield ? scheduler.yield() : new Promise(r => setTimeout(r))); slice = performance.now(); }
+
+/** A long calculation written as a generator that yields between its pieces: `atOnce(calc())` runs it in one go, `await slowly(calc())` lets the page breathe in between. */
+export const atOnce = it => { for (;;) { const s = it.next(); if (s.done) return s.value; } };
+export const slowly = async it => { for (;;) { await pause(); const s = it.next(); if (s.done) return s.value; } };
+
 export const ease = {
   linear: t => t,
   in: t => t * t * t,

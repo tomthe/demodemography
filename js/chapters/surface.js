@@ -4,7 +4,7 @@
 // them, through the same matrix. The land lies flat as a map, stands up, is flooded, turns from one country into another, and can be cut along
 // a year, an age or a birth year: the slice comes out and is the ordinary curve. Without WebGL the camera stays above the map, and only the slices stand up.
 
-import { clamp, lerp, smooth, ease, fmt, oklch, parseColor, text, line, dot, curve, area, block, callout, ageGradient, ageStrip, h, data } from '../kit/index.js';
+import { atOnce, slowly, clamp, lerp, smooth, ease, fmt, oklch, parseColor, text, line, dot, curve, area, block, callout, ageGradient, ageStrip, h, data } from '../kit/index.js';
 
 const X0 = 1751, AGES = 101, TALL = 96;                    // world units: x = years since 1751, y = 0..TALL, z = -age * S
 const LO = 4e-5, DECADES = Math.log10(0.7 / LO);           // the death rates at the bottom and at the top of the land
@@ -15,32 +15,32 @@ const SUN = [-0.8, 0.6];                                   // where the light co
 
 /** Death rates from deaths D and person-years E. Where only a handful of people died, chance alone would raise mountains, so these cells are pooled
  *  with the ages beside them, and with the years beside them where that is not enough. Ages 0 to 3 change too fast to be pooled with others. */
-function pool(D, E, n) {
+function* pool(D, E, n) {
   const near = new Float64Array(D.length), G = s => Array.from({ length: Math.ceil(s * 2) + 1 }, (_, i) => Math.exp((-0.5 * i * i) / (s * s)));
-  for (let i = 0; i < n; i++) for (let j = 0; j < AGES; j++) { let d = 0, c = 0; for (let y = Math.max(0, i - 1); y <= Math.min(n - 1, i + 1); y++) for (let a = Math.max(0, j - 2); a <= Math.min(100, j + 2); a++) { d += D[y * AGES + a]; c++; } near[i * AGES + j] = 2500 / Math.max(0.5, j < 4 ? D[i * AGES + j] : d / c); }
-  const pass = (d, e, width, step, lo, hi) => { const d1 = new Float64Array(d.length), e1 = new Float64Array(d.length); for (let k = 0; k < d.length; k++) { const s = width(k), w = s > 0.3 ? G(s) : [1], [a, b] = [lo(k), hi(k)]; let x = 0, y = 0; for (let q = 1 - w.length; q < w.length; q++) if (q >= a && q <= b) { const g = w[Math.abs(q)]; x += g * d[k + q * step]; y += g * e[k + q * step]; } d1[k] = x; e1[k] = y; } return [d1, e1]; };
+  for (let i = 0; i < n; i++, i % 24 || (yield)) for (let j = 0; j < AGES; j++) { let d = 0, c = 0; for (let y = Math.max(0, i - 1); y <= Math.min(n - 1, i + 1); y++) for (let a = Math.max(0, j - 2); a <= Math.min(100, j + 2); a++) { d += D[y * AGES + a]; c++; } near[i * AGES + j] = 2500 / Math.max(0.5, j < 4 ? D[i * AGES + j] : d / c); }
+  const pass = function* (d, e, width, step, lo, hi) { const d1 = new Float64Array(d.length), e1 = new Float64Array(d.length); for (let k = 0; k < d.length; k++, k % 2400 || (yield)) { const s = width(k), w = s > 0.3 ? G(s) : [1], [a, b] = [lo(k), hi(k)]; let x = 0, y = 0; for (let q = 1 - w.length; q < w.length; q++) if (q >= a && q <= b) { const g = w[Math.abs(q)]; x += g * d[k + q * step]; y += g * e[k + q * step]; } d1[k] = x; e1[k] = y; } return [d1, e1]; };
   const age = k => k % AGES, yr = k => (k / AGES) | 0;
-  const [d, e] = pass(...pass(D, E, k => (age(k) < 4 ? 0 : clamp(0.4 * (near[k] - 0.4), 0, 4.5)), 1, k => Math.min(0, 4 - age(k)), k => 100 - age(k)), k => clamp(0.4 * (near[k] / (age(k) < 4 ? 1 : 9) - 0.8), 0, 3), AGES, k => -yr(k), k => n - 1 - yr(k));
+  const [d, e] = yield* pass(...yield* pass(D, E, k => (age(k) < 4 ? 0 : clamp(0.4 * (near[k] - 0.4), 0, 4.5)), 1, k => Math.min(0, 4 - age(k)), k => 100 - age(k)), k => clamp(0.4 * (near[k] / (age(k) < 4 ? 1 : 9) - 0.8), 0, 3), AGES, k => -yr(k), k => n - 1 - yr(k));
   // what is left of the ripples between neighbouring ages is smoothed as long as it is small; cliffs stay
   const y = Float32Array.from(d, (v, k) => hOf(v / e[k])), out = y.slice();
-  for (let k = 0; k < y.length; k++) { const j = age(k); if (j < 6) continue; let s = 0, w = 0; for (let q = -4; q <= 4; q++) if (j + q > 4 && j + q < AGES) { const g = Math.exp((-q * q) / 7 - ((y[k + q] - y[k]) / 0.035) ** 2); s += g * y[k + q]; w += g; } out[k] = s / w; }
+  for (let k = 0; k < y.length; k++, k % 6000 || (yield)) { const j = age(k); if (j < 6) continue; let s = 0, w = 0; for (let q = -4; q <= 4; q++) if (j + q > 4 && j + q < AGES) { const g = Math.exp((-q * q) / 7 - ((y[k + q] - y[k]) / 0.035) ** 2); s += g * y[k + q]; w += g; } out[k] = s / w; }
   return out;
 }
 
 /** One landscape. `what`: 'mx' (risk of dying) or 'pop' (share of the population); sex 'b', 'f', 'm'; S = depth of a year of age.
  *  Besides the heights it holds what the light needs: slopes, how high the horizon stands towards the sun (shadows), how open the sky is (dents). */
-function relief(c, id, what, sex, S) {
+function* relief(c, id, what, sex, S) {
   const first = c.years ? c.years[0] : 1950, n = (c.hmdTo || data.EST) - first + 1, t0 = first - X0, D = new Float64Array(n * AGES), E = new Float64Array(n * AGES), N = [];
-  for (let i = 0; i < n; i++) { const m = c.mx(first + i, sex), p = c.pop(first + i, sex); N[i] = p.reduce((a, b) => a + b, 0); for (let a = 0; a < AGES; a++) { E[i * AGES + a] = p[a]; D[i * AGES + a] = m[a] * p[a]; } }
+  for (let i = 0; i < n; i++, i % 40 || (yield)) { const m = c.mx(first + i, sex), p = c.pop(first + i, sex); N[i] = p.reduce((a, b) => a + b, 0); for (let a = 0; a < AGES; a++) { E[i * AGES + a] = p[a]; D[i * AGES + a] = m[a] * p[a]; } }
   let y, lines, ticks;                                     // lines [k, k0]: a contour runs wherever k * height + k0 is a whole number; ticks: their names
-  if (what === 'mx') { y = c.hmdTo ? pool(D, E, n) : Float32Array.from(D, (d, k) => hOf(E[k] ? d / E[k] : c.mx(first + ((k / AGES) | 0), sex)[k % AGES])); lines = [DECADES, Math.log10(LO)]; ticks = [1e-4, 1e-3, 1e-2, 1e-1].map(m => [hOf(m), '1 in ' + fmt.int(1 / m)]); }
+  if (what === 'mx') { y = c.hmdTo ? yield* pool(D, E, n) : Float32Array.from(D, (d, k) => hOf(E[k] ? d / E[k] : c.mx(first + ((k / AGES) | 0), sex)[k % AGES])); lines = [DECADES, Math.log10(LO)]; ticks = [1e-4, 1e-3, 1e-2, 1e-1].map(m => [hOf(m), '1 in ' + fmt.int(1 / m)]); }
   else { const s = Float32Array.from(E, (p, k) => p / N[(k / AGES) | 0]), max = s.reduce((a, b) => Math.max(a, b), 0), top = 0.72 / max, d = max > 0.035 ? 0.01 : 0.005; y = s.map(v => v * top); lines = [1 / d / top, 0]; ticks = Array.from({ length: Math.floor(max / d) }, (_, i) => [(i + 1) * d * top, fmt.pct((i + 1) * d, d < 0.01 ? 1 : 0)]); }
   // the light: every point looks along a few rays; the table gets a margin of nothing so that no ray has to ask where the land ends
   const P = 64, w = AGES + 2 * P, H = new Float32Array((n + 2 * P) * w).fill(-9), hz = new Float32Array(n * AGES).fill(-1), open = new Float32Array(n * AGES), ray = new Float32Array(n * AGES), px = new Float32Array(n * AGES * 4);
   for (let i = 0; i < n; i++) H.set(y.subarray(i * AGES, (i + 1) * AGES), (i + P) * w + P);
   const look = (dx, dz, s, out) => { const di = Math.round(dx * s), dj = -Math.round((dz * s) / S), o = di * w + dj, k1 = TALL / Math.hypot(di, dj * S); for (let i = 0, k = 0; i < n; i++) for (let j = 0, q = (i + P) * w + P; j < AGES; j++, k++, q++) { const g = (H[q + o] - H[q]) * k1; if (g > out[k]) out[k] = g; } };
-  for (const s of [1.2, 2, 3, 4, 6, 8, 11, 15, 21, 29, 40, 56, 78]) look(...SUN, s, hz);
-  for (let q = 0; q < 8; q++) { ray.fill(0); for (const s of [2, 4, 8, 16, 28]) look(Math.cos((q * Math.PI) / 4), Math.sin((q * Math.PI) / 4), s, ray); for (let k = 0; k < open.length; k++) open[k] += 0.125 / (1 + ray[k] * ray[k]); }
+  for (const s of [1.2, 2, 3, 4, 6, 8, 11, 15, 21, 29, 40, 56, 78]) { look(...SUN, s, hz); yield; }
+  for (let q = 0; q < 8; q++) { ray.fill(0); for (const s of [2, 4, 8, 16, 28]) look(Math.cos((q * Math.PI) / 4), Math.sin((q * Math.PI) / 4), s, ray); yield; for (let k = 0; k < open.length; k++) open[k] += 0.125 / (1 + ray[k] * ray[k]); }
   for (let i = 0, k = 0; i < n; i++) for (let j = 0; j < AGES; j++, k++) { const l = i ? k - AGES : k, r = i < n - 1 ? k + AGES : k, d = j ? k - 1 : k, u = j < 100 ? k + 1 : k; px.set([y[k], ((y[r] - y[l]) * TALL * AGES) / (r - l), ((y[u] - y[d]) * TALL) / (u - d) / S, open[k]], k * 4); }
   return { id, name: c.the || c.name, what, sex, first, last: first + n - 1, n, t0, t1: t0 + n, y, lines, ticks, px, hz,
     /** height at any time and age (cell centres lie at whole numbers + 1/2) */
@@ -143,7 +143,10 @@ export default async function (ctx) {
   const places = { SWE: await data.sweden() }, S = () => (ctx.compact ? 2.1 : 1.6);
 
   // ---------------------------------------------------------------- landscapes, made when needed
-  const lands = {}, make = (id, what, sex) => (lands[[id, what, sex, S()]] ??= relief(places[id], id, what, sex, S()));
+  const lands = {}, make = (id, what, sex) => (lands[[id, what, sex, S()]] ??= atOnce(relief(places[id], id, what, sex, S())));
+  /** the same in small pieces, one step before it is needed */
+  const ahead = async (id, what, sex) => { const k = [id, what, sex, S()]; places[id] ||= await (id === 'FRA' ? data.france() : data.country(id)); if (lands[k]) return; const l = await slowly(relief(places[id], id, what, sex, k[3])); lands[k] ??= l; };
+  await ahead('SWE', 'mx', 'b');
   let A = make('SWE', 'mx', 'b'), B = null, goal = A, asked = '';      // A stands on the stage, B rolls over it like a wave from left to right, goal is where it ends
   const v = ctx.values({ yaw: 0, pitch: Math.PI / 2, persp: 0, zoom: 1, wide: 0, tx: 0, ty: 0, tz: 0, cx: 0, cy: 0, scan: 0, up: 0, tint: 0, sun: 7, sea: -0.02, shore: 0, wave: 0, rise: 1, head: 0, crop: 0, liftA: 0, atA: 1773, liftB: 0, atB: 1918 });
   const rest = (o, how) => { for (const k in o) if (v.target(k) === o[k] && v[k] !== o[k]) v.set({ [k]: v[k] }); return v.to(o, how); };   // `to` alone would keep the old pace of a value that is already on its way
@@ -157,6 +160,7 @@ export default async function (ctx) {
   async function show([id, what, sex], fly, dur = 2200) {
     const key = (asked = id + what + sex);
     if (!places[id]) { const c = await (id === 'FRA' ? data.france() : data.country(id)); places[id] = c; if (asked !== key) return; }
+    if (!lands[[id, what, sex, S()]]) { await ahead(id, what, sex); if (asked !== key) return; }
     const t = make(id, what, sex); if (dur) become(t, dur); else { A = goal = t; B = next = null; v.set({ rise: 1 }); } rest(view(ctx.step), fly); ctx.invalidate(); ctx._fillNumbers?.();
   }
   /** first and last edge of the land. Where the new land is shorter the wave takes the surplus with it, where it is longer it grows out of the edge */
@@ -379,7 +383,7 @@ export default async function (ctx) {
   const hint = ctx.add('div', { class: 'hint', hidden: true }, 'drag to turn the land');
 
   // ---------------------------------------------------------------- the reader's controls
-  const box = ctx.controls(), again = () => { bounds(); show([play.id, play.what, play.sex], { dur: 1400 }, 1600); };
+  const box = ctx.controls(), again = () => { bounds(); return show([play.id, play.what, play.sex], { dur: 1400 }, 1600); };
   const span = () => { const c = places[play.id], y0 = c?.years ? c.years[0] : 1950, y1 = c?.hmdTo || data.EST; return play.kind === 'age' ? [0, 100] : play.kind === 'year' ? [y0, y1] : [y0 - 80, y1 - 5]; };
   function bounds() { const [lo, hi] = span(), k = play.kind; play.at[k] = clamp(play.at[k], lo, hi); where.bounds(lo, hi); where.set(play.at[k]); where.el.querySelector('label span').textContent = { age: 'Age', year: 'Year', born: 'Year of birth' }[k]; if (held?.kind === k) rest({ [held.at]: play.at[k] }, { dur: 200, ease: 'out' }); }
   const task = () => goal.id === 'SWE' && goal.what === 'mx' && held?.kind === 'age'; let solved = false;
@@ -387,7 +391,7 @@ export default async function (ctx) {
   const where = ui.range(box, { label: 'Age', min: 0, max: 100, step: 1, value: play.at.age, on: x => { play.at[play.kind] = x; if (held) rest({ [held.at]: x }, { dur: 200, ease: 'out' }); } });
   const what = ui.choice(box, { label: noGL ? 'Brightness shows' : 'Height shows', options: [['mx', 'risk of dying'], ['pop', 'people']], value: play.what, on: x => { play.what = x; again(); } });
   const who = ui.choice(box, { label: 'Of', options: [['b', 'everyone'], ['f', 'women'], ['m', 'men']], value: play.sex, on: x => { play.sex = x; again(); } });
-  const land0 = ui.country(box, { label: 'Country', value: play.id, about: 'deaths', on: id => { play.id = id; again(); } });
+  const land0 = ui.country(box, { label: 'Country', value: play.id, about: 'deaths', on: id => { play.id = id; return again(); } });
   const pair = box.appendChild(h('div', { class: 'pair' })), aim = () => rest(view(ctx.step), { dur: 200, ease: 'out' });
   const turn = ui.range(pair, { label: 'Turn', min: -80, max: 80, step: 1, value: play.turn, format: x => fmt.num(x, 0) + '°', on: x => { play.turn = x; aim(); } });
   const tilt = ui.range(pair, { label: 'Tilt', min: 12, max: 90, step: 1, value: play.tilt, format: x => (x >= 90 ? 'from above' : x + '°'), on: x => { play.tilt = x; aim(); } });
@@ -424,8 +428,8 @@ export default async function (ctx) {
   data.france().then(c => { places.FRA ??= c; women = born(c, 1894, 'f'); ctx.invalidate(); });
 
   return {
-    resize() {
-      ({ W, H, box: b } = ctx); const as = t => t && make(t.id, t.what, t.sex); A = as(A); B = as(B); goal = as(goal); next = as(next);          // the land is deeper in the narrow layout
+    *resize() {
+      ({ W, H, box: b } = ctx); const all = [A, B, goal, next]; for (const t of all) if (t && !lands[[t.id, t.what, t.sex, S()]]) lands[[t.id, t.what, t.sex, S()]] = yield* relief(places[t.id], t.id, t.what, t.sex, S()); [A, B, goal, next] = all.map(t => t && make(t.id, t.what, t.sex));          // the land is deeper in the narrow layout
       v.set(view(ctx.step)); ctx.place(hint, { left: b.x + 6, bottom: ctx.compact ? 6 : 26 });
     },
     leave() { land?.free(); land = null; },
@@ -433,7 +437,7 @@ export default async function (ctx) {
     step(i, prev) {
       const up = +(i > 0 && !noGL), first = prev === 0 && i === 1, late = first ? (v.scan < 1 ? 450 : 150) : 0, other = surfaceOf(i)[1] !== goal.what && prev >= 0 ? 900 : 0; nudge.yaw = nudge.pitch = 0;
       if (i === 0 && prev < 0) v.set({ scan: 0 }).to({ scan: 1 }, { dur: 10500, ease: 'linear' }); else rest({ scan: 1 }, { dur: 450 });
-      ctx.describe(SAYS[i] || FIRST);
+      ctx.describe(SAYS[i] || FIRST); if (i > 2 && i < LAST) ahead(...surfaceOf(i + 1)).catch(() => {});
       show(surfaceOf(i), { dur: prev < 0 ? 0 : other ? 2300 : first ? 2000 : 1700, delay: late }, prev < 0 ? 0 : 2200); rest({ head: +(i === LAST) }, { dur: 700 });
       rest({ up }, { dur: up ? 2400 : 1100, delay: late * 1.5 }); rest({ tint: up, sun: up ? 30 : 7 }, { dur: up ? 2100 : 900, delay: late * 1.5 });
       rest({ sea: i === 2 ? hOf(0.01) : -0.02, shore: +(i === 2) }, { dur: i === 2 ? 2600 : 900 }); rest({ crop: i === 6 ? 139 : 0 }, { dur: 1400 });

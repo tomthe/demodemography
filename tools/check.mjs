@@ -19,7 +19,7 @@ for (const f of readdirSync(join(ROOT, 'src/chapters')).filter(f => f.endsWith('
   const rule = (re, why, where = plain) => { for (const m of where.matchAll(re)) bad.push(`${id}: ${why}: "${where.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, ' ').trim()}"`); };
   rule(/—|&mdash;/g, 'em dash'); rule(/[a-z”)]!/g, 'exclamation mark'); rule(/\b(imagine|let’s|let's|delve|fascinating|crucial|simply put)\b/gi, 'word to avoid'); rule(/[a-z]'[a-z]/g, 'straight apostrophe'); rule(/\s"\w|\w"\s/g, 'straight quotation mark'); rule(/\b(TODO|TBD|XXX|lorem)\b/g, 'leftover');
   rule(/\b(color|behavior|center|labor|neighbor|analyz\w+|aging)\b/g, 'American spelling', prose.replace(/<details class="sources">[\s\S]*?<\/details>/g, ' ').replace(/<[^>]+>/g, ' '));
-  if (/<section class="chapter/.test(html)) { for (const [re, why] of [[/data-toc=/, 'no data-toc'], [/<canvas[^>]*aria-label="[^"]{20,}"/, 'canvas without a proper aria-label'], [/class="keep"/, 'no sentence to remember'], [/class="sources"/, 'no sources']]) if (!re.test(html)) bad.push(`${id}: ${why}`); const words = plain.split(/\s+/).length; note.push(`${id} ${words} words`); }
+  if (/<section class="chapter[^>]* data-ch=/.test(html)) { for (const [re, why] of [[/data-toc=/, 'no data-toc'], [/<canvas[^>]*aria-label="[^"]{20,}"/, 'canvas without a proper aria-label'], [/class="keep"/, 'no sentence to remember'], [/class="sources"/, 'no sources']]) if (!re.test(html)) bad.push(`${id}: ${why}`); const words = plain.split(/\s+/).length; note.push(`${id} ${words} words`); }
 }
 
 // ---------------------------------------------------------------- the page
@@ -36,7 +36,7 @@ await Promise.all(sizes.map(async size => {
     for (let s = 0; s < n; s++) {
       where = `${id} step ${s}`; const info = await p.evaluate(([id, s]) => window.__page.goto(id, s), [id, s]); if (info?.state !== 'ready') { bad.push(`[${size}] ${where}: scene is ${info?.state}`); continue; }
       await p.evaluate(ms => window.__page.advance(ms), opt.quick ? 600 : 2600);
-      const r = await p.evaluate(id => { const root = window.__page.scenes.find(s => s.id === id).root, c = root.querySelector('canvas'), out = []; if (c) { let blank = true; if (c.getContext('2d')) { const k = document.createElement('canvas'); k.width = k.height = 48; const g = k.getContext('2d'); g.drawImage(c, 0, 0, 48, 48); const d = g.getImageData(0, 0, 48, 48).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 8) { blank = false; break; } } else blank = false; if (blank) out.push('empty canvas'); }
+      const r = await p.evaluate(id => { const root = window.__page.scenes.find(s => s.id === id).root, c = root.querySelector('canvas'), out = []; if (c) { let blank = true; if (c.getContext('2d')) { const k = document.createElement('canvas'); k.width = k.height = 300; const g = k.getContext('2d'); g.drawImage(c, 0, 0, 300, 300); const d = g.getImageData(0, 0, 300, 300).data; /* (a smaller copy loses thin lines) */ for (let i = 3; i < d.length; i += 4) if (d[i] > 8) { blank = false; break; } } else blank = false; if (blank) out.push('empty canvas'); }
         for (const o of root.querySelectorAll('[data-out]')) if (!o.textContent.trim() || /NaN|undefined|Infinity/.test(o.textContent)) out.push(`output ${o.dataset.out} is "${o.textContent}"`);
         const w = document.documentElement; if (w.scrollWidth > w.clientWidth + 1) out.push(`page is wider than the screen: ${w.scrollWidth} > ${w.clientWidth}`); return out; }, id);
       for (const m of r || []) bad.push(`[${size}] ${where}: ${m}`);

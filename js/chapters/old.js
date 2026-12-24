@@ -199,8 +199,8 @@ export default async function (ctx) {
     const hist = history(world), skip = ctx.phone ? 2 : 1, R = dotR(), solid = Math.min(END, Math.floor(v.front - SOFT)), n = solid - FIRST + 1, now = EST - FIRST, xy = key => i => [X(FIRST + i), high(hist[i][key])];
     const column = (g, y, s) => { const q = hist[y - FIRST], a = (q.ages ||= agesOf(q.pop)); for (let i = 0; i < N; i++) { const over = N - 0.5 - i, m = over < q.by15 ? 1 : over < q.by65 ? 0.9 : 0.8; g.globalAlpha = m; dot(g, X(y), Y(i), R * s * m * (y > EST ? 0.75 : 1), theme.age(a[i])); } g.globalAlpha = 1; };
     if (!carpet) { carpet = document.createElement('canvas'); carpet.width = ctx.canvas.width; carpet.height = ctx.canvas.height; carpet.g = carpet.getContext('2d'); carpet.g.scale(ctx.dpr, ctx.dpr); carpet.next = FIRST; } // finished columns are kept as a picture
-    for (; carpet.next <= solid; carpet.next += skip) column(carpet.g, carpet.next, 1);
-    if (n > 0) { const w = Math.min(carpet.width, Math.ceil((X(solid) + (X(1951) - X(1950)) / 2) * ctx.dpr)); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(carpet, 0, 0, w, carpet.height, 0, 0, w, carpet.height); g.restore(); }
+    for (const t = performance.now() + 14; carpet.next <= solid && performance.now() < t; carpet.next += skip) column(carpet.g, carpet.next, 1); if (carpet.next <= solid) ctx.invalidate(); // after a jump the rest follows in the next frames
+    if (n > 0) { const w = Math.min(carpet.width, Math.ceil((X(Math.min(solid, carpet.next - 1)) + (X(1951) - X(1950)) / 2) * ctx.dpr)); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(carpet, 0, 0, w, carpet.height, 0, 0, w, carpet.height); g.restore(); }
     for (let y = Math.max(FIRST, solid + 1); y <= Math.min(END, v.front); y++) if ((y - FIRST) % skip === 0) column(g, y, ease.out(clamp((v.front - y) / SOFT)));
     if (n < 2) return;
 
@@ -335,5 +335,5 @@ export default async function (ctx) {
     drag: p => { const x = (Math.abs(p.x - cx) - gut) / k; st.ruler === 'end' ? bars.end.set(Math.round(EDGE - x), true) : bars.birth.set(Math.round(x), true); },
   });
 
-  return { step, frame, resize, you: async () => { await get(ctx.home); choose(start()); play(); } };
+  return { step, frame, resize, sleep() { carpet = null; }, you: async () => { await get(ctx.home); choose(start()); play(); } };
 }

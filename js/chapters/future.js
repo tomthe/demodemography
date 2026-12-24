@@ -3,7 +3,7 @@
 // into the empty layer at the bottom (down). Then the sum of all machines, 200 runs with random rates, the UN's old projections, and a machine to play with.
 // Filled dots were born before START, rings after it. The machine counts people on 1 January; totals that are quoted are the UN's for 1 July.
 
-import { clamp, lerp, ease, smooth, sum, range, linear, fmt, text, line, dot, curve, data, demog } from '../kit/index.js';
+import { pause, clamp, lerp, ease, smooth, sum, range, linear, fmt, text, line, dot, curve, data, demog } from '../kit/index.js';
 
 const START = 2025, END = 2100, TURNS = 15, SEXES = [['m', -1], ['f', 1]], RUNS = 200;
 const MISS = [[0, 3], [5, 4.8], [30, 17]];            // years ahead and average error in per cent of a projection for a single country (National Research Council 2000)
@@ -11,12 +11,12 @@ const NAMED = { IRN: 'Iran', BGD: 'Bangladesh', NGA: 'Nigeria', CHN: 'China', DE
 
 const bn = (v, d = 1) => fmt.num(v / 1e9, d), nice = x => { const p = 10 ** Math.floor(Math.log10(x)), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
 /** the UN's rates for every year from START to END in the form demog.project1 takes; like the UN, it lets migrants arrive at the end of the year */
-const ratesOf = c => range(START, END + 1).map(y => ({ ...c.rates(y), early: 0 }));
+const ratesOf = async c => { const R = []; for (let y = START; y <= END; y++) { await pause(); R.push({ ...c.rates(y), early: 0 }); } return R; };
 const startOf = c => ({ f: c.pop1(START, 'f'), m: c.pop1(START, 'm') });
 
 /** Turns of five years, in persons: how many of each layer begin, come and die. Entry i is the layer that ends up in row i; entry 0 are the children born during the turn */
-function turnsOf(c) {
-  const R = ratesOf(c), P = demog.projectYears(startOf(c), START, 5 * TURNS, y => R[y - START]);
+async function turnsOf(c) {
+  const R = await ratesOf(c); await pause(); const P = demog.projectYears(startOf(c), START, 5 * TURNS, y => R[y - START]);
   return range(0, TURNS).map(t => {
     const a = 5 * t, T = { from: P[a].total, births: 0, mothers: new Float64Array(21) };
     for (let i = a; i < a + 5; i++) { T.births += P[i + 1].births; R[i].asfr.forEach((f, x) => (T.mothers[Math.min(20, Math.floor(x / 5))] += (f * (P[i].f[x] + P[i + 1].f[x])) / 2)); }
@@ -50,13 +50,13 @@ function inDots(turns, per) {
 
 /** The world RUNS times, each time with its own luck: births per woman and life expectancy wander inside the UN's 95% ranges, and people survive and give
  *  birth as in demog.project1, written out in one loop because it runs 15,000 times. A run that is high tends to stay high (phi) */
-function luck(c, I) {
-  const r = demog.rng(10), n = 101, years = END - START, R = ratesOf(c).slice(0, years), at = (k, b, y) => bound(I, 0, k, b, y);
+async function luck(c, I) {
+  const r = demog.rng(10), n = 101, years = END - START, R = (await ratesOf(c)).slice(0, years), at = (k, b, y) => bound(I, 0, k, b, y);
   // survival by age for the UN's rates, and how much it changes for one more year of life expectancy; the change is worked out for four years and blended between them
   const life = (mx, s) => demog.lifeTable(mx, { sex: s }), S = lt => Float64Array.from({ length: n + 1 }, (_, x) => (x ? (x < n - 1 ? lt.Lx[x] / lt.Lx[x - 1] : lt.Tx[n - 1] / lt.Tx[n - 2]) : lt.Lx[0])); // [0] = newborns, [n] = 100 and over
-  const table = SEXES.map(([s]) => { const mx = i => R[i][s === 'f' ? 'mxF' : 'mxM'], plain = R.map((_, i) => S(life(mx(i), s))), more = [0, 25, 50, 74].map(i => S(life(demog.mortalityForE0(mx(i), life(mx(i), s).e0 + 2, s), s)).map((v, x) => (v - plain[i][x]) / 2));
-    return plain.map((p, i) => { const k = Math.min(i / 25, 2.999), j = Math.floor(k); return { p, d: p.map((_, x) => lerp(more[j][x], more[j + 1][x], k - j)) }; }); });
-  return range(0, RUNS).map(() => {
+  const table = []; for (const [s] of SEXES) { await pause(); const mx = i => R[i][s === 'f' ? 'mxF' : 'mxM'], plain = R.map((_, i) => S(life(mx(i), s))), more = []; await pause(); for (const i of [0, 25, 50, 74]) { more.push(S(life(demog.mortalityForE0(mx(i), life(mx(i), s).e0 + 2, s), s)).map((v, x) => (v - plain[i][x]) / 2)); await pause(); }
+    table.push(plain.map((p, i) => { const k = Math.min(i / 25, 2.999), j = Math.floor(k); return { p, d: p.map((_, x) => lerp(more[j][x], more[j + 1][x], k - j)) }; })); }
+  const out = [], once = () => {
     let zf = demog.normal(r), zl = demog.normal(r), pop = SEXES.map(([s]) => Float64Array.from(c.pop1(START, s))), kids, years0; const total = [sum(pop[0]) + sum(pop[1])];
     for (let i = 0; i < years; i++) {
       const y = START + i, T = c.at('tfr', y), E = c.at('e0', y), q = R[i]; if (i) { zf = 0.98 * zf + Math.sqrt(1 - 0.98 ** 2) * demog.normal(r); zl = 0.99 * zl + Math.sqrt(1 - 0.99 ** 2) * demog.normal(r); }
@@ -67,15 +67,17 @@ function luck(c, I) {
       pop = next; total.push(sum(pop[0]) + sum(pop[1]));
     }
     return { total, kids, life: years0, med: demog.medianAge(pop[0].map((v, x) => v + pop[1][x])) };
-  });
+  };
+  for (let i = 0; i < RUNS; i++) { out.push(once()); await pause(); } return out;
 }
 /** The machine for one country with three levers. kids: children per woman more than the UN has, phased in over ten years; life: years of life expectancy
  *  more in 2100, growing in a straight line; come: net arrivals more in every year, half of them women, at the ages at which people usually move */
 const GAINS = [-10, -5, 0, 5, 10, 15, 20, 25], PULL = Array.from(demog.rogersCastro(101), v => v / 2);
-function machineOf(c) {
-  const R = ratesOf(c), start = startOf(c), life = (mx, s) => demog.lifeTable(mx, { sex: s }), mx = (i, s) => R[i][s === 'f' ? 'mxF' : 'mxM'];
+async function machineOf(c) {
+  const R = await ratesOf(c), start = startOf(c), life = (mx, s) => demog.lifeTable(mx, { sex: s }), mx = (i, s) => R[i][s === 'f' ? 'mxF' : 'mxM'];
   // moving 150 sets of death rates to a new life expectancy is slow, so the change is worked out for four years and eight gains and blended between them
-  const bend = SEXES.map(([s]) => [0, 25, 50, 75].map(i => { const e = life(mx(i, s), s).e0; return GAINS.map(g => Array.from(demog.mortalityForE0(mx(i, s), e + g, s), (v, x) => Math.log(v / mx(i, s)[x]) || 0)); }));
+  const bend = []; for (const [s] of SEXES) { const four = []; for (const i of [0, 25, 50, 75]) { await pause(); const e = life(mx(i, s), s).e0; four.push(GAINS.map(g => Array.from(demog.mortalityForE0(mx(i, s), e + g, s), (v, x) => Math.log(v / mx(i, s)[x]) || 0))); } bend.push(four); }
+  await pause();
   const plain = R.map((_, i) => SEXES.map(([s]) => life(mx(i, s), s)));
   const tables = gain => !gain ? plain : R.map((_, i) => SEXES.map(([s], q) => { const g = (gain * i) / 75, j = clamp(Math.floor(g / 5) + 2, 0, GAINS.length - 2), k = (g - GAINS[j]) / 5, n = Math.min(2, Math.floor(i / 25)), u = i / 25 - n, [a, b] = [bend[q][n], bend[q][n + 1]];
     return life(Array.from(mx(i, s), (v, x) => v * Math.exp(lerp(lerp(a[j][x], a[j + 1][x], k), lerp(b[j][x], b[j + 1][x], k), u))), s); }));
@@ -84,9 +86,9 @@ function machineOf(c) {
 }
 const ramp = y => clamp((y - START + 1) / 10);
 /** the setting of one lever that ends with `goal` people, by the secant method; null if it lies outside [lo, hi] */
-function priceOf(run, key, goal, first, lo, hi) {
-  const off = v => run({ [key]: v }).at(-1).total - goal; let a = 0, b = first, fa = off(a), fb = off(b);
-  for (let i = 0; i < 8 && Math.abs(fb) > goal * 1e-4; i++) { const n = clamp(b - (fb * (b - a)) / (fb - fa || 1), lo, hi); if (n === b) break; a = b; fa = fb; b = n; fb = off(b); }
+async function priceOf(run, key, goal, first, lo, hi) {
+  const off = v => run({ [key]: v }).at(-1).total - goal; let a = 0, b = first, fa = off(a), fb = off(b); await pause();
+  for (let i = 0; i < 8 && Math.abs(fb) > goal * 1e-4; i++) { const n = clamp(b - (fb * (b - a)) / (fb - fa || 1), lo, hi); if (n === b) break; a = b; fa = fb; b = n; fb = off(b); await pause(); }
   return Math.abs(fb) < goal * 2e-3 ? b : null;
 }
 /** one of the UN's published bounds (b: 0 = lower 95%, 1 = lower 80%, 2 = upper 80%, 3 = upper 95%) for place number i, straight between the years it is given for */
@@ -98,7 +100,7 @@ function bound(I, i, key, b, y) {
 export default async function (ctx) {
   const { theme, ui } = ctx, LAST = ctx.steps.length - 1;
   const [can, w, I, OLD] = await Promise.all([data.country('CAN'), data.country('WLD'), data.load('un-intervals'), data.load('unpast')]);
-  const turns = turnsOf(can), runs = luck(w, I), W = y => w.at('pop', y), PEAK = range(START, END).reduce((a, y) => (W(y) > W(a) ? y : a), START);
+  const turns = await turnsOf(can), runs = await luck(w, I), W = y => w.at('pop', y), PEAK = range(START, END).reduce((a, y) => (W(y) > W(a) ? y : a), START);
   const one = turns[0]; for (const [k, x] of [['born', one.births], ['dead', one.dead], ['come', one.come]]) ctx.out(k, fmt.big(x));
 
   const v = ctx.values({ shrink: 0, wave: 0, stack: 1, fan: 0, grow: 0, past: 0, run: 0, wide: 0, land: 0, play: 0, draw: 0, top: 1, xa: 1947, xb: 2103, ya: 0, yb: 11, pct: 0 });
@@ -276,9 +278,10 @@ export default async function (ctx) {
   const KEYS = ['kids', 'life', 'come'], ownX = y => lerp(own.x, own.r, (y - 1950) / (END - 1950)), dp = (v, s) => Number(v.toPrecision(s));
   async function open(id) {
     const n = ++asked, c = await data.country(id); if (n !== asked) return;
-    const run = machineOf(c), start = startOf(c), size = sum(start.f) + sum(start.m), T = c.at('tfr', END), L = c.at('e0', END), M = sum(range(START, END).map(y => c.at('mig', y))) / (END - START);
+    const run = await machineOf(c), start = startOf(c), size = sum(start.f) + sum(start.m), T = c.at('tfr', END), L = c.at('e0', END), M = sum(range(START, END).map(y => c.at('mig', y))) / (END - START);
     const five = y => sum(range(-2, 3).map(d => c.at('mig', clamp(y + d, 1950, END - 1)))) / 5, Y = range(1950, END + 1), step = 10 ** Math.max(0, Math.floor(Math.log10(size)) - 5);
-    const price = { kids: priceOf(run, 'kids', size, 0.3, 0.3 - T, 5.5 - T), life: priceOf(run, 'life', size, 5, -10, 25), come: id === 'WLD' ? null : priceOf(run, 'come', size, size / 600, -size / 20, size / 20) }; // nobody arrives in the world
+    const price = { kids: await priceOf(run, 'kids', size, 0.3, 0.3 - T, 5.5 - T), life: await priceOf(run, 'life', size, 5, -10, 25), come: id === 'WLD' ? null : await priceOf(run, 'come', size, size / 600, -size / 20, size / 20) }; // nobody arrives in the world
+    if (n !== asked) return;
     // the levers show the values of 2100 and, for arrivals, the average of all years
     const wide = nice(Math.max(1.8 * Math.abs(price.come || 0), size * 0.003)), mid = Math.round(M / step) * step;
     my = { id, c, the: c.the, place: I.ids.indexOf(id), run, size, price, base: run({}), set: { kids: 0, life: 0, come: 0 }, moved: [], year: END, now: { kids: T, life: L, come: M }, path: { kids: Y.map(y => c.at('tfr', y)), life: Y.map(y => c.at('e0', y)), come: Y.map(five) } };

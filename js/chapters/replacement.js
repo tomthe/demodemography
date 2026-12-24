@@ -23,14 +23,15 @@ export default async function (ctx) {
   const women = (id, y) => demog.lifeTable(C[id].mx(y, 'f'), { sex: 'f' }), needs = (id, y) => need(C[id].asfr(y), women(id, y), C[id].at('srb', y) / 100);
   // Sweden 1751 to 1800: the death rates of the fifty years averaged; births by age as in 1891, the first year with data (mean 32.4, SD 6.5)
   const old = new Float64Array(101); for (let y = 1751; y <= 1800; y++) swe.mx(y, 'f').forEach((m, x) => (old[x] += m / 50));
+  const took = {}; for (const [id, y] of [['DEU', Y], ['WLD', Y], ['NGA', Y], ['CHN', 2004]]) { await ctx.pause(); took[id] = needs(id, y); }
   const PLACES = {
-    DEU: { ...needs('DEU', Y), name: 'Germany, 2023' }, WLD: { ...needs('WLD', Y), name: 'World, 2023' }, NGA: { ...needs('NGA', Y), name: 'Nigeria, 2023' },
-    SWE: { ...need(demog.gammaFertility({ tfr: 4, mac: 32.4, sd: 6.5 }), demog.lifeTable(old, { sex: 'f' }), 1.05), name: 'Sweden, 1751 to 1800' }, CHN: { ...needs('CHN', 2004), name: 'China, 2004' },
+    DEU: { ...took.DEU, name: 'Germany, 2023' }, WLD: { ...took.WLD, name: 'World, 2023' }, NGA: { ...took.NGA, name: 'Nigeria, 2023' },
+    SWE: { ...need(demog.gammaFertility({ tfr: 4, mac: 32.4, sd: 6.5 }), demog.lifeTable(old, { sex: 'f' }), 1.05), name: 'Sweden, 1751 to 1800' }, CHN: { ...took.CHN, name: 'China, 2004' },
   };
   // The children of 100 women. Germany comes in two acts: first the 144 children of its own rate (act 0), then the rest of those it takes (act 1).
   // mix: place in the first, unsorted crowd; slot: the place of a mother that a daughter takes
   for (const [id, P] of Object.entries(PLACES)) {
-    const first = Math.round(id === 'DEU' ? 100 * P.tfr : P.all), g1 = id === 'DEU' ? Math.round(100 * P.nrr) : P.girls, mix = shuffled(first, 7 + P.all), die = shuffled(g1, P.all), slots = shuffled(100, 21); let n = 0, m = 0;
+    await ctx.pause(); const first = Math.round(id === 'DEU' ? 100 * P.tfr : P.all), g1 = id === 'DEU' ? Math.round(100 * P.nrr) : P.girls, mix = shuffled(first, 7 + P.all), die = shuffled(g1, P.all), slots = shuffled(100, 21); let n = 0, m = 0;
     Object.assign(P, { id, first, g1, kids: Array.from({ length: P.all }, (_, j) => {
       const girl = j < P.girls, i = girl ? j : j - P.girls, act = +(girl ? i >= g1 : i >= first - g1), d = !girl ? 1e9 : id === 'DEU' ? P.girls - 1 - i : die.indexOf(i), dies = d < P.dead;
       return { girl, i, act, mix: act ? j : mix[m++], dies, age: P.ages[d] ?? 0, slot: girl && !dies ? slots[n++] : -1 };

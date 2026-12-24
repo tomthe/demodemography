@@ -26,14 +26,14 @@ export default async function (ctx) {
   /** heaps of dots: bins of B years with k columns each; the largest dots whose highest heap stays under `room` */
   function pile(c, P, room) {
     const key = [P.ppy.toFixed(2), room | 0]; if (c.piles[key]) return c.piles[key];
-    let best; const most = ctx.phone ? 4.6 : 8.6;
+    let best, spare; const most = ctx.phone ? 4.6 : 8.6;
     for (const B of P.ppy > 5.5 ? [1] : [1, 2, 3, 4, 5]) for (let k = 1; k <= 6; k++) {
       const s = (B * P.ppy) / k; if (s > most || (best && s <= best.s)) continue;
       const n = {}, X = new Float32Array(N), R = new Float32Array(N); let top = 0;
       for (let i = 0; i < N; i++) { const b = Math.floor(c.A[i] / B), j = n[b] = (n[b] ?? -1) + 1, row = (j / k) | 0; X[i] = (b + ((j % k) + 0.5) / k) * B; R[i] = row + 0.5; top = Math.max(top, row + 1); }
-      const sy = Math.min(s, room / top); if (sy > s * 0.72) best = { s, sy, r: 0.47 * Math.sqrt(s * sy), X, R, top: top * sy }; // where it is tight the rows move a little closer
+      const sy = Math.min(s, room / top); const it = { s, sy, r: 0.47 * Math.sqrt(s * sy), X, R, top: top * sy }; if (sy > s * 0.72) best = it; else if (!spare || sy / s > spare.sy / spare.s) spare = it; // where it is tight the rows move a little closer
     }
-    return (c.piles[key] = best);
+    return (c.piles[key] = best || spare); // spare: a window too low for any good heap
   }
 
   // ---------------------------------------------------------------- the Lexis picture that is stopped: German lives since 1950, simulated from the UN's death rates, one for 250,000 people
@@ -265,7 +265,7 @@ export default async function (ctx) {
   const setWedge = a => { touched = true; if (Math.abs(a - G.e0) < 0.45) a = G.e0; v.set({ wedge: a }); wedgeCtl.set(a); };
   const wedgeCtl = ui.range(ctx.controls('.controls.beam'), { label: 'Wedge at age', min: 40, max: 100, step: 0.1, value: 65, format: a => fmt.num(a, 1), on: setWedge });
   const box = ctx.controls('.controls.play'), setAge = a => { my.age = clamp(Math.round(a), 0, 99); ageCtl.set(my.age); ctx.invalidate(); }, setMore = n => { my.more = clamp(Math.round(n), 1, 60); moreCtl.set(my.more); ctx.invalidate(); };
-  let yearCtl; const countryCtl = ui.country(box, { value: ctx.home, about: 'deaths', on: id => { my.id = id; table(); } });
+  let yearCtl; const countryCtl = ui.country(box, { value: ctx.home, about: 'deaths', on: id => { my.id = id; return table(); } });
   yearCtl = ui.range(box, { label: 'Death rates of', min: 1950, max: 2100, step: 1, value: DE, on: y => { my.year = y; table(250); } });
   const sexCtl = ui.choice(box, { label: 'Of', options: [['f', 'women'], ['m', 'men'], ['b', 'everybody']], value: 'f', on: s => { my.sex = s; table(); } });
   const ageCtl = ui.range(box, { label: 'Age now', min: 0, max: 99, step: 1, value: my.age, on: setAge }), moreCtl = ui.range(box, { label: 'More years', min: 1, max: 60, step: 1, value: 10, on: setMore });

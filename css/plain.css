@@ -1,0 +1,23 @@
+/* The page on paper and without scripts: all text in its order, tables, and in place of each picture a sentence that says what it shows. */
+.rail, .toc, .dock, .controls, .choice, .btns, .tip, .word-pop, .hero-you, .sorry, #line .hero-step { display: none !important; }
+.scrolly, .steps, .scrolly.flip .steps { display: block !important; }
+.stage, .part-card .stage { position: static !important; display: block !important; height: auto !important; width: auto !important; background: none !important; box-shadow: none !important; overflow: visible !important; padding: 0 var(--gutter); }
+.part-card .stage, .stage > * { display: none !important; }
+.chapter .stage::before { content: "The picture: " attr(data-says); display: block; max-width: 40em; margin: 0 0 1.4em; padding-left: 16px; border-left: 3px solid var(--rule); font-size: 17px; color: var(--ink-2); }
+#line .stage > .over { display: block !important; position: static; } #line .stage { display: flex !important; flex-direction: column-reverse; gap: 28px; } #line .hero, #line .hero.gone { position: static !important; opacity: 1 !important; visibility: visible !important; } #line .hero .hero-sub { display: block !important; }
+.step, .step:last-child, .part-card, .ch-head, .ch-foot { min-height: 0 !important; }
+.step, .step:last-child { display: block; padding-block: 0 1.3em; } .step > * { width: auto; max-width: 40em; margin-inline: 0 !important; } #line .stage { padding-top: 48px; } .ch-head, .ch-foot, .map-head { margin-inline: 0; }
+.ch-head { padding-block: 56px 24px; } .ch-foot { padding-block: 20px 36px; } .part-card { padding-top: 40px; }
+
+@media print {
+  @page { margin: 18mm 16mm; } .skip, .next { display: none; }
+  :root { --gutter: 0px; }
+  html, body, .chapter, .chapter.dark, .map, .back, .part { background: #fff !important; }
+  .chapter, .chapter.dark, .back { --ground: #fff; --ink: #190f2e; --ink-2: #453b57; --ink-3: #6a6179; --rule: #cfc8d8; color: #190f2e !important; }
+  body { font-size: 11pt; } .step p, .step > *, .notes, .notes .body, .ch-head .lede, .part-card p, .stage::before { font-size: 11pt !important; line-height: 1.42; }
+  h1, #line .hero h1 { font-size: 34pt !important; } .ch-head h2, .map h2 { font-size: 24pt !important; max-width: none; } .step h3 { font-size: 14pt !important; } .keep { font-size: 14pt; }
+  .part-card { background: none !important; --cink: #190f2e !important; color: #190f2e !important; break-before: page; border-top: 3px solid #190f2e; } .part-card h2 { font-size: 44pt !important; } .part-card .txt > div { display: block; margin-top: 16px; }
+  .ch-foot, .bands > li { display: block; } .bands > li { background: none !important; color: #190f2e !important; padding: 6px 0; } .bands .name { font-size: 16pt; }
+  .notes { margin-top: 14px; } .notes details { break-inside: auto; } .notes summary { list-style: none; } .notes summary::after { content: none !important; } .scroll { max-height: none !important; overflow: visible !important; }
+  h2, h3, summary { break-after: avoid; } p, li, tr { orphans: 3; widows: 3; } tr, .step > * > h3 { break-inside: avoid; }
+}

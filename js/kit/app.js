@@ -1,5 +1,6 @@
 // The page: finds every scene, wakes the ones near the reader, turns scrolling into steps, draws one shared clock.
 
+import { clamp } from './core.js';
 import { words } from './words.js';
 import { Scene, clock } from './scene.js';
 import { h, fillCountries } from './ui.js';
@@ -8,26 +9,52 @@ import { you, TODAY } from './you.js';
 export const scenes = [];
 const TEST = new URLSearchParams(location.search).has('test');
 let vh = innerHeight, lastY = -1, layoutDirty = true;
+/** the line at which a step begins: 0.36 down a wide window, 0.8 down a narrow one, where the picture stands above the text */
+const reading = () => innerHeight * (innerWidth >= 1000 ? 0.36 : 0.8);
+// When the window changes its shape all heights change, and the reader would be thrown into another step or chapter. So the page remembers what stood at the reading line.
+let place = null;
+function keepPlace(s) {
+  const y = reading(), at = e => { const r = e.getBoundingClientRect(); return { el: e, part: (y - r.top) / Math.max(1, r.height), w: innerWidth, h: innerHeight }; };
+  if (scrollY < 4) { place = null; return; }
+  if (s) { const e = s.step >= 0 && s.steps[s.step], p = e && at(e); place = p && p.part >= 0 && p.part <= 1 ? p : at([...s.root.children].find(c => c.getBoundingClientRect().bottom > y) || s.root); }
+  else { const e = [...document.querySelectorAll('main > *, body > *')].find(c => { const r = c.getBoundingClientRect(); return r.height && r.top <= y && r.bottom > y && getComputedStyle(c).position !== 'fixed' && c.tagName !== 'MAIN'; }); place = e ? at(e) : null; }
+}
+function backToPlace() {
+  // on a phone the bar of the browser and the keyboard change the height all the time; there only the width counts
+  if (!place || (place.w === innerWidth && (place.h === innerHeight || matchMedia('(pointer: coarse)').matches))) return;
+  const r = place.el.getBoundingClientRect(), y = reading(); scrollBy(0, r.top + clamp(place.part, 0.02, 0.98) * r.height - y);
+}
+// Chapters grow when they are loaded (sliders, results). What the reader looks at must stay where it is: most browsers see to that, for Safari it is done here.
+const ANCHORS = CSS.supports('overflow-anchor', 'auto'); let wide = innerWidth;
+let aim = null; // the target of a jump keeps its place until the reader moves
+function aimAt(el) { aim = el && { el, top: null, until: performance.now() + 5000 }; }
+function hold() {
+  if (!aim) return; if (performance.now() > aim.until) { aim = null; return; }
+  const top = aim.el.getBoundingClientRect().top; aim.top ??= top; if (Math.abs(top - aim.top) > 2) scrollBy(0, top - aim.top);
+}
 
 function readScroll(force) {
   const y = scrollY; if (!force && y === lastY && !layoutDirty) return; lastY = y; layoutDirty = false; vh = innerHeight;
-  let current = null;
+  let current = null, grown = 0; const sameWidth = wide === innerWidth; wide = innerWidth;
   for (const s of scenes) {
     const r = s.root.getBoundingClientRect(), near = r.top < vh * 2.2 && r.bottom > -vh * 1.2;
+    if (!ANCHORS) { if (sameWidth && !aim && s._tall && r.top + s._tall <= 0) grown += r.height - s._tall; s._tall = r.height; }
     if (near) { if (s.state === 'idle') s.mount(); else if (s.asleep) s.wake(); } else if (!s.asleep && s.state === 'ready' && (r.top > vh * 3.5 || r.bottom < -vh * 2.5)) s.sleep();
     if (r.top < vh * 0.5 && r.bottom > vh * 0.5) current = s;
     if (s.state === 'idle') continue;
     const q = s.stage.getBoundingClientRect(); s.show(q.top < vh && q.bottom > 0);
     if (!s.steps.length) { if (q.top < vh * 0.7) s.goto(0); continue; }
-    if (q.top > vh * 0.62) continue;
-    const lineY = vh * (innerWidth >= 1000 ? 0.36 : 0.8); let k = 0;
+    if (q.top > vh * 0.65) { if (s._wantStep > 0) s.goto(0); continue; } // after a jump back to its beginning
+    const lineY = reading(); let k = 0;
     s.steps.forEach((e, i) => { if (e.getBoundingClientRect().top < lineY) k = i; });
     s.goto(k);
   }
+  if (Math.abs(grown) > 1) scrollBy(0, grown);
+  keepPlace(scenes.find(s => { const r = s.root.getBoundingClientRect(); return r.top <= reading() && r.bottom > reading(); }));
   furniture(current);
 }
 
-function draw(now) { const dt = Math.min(64, now - clock.now) || 0; clock.now = now; readScroll(); for (const s of scenes) s.draw(dt, now); }
+function draw(now) { const dt = Math.min(64, now - clock.now) || 0; clock.now = now; hold(); readScroll(); for (const s of scenes) s.draw(dt, now); }
 let base = null;
 function loop(t) { if (base == null) base = t - clock.now; draw(t - base); requestAnimationFrame(loop); }
 
@@ -65,7 +92,7 @@ function buildRail() {
 export function askYou() {
   const d = h('dialog', { class: 'light', 'aria-labelledby': 'you-title' }), y = Math.floor(TODAY), p = you.get();
   const born = h('input', { type: 'number', class: 'field', id: 'you-born', min: 1900, max: y, inputmode: 'numeric', value: p?.born || '', placeholder: '1985', required: true });
-  const land = h('select', { id: 'you-country' }, h('option', { value: p?.country || 'DEU' }, '…')); fillCountries(land, p?.country || 'DEU', false);
+  const land = h('select', { id: 'you-country' }, h('option', { value: p?.country || 'DEU' }, '…')); fillCountries(land, p?.country || 'DEU', false).catch(() => {});
   const save = () => { const v = +born.value; if (!(v >= 1900 && v <= y)) { born.focus(); born.setCustomValidity(`A year between 1900 and ${y}`); born.reportValidity(); return; } you.set({ born: v, country: land.value }); d.close(); };
   born.addEventListener('input', () => born.setCustomValidity(''));
   d.append(h('h2', { id: 'you-title' }, 'Put yourself in the picture'), h('p', {}, 'Your line, your cohort and your country will be drawn in green on every chart that can show them. This stays in your browser and is sent nowhere.'),
@@ -97,18 +124,28 @@ function keys() {
   });
 }
 
+/** On paper everything is open: notes, sources and, for the pictures that have been drawn, the table of their numbers. */
+function paper() {
+  let shut = [];
+  addEventListener('beforeprint', () => { shut = [...document.querySelectorAll('main details:not([open]), .back details:not([open])')]; for (const d of shut) d.open = true; for (const s of scenes) s._fillNumbers?.(); });
+  addEventListener('afterprint', () => { for (const d of shut) d.open = false; shut = []; });
+}
+
 // ---------------------------------------------------------------- start
 
 export async function start({ shell = true } = {}) {
   for (const root of document.querySelectorAll('[data-ch]')) scenes.push(new Scene(root));
-  if (shell) { buildRail(); buildDock(); keys(); words(); }
+  if (shell) { buildRail(); buildDock(); keys(); words(); paper(); }
   // blocks of text without a drawing: their module gets the element when the reader comes near; until then the plain HTML stands there
   const near = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { near.unobserve(e.target); import(`../chapters/${e.target.dataset.plain}.js`).then(m => m.default(e.target)).catch(console.error); } }, { rootMargin: '150% 0%' });
   for (const el of document.querySelectorAll('[data-plain]')) near.observe(el);
   new ResizeObserver(() => { layoutDirty = true; for (const s of scenes) if (!s.asleep) s.resize(); }).observe(document.documentElement);
-  addEventListener('resize', () => { layoutDirty = true; for (const s of scenes) if (!s.asleep) s.resize(); });
+  addEventListener('resize', () => { layoutDirty = true; aim = null; backToPlace(); for (const s of scenes) if (!s.asleep) s.resize(); });
+  Scene.changed = () => { layoutDirty = true; };
   document.fonts?.ready.then(() => { layoutDirty = true; for (const s of scenes) s.dirty = true; });
-  if (location.hash.length > 1) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+  if (location.hash.length > 1) requestAnimationFrame(() => { const el = document.getElementById(location.hash.slice(1)); el?.scrollIntoView(); aimAt(el); });
+  addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'), el = a && document.getElementById(a.getAttribute('href').slice(1)); aim = null; if (el) requestAnimationFrame(() => aimAt(el)); });
+  for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, () => aimAt(null), { passive: true, capture: true });
 
   if (!TEST) { requestAnimationFrame(loop); return; }
   // Test hooks: the clock only moves when told to (CSS transitions would ignore it, so they are off).

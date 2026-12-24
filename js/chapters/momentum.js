@@ -52,7 +52,8 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- the populations of the story
   const NGA = compare(film(1950, [...past(C.NGA.c, 1950, NOW - 1), ...C.NGA.run(C.NGA.start, 100, C.NGA.keep)], NOW, 5e5), NOW, THEN, 15), DOTS = all(C.NGA.start) / 5e5;
-  const three = [NGA, ...['DEU', 'JPN'].map(id => compare(film(NOW, C[id].run(C[id].start, 100, C[id].keep), NOW, all(C[id].start) / DOTS), NOW, 2100, 15))];
+  const three = [NGA]; for (const id of ['DEU', 'JPN']) { await ctx.pause(); three.push(compare(film(NOW, C[id].run(C[id].start, 100, C[id].keep), NOW, all(C[id].start) / DOTS), NOW, 2100, 15)); }
+  await ctx.pause();
   const CHN = compare(film(1950, past(C.CHN.c, 1950, 2023), 1991, 25e5), 1991, 2021, 30);
 
   // ---------------------------------------------------------------- clocks

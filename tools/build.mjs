@@ -11,6 +11,8 @@ const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'ei
 const word = n => (n <= 20 ? NUMBER[n] : `twenty-${NUMBER[n - 20]}`);
 /** The way through for people with half an hour: chapters that also stand on their own feet, in the order of the page. */
 const ROUTE = ['line', 'risk', 'pyramid', 'lifetable', 'tempo', 'migration', 'momentum', 'you'];
+/** the description of the picture also stands on its stage, where css/plain.css can print it for readers on paper and without scripts */
+const described = html => html.replace(/<div class="stage">(\s*<canvas[^>]*? aria-label="([^"]*)")/g, (m, rest, says) => `<div class="stage" data-says="${says}">${rest}`);
 const attr = (html, name) => (html.match(new RegExp(`${name}="([^"]*)"`)) || [])[1];
 
 const o = process.argv.indexOf('--only'), only = o > 0 && process.argv[o + 1].split(',');
@@ -24,7 +26,7 @@ page = page.replace(/<section class="part (\w+) (p\d)" id="([\w-]+)" data-toc="(
   body = body.replace(/<!-- chapter:([\w-]+) -->/g, (m, ch) => {
     const f = `src/chapters/${ch}.html`; if (!existsSync(at(f)) || (only && !only.includes(ch))) { missing.push(ch); return ''; }
     const html = read(f).trim(); if (attr(html, 'id') !== ch) throw new Error(`${f}: the section must have id="${ch}"`);
-    part.chapters.push({ id: ch, name: attr(html, 'data-toc') || ch }); used.push(ch); return linkTerms(ROUTE.includes(ch) ? html.replace('<section ', '<section data-short ') : html, ch);
+    part.chapters.push({ id: ch, name: attr(html, 'data-toc') || ch }); used.push(ch); return linkTerms(described(ROUTE.includes(ch) ? html.replace('<section ', '<section data-short ') : html), ch);
   });
   body = body.replace('<!-- build:part-list -->', `<ol>${part.chapters.map(c => `<li><a href="#${c.id}">${c.name}</a></li>`).join('')}</ol>`);
   return `<section class="part ${ground} ${p}" id="${id}" data-toc="${name}">${body}</section>`;
@@ -45,7 +47,7 @@ const sources = existsSync(at('data/sources')) ? readdirSync(at('data/sources'))
 page = page.replace('<!-- include:back -->', () => (existsSync(at('src/back.html')) ? read('src/back.html').trim() : ''));
 page = page.replace('<!-- build:glossary -->', () => glossaryHTML(ch => used.includes(ch), page));
 page = page.replace('<!-- build:sources -->', () => `<ul class="srcs">\n${sources.map(s => `        <li><b>${s.url ? `<a href="${s.url}">${esc(s.title)}</a>` : esc(s.title)}</b>${esc(s.publisher)}. ${s.licence ? `Licence: ${esc(s.licence)}. ` : ''}${s.version ? `Version: ${esc(s.version.replace(/; check values:.*/, ''))}. ` : ''}${s.retrieved ? `Retrieved ${nice(s.retrieved)}.` : ''}</li>`).join('\n')}\n      </ul>`);
-page = page.replace('<!-- build:preload -->', ['js/kit/app.js', 'js/kit/scene.js', 'js/kit/core.js', 'js/kit/ui.js', 'js/kit/you.js', 'js/kit/draw.js', 'js/kit/data.js', 'js/kit/index.js', 'js/demog.js', 'js/chapters/line.js'].map(f => `<link rel="modulepreload" href="${f}">`).join('\n') + '\n<link rel="preload" href="data/lives.json" as="fetch" type="application/json" crossorigin>');
+page = page.replace('<!-- build:preload -->', ['js/kit/app.js', 'js/kit/scene.js', 'js/kit/core.js', 'js/kit/ui.js', 'js/kit/you.js', 'js/kit/draw.js', 'js/kit/data.js', 'js/kit/index.js', 'js/kit/words.js', 'js/demog.js', 'js/chapters/line.js'].map(f => `<link rel="modulepreload" href="${f}">`).join('\n') + '\n<link rel="preload" href="data/lives.json" as="fetch" type="application/json" crossorigin>');
 
 // 4. checks that are cheap enough to run every time
 const ids = [...page.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]), dup = ids.filter((x, i) => ids.indexOf(x) !== i); if (dup.length) throw new Error('duplicate ids: ' + dup.join(', '));

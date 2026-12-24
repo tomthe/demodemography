@@ -20,16 +20,16 @@ export default async function (ctx) {
   by.SWE.past = coh.countries.find(c => c.id === 'SWE').period.tfr.slice(0, 59); by.SWE.past = Array.from(by.SWE.past, (f, j) => [f, swe.e0(1891 + j), demog.medianAge(swe.pop(1891 + j))]);
 
   /** Births, deaths and people of one country for the pens; entry j belongs to the middle of year y0 + j. grow is births minus deaths since the beginning. */
-  function land(c, y0, n, get) {
+  async function land(c, y0, n, get) {
     const L = { c, y0, b: [], d: [], N: [], grow: [0], old: [], ages: [], air: new Set() }; let was = 0;
     for (let j = 0; j < n; j++) {
-      const q = get(y0 + j, j); L.b.push(q.b); L.d.push(q.d); L.N.push(q.N); if (j) L.grow.push(L.grow[j - 1] + (was + q.nat) / 2); was = q.nat;
+      if (j % 4 === 0) await ctx.pause(); const q = get(y0 + j, j); L.b.push(q.b); L.d.push(q.d); L.N.push(q.N); if (j) L.grow.push(L.grow[j - 1] + (was + q.nat) / 2); was = q.nat;
       L.old.push(demog.medianAge(q.pop.map((p, a) => p * q.mx[a]))); L.ages.push(Array.from({ length: 33 }, (_, i) => demog.ageQuantile(q.pop, i / 32)));
     }
     return L;
   }
-  const S = land(by.SWE, 1750, V.pop.length, (y, j) => { const h = clamp(y, 1751, swe.hmdTo); return { b: V.cbr[j], d: V.cdr[j], nat: V.births[j] - V.deaths[j], N: ((j ? V.pop[j - 1] : 1764724) + V.pop[j]) / 2, pop: swe.pop(h), mx: swe.mx(h, 'b') }; });
-  const K = land(by.KEN, 1950, 74, y => ({ b: ken.at('cbr', y), d: ken.at('cdr', y), nat: ken.at('nat', y), N: ken.at('pop', y), pop: ken.pop(y), mx: ken.mx(y, 'b') }));
+  const S = await land(by.SWE, 1750, V.pop.length, (y, j) => { const h = clamp(y, 1751, swe.hmdTo); return { b: V.cbr[j], d: V.cdr[j], nat: V.births[j] - V.deaths[j], N: ((j ? V.pop[j - 1] : 1764724) + V.pop[j]) / 2, pop: swe.pop(h), mx: swe.mx(h, 'b') }; });
+  const K = await land(by.KEN, 1950, 74, y => ({ b: ken.at('cbr', y), d: ken.at('cdr', y), nat: ken.at('nat', y), N: ken.at('pop', y), pop: ken.pop(y), mx: ken.mx(y, 'b') }));
   S.wide = [1858, 1867]; K.wide = [1963, 1972]; // the ten years in a row with the largest mean gap
   const at = (L, a, t) => { const u = clamp(t - L.y0 - 0.5, 0, a.length - 1), j = Math.min(u | 0, a.length - 2); return lerp(a[j], a[j + 1], u - j); };
   const ageAt = (L, t, f) => { const u = clamp(t - L.y0 - 0.5, 0, L.ages.length - 1), j = Math.min(u | 0, L.ages.length - 2), q = clamp(f) * 32, i = Math.min(q | 0, 31), m = A => lerp(A[i], A[i + 1], q - i); return lerp(m(L.ages[j]), m(L.ages[j + 1]), u - j); };
@@ -370,5 +370,5 @@ export default async function (ctx) {
     const y = v.fold > 0 ? Math.round(v.year) : v.pack > 0 ? Math.floor(lerp(v.now, v.ken, v.pack)) : Math.floor(v.now); say(ghost, String(y)); say(count, String(Math.floor(Math.min(v.run, 95)))); ghost.style.opacity = v.race > 0.2 ? 0 : ''; count.style.opacity = v.race > 0.8 ? '' : 0;
     return busy || (waits() && !ctx.still);
   }
-  return { step, frame, resize, you: p => { if (by[p?.country]) { st.id = p.country; who.set(st.id); } } };
+  return { step, frame, resize, sleep() { film.width = 0; }, you: p => { if (by[p?.country]) { st.id = p.country; who.set(st.id); } } };
 }

@@ -67,7 +67,7 @@ export default async function line_(ctx) {
       return ++k < 35;
     };
     const paint = all => { let j = 0, more; do more = next(); while (more && (all || ++j < 2)); if (!more) hero.paint = null; ctx.g.drawImage(past, 0, 0, 1, 1, 0, 0, 1, 1); ctx.g.drawImage(future, 0, 0, 1, 1, 0, 0, 1, 1); }; // (copying a pixel makes the browser do the work now)
-    hero = { past, future, X, Y, n, left, paint, ...c }; if (sweep0 != null || ctx.still) paint(true);
+    hero = { past, future, X, Y, n, left, paint, ...c };
   }
 
   // ---------------------------------------------------------------- small pieces
@@ -291,8 +291,8 @@ export default async function line_(ctx) {
     return busy;
   }
 
-  function resize() { paintHero(); pickSample(); if (ctx.step <= 0) v.set(only(heroCam())); else step(ctx.step, ctx.step); }
+  function* resize() { paintHero(); if (sweep0 != null || ctx.still) while (hero.paint) { yield; hero.paint(); } pickSample(); if (ctx.step <= 0) v.set(only(heroCam())); else step(ctx.step, ctx.step); }
   ctx.you.on(p => { cur.youAt = ctx.now + 200; setYou(p); }); setYou(ctx.you.get()); limits();
   ctx.numbers(() => { const rows = []; for (let y = 1860; y <= 2020; y += 20) { const T = v.target('T'); v._c.T.v = y; const l = caughtBy.period(); v._c.T.v = T; const ages = l.map(r => r[2]).sort((a, b) => a - b); rows.push([y, l.length, Math.round(ages[l.length >> 1] || 0), l.filter(r => r[2] >= 65).length]); } return { caption: `Lives caught by a period cut, out of the ${SAMPLE.length} simulated lives in the picture`, head: ['1 January', 'alive', 'median age', 'aged 65 or over'], rows }; });
-  return { step, frame, resize };
+  return { step, frame, resize, sleep() { if (hero?.past) hero.past.width = hero.future.width = 0; } };
 }

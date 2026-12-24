@@ -33,9 +33,10 @@ export default async function (ctx) {
   {
     const first = w.mx(1950, 'b'), e0 = y => (y < 1800 ? 27 : y < 1900 ? lerp(27, 31, (y - 1800) / 100) : y < 1935 ? lerp(31, 40, (y - 1900) / 35) : lerp(40, 46.4, (y - 1935) / 15)), rates = new Map(), tables = new Map(), dice = demog.rng(117), deck = Array.from({ length: 50 }, (_, j) => (j + 0.5) / 50);
     const mx = y => { const k = clamp(Math.round(y), 1799, 2100); if (!rates.has(k)) rates.set(k, k >= 1950 ? w.mx(k, 'b') : demog.mortalityForE0(first, e0(k), 'b')); return rates.get(k); };
+    for (let y = 1799; y <= 2100; y++) { await ctx.pause(); mx(y); }
     for (let i = 0; i < N; i++) {
       if (i % 50 === 0) for (let j = 49; j > 0; j--) { const o = Math.floor(dice() * (j + 1)); [deck[j], deck[o]] = [deck[o], deck[j]]; }
-      const b = (B[i] = when((i + 0.5) / 100)), k = b < 1800 ? 1790 : Math.floor(b / 2) * 2; if (!tables.has(k)) tables.set(k, demog.lifeTable(demog.cohortRates(mx, k + 1)));
+      const b = (B[i] = when((i + 0.5) / 100)), k = b < 1800 ? 1790 : Math.floor(b / 2) * 2; if (!tables.has(k)) await ctx.pause(), tables.set(k, demog.lifeTable(demog.cohortRates(mx, k + 1)));
       D[i] = demog.ageAtSurvival(tables.get(k), deck[i % 50]); Q[i] = (i * 0.6180339887) % 1; ALIVE[i] = +(b + D[i] > NOW);
     }
   }

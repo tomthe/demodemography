@@ -3,7 +3,7 @@
 // E: humanity in 2026 (step 5), one dot for a million. S: a small simulation of any country that the reader steers (step 6).
 // Each door leaves a heap that lies at the ages of the people who used it.
 
-import { clamp, lerp, ease, sum, fmt, font, text, line, dot, callout, ageStrip, curve, data, demog } from '../kit/index.js';
+import { atOnce, slowly, clamp, lerp, ease, sum, fmt, font, text, line, dot, callout, ageStrip, curve, data, demog } from '../kit/index.js';
 
 const TAU = Math.PI * 2, BIRTH = 1, DEATH = 2, COME = 3, GO = 4, ROW = [0, 0, 1, 2, 3];   // ROW: line in the account
 const FROM = 2014, TO = 2023;                                                         // the years of the averages in step 4
@@ -44,26 +44,29 @@ export default async function (ctx) {
 
   /** Dots of a river at rest. N[c] dots in column c, first evenly with some noise, then pushed apart until nobody stands on anybody's feet.
    *  x: px from age 0, y: px from the middle line, c: column */
-  function crowd(N, k, seed = 0) {
+  function* crowd(N, k, seed = 0) {
     const M = sum(N), x = new Float32Array(M), y = new Float32Array(M), c = new Uint8Array(M), at = []; let i = 0;
     N.forEach((n, a) => { at.push(i); const nl = a ? (N[a - 1] + n) / 2 : n, nr = a < N.length - 1 ? (N[a + 1] + n) / 2 : n; for (let j = 0; j < n; j++, i++) { const f = (j & 1 ? 0.75 : 0.25) + (rnd(a * 97 + j + seed) - 0.5) * 0.3; c[i] = a; x[i] = (a + f) * per; y[i] = ((j + 0.5) / n - 0.5) * k * lerp(nl, nr, f) + (rnd(a * 31 + j * 3 + 1) - 0.5) * k * 0.7; } });
-    const rad = radius(k), D = rad * 2.41, push = new Pusher(); for (let it = 0; it < 14; it++) push.run(x, y, M, D, 0.32, (j, dx, dy) => { x[j] = Math.max(rad, x[j] + dx); y[j] += dy; });
+    const rad = radius(k), D = rad * 2.41, push = new Pusher(); for (let it = 0; it < 14; it++, yield) push.run(x, y, M, D, 0.32, (j, dx, dy) => { x[j] = Math.max(rad, x[j] + dx); y[j] += dy; });
     return { M, x, y, c, at, N };
   }
 
-  function resize() {
+  function* resize() {
+    geometry(); yield* germany();
+    const U = ctx.phone ? 2.5e6 : 1e6, n = dots(world.pop1(2026), U), k = T / Math.max(...n); E = yield* crowd(n, k); Object.assign(E, { U, k, r: radius(k) });
+    ctx.out('dot', fmt.int(G.U)); ctx.out('earthdot', million(U)); ctx.out('events', G.ev.length); ctx.out('left', G.ev.filter(e => !e.pair).length);
+    fieldLayout(); if (sim) yield* sim.fitting();
+  }
+  function geometry() {
     b = ctx.box; big = !ctx.compact; X0 = b.x + (big ? 6 : 2); per = (b.r - X0) / 102; base = b.b - (ctx.phone ? 22 : big ? 24 : 26); mid0 = b.y + b.h * (big ? 0.545 : 0.55); T = b.h * (big ? 0.42 : 0.38);
     bord = b.y + b.h * (big ? 0.155 : 0.17); rh = ctx.phone ? 2.1 : big ? 3.5 : 3;
-    germany(); const U = ctx.phone ? 2.5e6 : 1e6, n = dots(world.pop1(2026), U), k = T / Math.max(...n); E = crowd(n, k); Object.assign(E, { U, k, r: radius(k) });
-    ctx.out('dot', fmt.int(G.U)); ctx.out('earthdot', million(U)); ctx.out('events', G.ev.length); ctx.out('left', G.ev.filter(e => !e.pair).length);
-    fieldLayout(); if (sim) sim.fit();
   }
 
   /** Germany at the end of the year: everybody one column further right, plus the 65 newborn and the 148 who came. Those who die or leave are marked. */
-  function germany() {
+  function* germany() {
     const U = ctx.phone ? 25000 : 10000, A = Ger.ages, start = dots(A.start, U), come = dots(A.arrivals, U), die = dots(A.deaths, U), go = dots(A.departures, U), born = Math.round(Ger.births / U);
     const N = [born, ...start.map((n, a) => n + come[a])], real = [Ger.births, ...A.start].map(x => x / U); kap = T / Math.max(...start); r = radius(kap); upBy = mid0 - T / 2 - b.h * 0.05 - b.y + (big ? 8 : 6);
-    G = crowd(N, kap); G.U = U; G.real = real; G.flag = new Uint8Array(G.M); G.ev = [];
+    G = yield* crowd(N, kap); G.U = U; G.real = real; G.flag = new Uint8Array(G.M); G.ev = [];
     const take = (c, n, kind, seed) => { for (let j = 0; n > 0 && c > 0; j++) { if (j > 400) { c--; j = 0; } const k = G.at[c] + Math.floor(rnd(c * 13 + j * 5 + seed) * N[c]); if (k < G.M && G.c[k] === c && !G.flag[k]) { G.flag[k] = kind; G.ev.push({ k, kind, age: c - 1, i: G.ev.length }); n--; } } };
     for (let k = 0; k < born; k++) { G.flag[k] = BIRTH; G.ev.push({ k, kind: BIRTH, age: 0, i: k }); }
     come.forEach((n, a) => take(a + 1, n, COME, 11)); die.forEach((n, a) => take(a + 1, n, DEATH, 501)); go.forEach((n, a) => take(a + 1, n, GO, 907));
@@ -263,15 +266,16 @@ export default async function (ctx) {
   const CAP = 700, COLS = 103, MAXYEARS = 100, shareIn = Array.from(Ger.ages.arrivals, x => x / Ger.arrivals), shareOut = Array.from(Ger.ages.departures, x => x / Ger.departures);
   /** People by single age under fixed crude rates (per 1,000 people and year). The ages of the dead follow the country's death rates, the ages of movers Germany's arrivals and departures. */
   class Sim {
-    constructor({ N, mx, rates, year, name, id }) { Object.assign(this, { N0: Float64Array.from({ length: COLS }, (_, a) => N[a] || 0), mx, was: { ...rates }, rates: { ...rates }, year, name, id }); this.push = new Pusher(); this.reset(); }
-    reset() { this.N = this.N0.slice(); this.nb = 0; this.t = 0; this.out = []; this.due = { d: 0, m: 0 }; this.seed = 1; this.gen = 0; this.fit(); }
+    constructor({ N, mx, rates, year, name, id }) { Object.assign(this, { N0: Float64Array.from({ length: COLS }, (_, a) => N[a] || 0), mx, was: { ...rates }, rates: { ...rates }, year, name, id }); this.push = new Pusher(); this.reset(true); }
+    reset(later) { this.N = this.N0.slice(); this.nb = 0; this.t = 0; this.out = []; this.due = { d: 0, m: 0 }; this.seed = 1; this.gen = 0; if (!later) this.fit(); }
     get P() { return sum(this.N) + this.nb; }
     get growth() { const { b, d, m } = this.rates, g = b - d + m; return Math.abs(g) < 0.05 ? 0 : g; }
-    fit() {
+    fit() { atOnce(this.fitting()); }
+    *fitting() {
       const goal = Math.max(1, sum(this.N0) / (ctx.phone ? 3700 : 9200)), p = 10 ** Math.floor(Math.log10(goal)); this.U0 = [1, 2, 2.5, 5, 10].find(x => x * p >= goal) * p; this.U = this.U0;
       this.T0 = b.h * (big ? 0.38 : 0.36); this.mid = b.y + b.h * (big ? 0.64 : 0.66); this.room = b.h * (big ? 0.5 : 0.42); this.kap0 = this.T0 / (Math.max(...this.N0) / this.U0); this.z = this.kap0 / this.U0; while (this.zoom() / this.z < 0.999) this.scale(1);
       this.ox = new Float32Array(COLS * CAP); this.oy = new Float32Array(COLS * CAP); this.x = new Float32Array(30000); this.y = new Float32Array(30000); this.ref = new Int32Array(30000); this.col = []; this.settle = 0;
-      for (let i = 0; i < 16; i++) this.lay();
+      for (let i = 0; i < 16; i++, yield) this.lay();
     }
     /** px per person: the river may grow until it fills its room, then the picture zooms out, and two dots become one */
     zoom() { return Math.min(this.kap0 / this.U0, this.room / Math.max(...this.N)); }
@@ -335,6 +339,7 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- controls
+  await ctx.pause();
   const box = ctx.controls(); let running = false; const say = ctx.$('.result');
   const make = async id => {
     if (id === 'DEU') { const P = (Ger.start + Ger.end) / 2000; return new Sim({ id, name: 'Germany', year: 2025, N: Ger.ages.start, mx: Ger.ages.deaths.map((x, a) => x / Ger.ages.start[a]), rates: { b: Ger.births / P, d: Ger.deaths / P, m: (Ger.arrivals - Ger.departures) / P } }); }
@@ -342,7 +347,7 @@ export default async function (ctx) {
   };
   const per1000 = x => fmt.num(x, 1), knob = {};
   const set = (k, x) => { sim.rates[k] = x; verdict(); };
-  ui.country(box, { label: 'Country', value: 'DEU', about: 'deaths', on: async id => { const s = await make(id); sim = s; run(false); knobs(); verdict(); ctx.invalidate(); } });
+  ui.country(box, { label: 'Country', value: 'DEU', about: 'deaths', on: async id => { const s = await make(id); await slowly(s.fitting()); sim = s; run(false); knobs(); verdict(); ctx.invalidate(); } });
   knob.b = ui.range(box, { label: 'Births per 1,000 people', min: 0, max: 50, step: 0.1, format: per1000, on: x => set('b', x) });
   knob.d = ui.range(box, { label: 'Deaths per 1,000 people', min: 0, max: 30, step: 0.1, format: per1000, on: x => set('d', x) });
   knob.m = ui.range(box, { label: 'Arrivals minus departures', min: -20, max: 30, step: 0.1, format: x => fmt.signed(x, 1), on: x => set('m', x) });
@@ -358,7 +363,8 @@ export default async function (ctx) {
       say.textContent = k === 'm' ? `Level: it takes ${r3(Ger.deaths - Ger.births)} more arrivals than departures. In 2025 there were 235,000.` : k === 'b' ? `Level: it takes ${r3(Ger.deaths - 235000)} births. In 2025 there were 654,000.` : `Level: deaths would have to fall to ${r3(Ger.births + 235000)}. In 2025 there were 1,007,000.`;
     } else say.textContent = !gr ? `${data.capital(name)} is level: as many come in as go out.` : `${data.capital(name)} ${gr > 0 ? 'gains' : 'loses'} ${r3(Math.abs(gr) * P) === '0' ? fmt.int(Math.abs(gr) * P) : r3(Math.abs(gr) * P)} people a year at these rates.`;
   }
-  sim = 0; resize(); sim = await make('DEU'); knobs(); verdict();
+  geometry(); sim = await make('DEU'); // (the kit calls resize() next)
+  knobs(); verdict();
   ctx.tick(dt => { if (!running || ctx.step !== 6) return false; sim.advance((dt / 1000) * 3); sim.spawn(ctx.now); if (sim.t >= MAXYEARS) run(false); return true; });
 
   // ---------------------------------------------------------------- hover

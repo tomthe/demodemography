@@ -3,7 +3,7 @@
 // One projection does everything: a sphere whose curvature `c` along the equator can be taken away. c = 1 is the globe, c = 0 the Equal Earth map.
 // The globe is seen through a round lens of radius `win`; `zoom` > 1 brings it nearer without making the picture larger.
 
-import { clamp, lerp, smooth, sum, linear, fmt, font, text, line, dot, person, stature, mix, rgba, h, data } from '../kit/index.js';
+import { atOnce, slowly, clamp, lerp, smooth, sum, linear, fmt, font, text, line, dot, person, stature, mix, rgba, h, data } from '../kit/index.js';
 
 const RAD = Math.PI / 180, TAU = 2 * Math.PI, GOLD = Math.PI * (3 - Math.sqrt(5)), MID = 11;          // MID: the map is cut open at 169 degrees west, where no country is
 const PER = 1e5, DOTS = 3040, KNOWN = 2819, STEP = 0.78 * RAD;                                        // STEP: distance of two dots in a cluster on the sphere
@@ -24,9 +24,10 @@ function share(people, total) {
   for (const i of exact.map((x, i) => i).sort((a, b) => exact[b] - n[b] - exact[a] + n[a])) { if (left-- <= 0) break; n[i]++; } return n;
 }
 /** circles on the sphere, as large as their number of dots, moved apart until none overlaps: [{at, n}] -> centres */
-function apart(list, step) {
+function* apart(list, step) {
   const c = list.map(l => l.at), r = list.map(l => step * Math.sqrt(l.n / Math.PI) + step * 0.7);
   for (let k = 0; k < 160; k++) {
+    if (k % 6 === 5) yield;
     let bad = 0;
     for (let i = 0; i < c.length; i++) for (let j = 0; j < i; j++) {
       const a = c[i], b = c[j], dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz), want = r[i] + r[j]; if (d >= want) continue; bad = 1;
@@ -40,17 +41,17 @@ function apart(list, step) {
 
 /** Dots from pairs [origin, destination, dots]; origin -1 = not recorded. Every country has one round cluster at each end. Inside it the dots lie on the
  *  side of the country they belong to, so that people of one origin stay together. */
-function crowd(pairs, at, step) {
+function* crowd(pairs, at, step) {
   const o = [], d = []; for (const [a, b, n] of pairs) for (let k = 0; k < n; k++) { o.push(a); d.push(b); }
-  const N = o.length, place = (mine, other) => {
-    const by = new Map(); mine.forEach((c, k) => c >= 0 && (by.get(c) || by.set(c, []).get(c)).push(k)); const ids = [...by.keys()], c = apart(ids.map(i => ({ at: at[i], n: by.get(i).length })), step), out = new Array(N).fill(null), centre = {};
+  const N = o.length, place = function* (mine, other) {
+    const by = new Map(); mine.forEach((c, k) => c >= 0 && (by.get(c) || by.set(c, []).get(c)).push(k)); const ids = [...by.keys()], c = yield* apart(ids.map(i => ({ at: at[i], n: by.get(i).length })), step), out = new Array(N).fill(null), centre = {};
     ids.forEach((id, i) => {
       const p = c[i], e = unit([-p[1], p[0], 1e-9]), n = [-p[2] * e[1], p[2] * e[0], p[0] * e[1] - p[1] * e[0]], list = by.get(id), bearing = j => { const q = j < 0 ? null : at[j]; return q ? Math.atan2(q[0] * e[0] + q[1] * e[1], q[0] * n[0] + q[1] * n[1] + q[2] * n[2]) : -9; };
       const slots = list.map((_, k) => [step * Math.sqrt((k + 0.5) / Math.PI), ((k * GOLD + Math.PI) % TAU) - Math.PI]).sort((a, b) => a[1] - b[1]); centre[id] = { at: p, r: step * Math.sqrt(list.length / Math.PI), n: list.length };
       const turn = new Map(); for (const k of list) if (!turn.has(other[k])) turn.set(other[k], bearing(other[k])); list.sort((a, b) => turn.get(other[a]) - turn.get(other[b]) || other[a] - other[b]);
       list.forEach((k, s) => { const [r, th] = slots[s], x = Math.sin(r) * Math.sin(th), y = Math.sin(r) * Math.cos(th), z = Math.cos(r); out[k] = [0, 1, 2].map(q => p[q] * z + e[q] * x + n[q] * y); });
     }); return { out, centre };
-  }, from = place(o, d), to = place(d, o), ll = v => [Math.atan2(v[1], v[0]), v[2]];
+  }, from = yield* place(o, d), to = yield* place(d, o), ll = v => [Math.atan2(v[1], v[0]), v[2]];
   return { N, o, d, step, from: from.out, to: to.out, homes: from.centre, now: to.centre, fromL: from.out.map(v => v && ll(v)), toL: to.out.map(ll) };
 }
 
@@ -60,12 +61,12 @@ export default async function (ctx) {
   const km = (a, b) => 6371 * angle(AT[a], AT[b]), TEN = M.pairs.slice(0, 10), mio = n => fmt.num(n / 1e6, 1);
 
   // ---------------------------------------------------------------- 3,040 dots for 304 million people
-  const W1 = (() => {
+  const W1 = await (async () => {
     const known = C.map(() => 0); for (const p of M.pairs) known[p[1]] += p[2] || 0;
     const all = share(C.map(c => c.in24), DOTS), lost = share(C.map((c, i) => Math.max(0, c.in24 - known[i])), DOTS - KNOWN), into = all.map((n, i) => n - Math.min(n, lost[i])), outOf = share(C.map(c => c.out24), sum(into));
     const cell = M.pairs.map(p => { const n = Math.min(Math.floor((p[2] || 0) / PER), into[p[1]], outOf[p[0]]); into[p[1]] -= n; outOf[p[0]] -= n; return n; });
     for (const strict of [1, 1, 0, 0, 0]) for (const k of M.pairs.map((_, k) => k).sort((a, b) => (M.pairs[b][2] || 0) - cell[b] * PER - (M.pairs[a][2] || 0) + cell[a] * PER)) { const [o, d] = M.pairs[k]; if (into[d] > 0 && (!strict || outOf[o] > 0)) { cell[k]++; into[d]--; outOf[o]--; } }
-    return crowd([...M.pairs.map((p, k) => [p[0], p[1], cell[k]]).filter(p => p[2]), ...lost.map((n, i) => [-1, i, Math.min(n, all[i])]).filter(p => p[2])], AT, STEP);
+    return slowly(crowd([...M.pairs.map((p, k) => [p[0], p[1], cell[k]]).filter(p => p[2]), ...lost.map((n, i) => [-1, i, Math.min(n, all[i])]).filter(p => p[2])], AT, STEP));
   })();
   const far = W1.o.map((o, k) => (o < 0 ? Infinity : km(o, W1.d[k]))), rank = far.map((_, k) => k).sort((a, b) => far[a] - far[b] || W1.d[a] - W1.d[b] || W1.o[a] - W1.o[b]);
   const HALF = (() => { const q = M.pairs.filter(p => p[2]).map(p => [km(p[0], p[1]), p[2]]).sort((a, b) => a[0] - b[0]), all = sum(q.map(x => x[1])); let s = 0; for (const [d, n] of q) if ((s += n) >= all / 2) return d; })();
@@ -265,7 +266,7 @@ export default async function (ctx) {
   const OVER = C.filter(q => q.share > 0.5 && q.pop > 1e6).sort((a, b) => b.share - a.share);
   function open(id = st.id, dur = 1400) {
     st.id = id; const me = C[ix[id]], all = partners(), total = sum(all.map(p => p.n)), size = [10, 100, 1000, 1e4, 1e5].find(s => total / s < 1800) || 1e5, step = (6.5 * RAD) / Math.sqrt(Math.max(30, total / size) / Math.PI), list = all.map(p => [p.o, p.d, Math.round(p.n / size)]).filter(p => p[2]);
-    mine = { S: crowd(list, AT, Math.min(step, 1.4 * RAD)), all, size, i: ix[id] }; st.sel = 0; st.hover = -1; const came = st.way === 'came', n = came ? me.in24 : me.out24;
+    mine = { S: atOnce(crowd(list, AT, Math.min(step, 1.4 * RAD))), all, size, i: ix[id] }; st.sel = 0; st.hover = -1; const came = st.way === 'came', n = came ? me.in24 : me.out24;
     lists.mine.replaceChildren(...(all.length ? [h('div', { class: 'row head' }, h('span', {}, came ? 'born in' : 'living in'), h('span', {}, 'people'))] : []), ...all.slice(0, 10).map((p, j) => row([C[p.other].name.replace('United Arab Emirates', 'Emirates'), fmt.short(p.n)], () => { choose(j, true); ctx.invalidate(); }))); mark(lists.mine, 0);
     say(came ? fmt.pct(me.share, me.share < 0.1 ? 1 : 0) : fmt.big(n), came ? `of the residents of ${me.the} came from abroad: ${fmt.big(n).replace(' ', '\u00a0')}` : `born in ${me.the}, living in another country`);
     if (ctx.step !== LAST) return;
@@ -337,5 +338,5 @@ export default async function (ctx) {
   const scaleOf = (g, n, k) => text(g, `one dot is ${fmt.int(n)} people`, ctx.compact ? b.cx : b.x, H - (ctx.compact ? 5 : 16), { size: ctx.phone ? 12.5 : ctx.compact ? 13.5 : 15, color: theme.ink2, align: ctx.compact ? 'center' : 'left', alpha: k });
   function answer(g) { const q = OVER.map(c => `${c.the.replace('United Arab ', '')} ${fmt.pct(c.share)}`), s = ctx.phone ? 12.5 : 15, y = b.y + (ctx.phone ? 66 : 92); ctx.compact ? text(g, `Found. Over half in ${OVER.map(c => c.short).join(', ')}`, b.x, y, { size: s, weight: 600, color: ACC, alpha: v.mine }) : text(g, `Found. Of the countries with over a million people there are four: ${q.join(', ')}.`, b.x, y, { size: s, weight: 600, color: ACC, alpha: v.mine }); }
   function resize() { ({ W, H, box: b } = ctx); piles(); const i = Math.max(0, ctx.step); cam = lens(i); shelve(); v.set({ win: cam.win, cx: cam.cx, cy: cam.cy }); if (ctx.step < 0) { v.set({ out: 0, bend: 1 }); say('1 in 27', ''); } }
-  return { step, frame, resize, you: p => { if (p?.country in ix) { who.set(p.country); st.id = p.country; if (ctx.step === LAST) open(p.country); } } };
+  return { step, frame, resize, sleep() { kept.width = 0; have = last = ''; }, you: p => { if (p?.country in ix) { who.set(p.country); st.id = p.country; if (ctx.step === LAST) open(p.country); } } };
 }

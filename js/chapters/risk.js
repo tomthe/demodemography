@@ -17,7 +17,7 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- the real numbers: deaths and person-years in any box, from running totals
   const w1 = AGES + 1, cumD = new Float64Array((NY + 1) * w1), cumE = new Float64Array((NY + 1) * w1), cell = new Float64Array(NY * AGES);
   for (let i = 0; i < NY; i++) {
-    const y = Y0 + i, mf = s.mx(y, 'f'), mm = s.mx(y, 'm'), pf = s.pop(y, 'f'), pm = s.pop(y, 'm'); let d = 0, e = 0;
+    if (i % 16 === 0) await ctx.pause(); const y = Y0 + i, mf = s.mx(y, 'f'), mm = s.mx(y, 'm'), pf = s.pop(y, 'f'), pm = s.pop(y, 'm'); let d = 0, e = 0;
     for (let a = 0; a < AGES; a++) { const c = (cell[i * AGES + a] = mf[a] * pf[a] + mm[a] * pm[a]), k = (i + 1) * w1 + a + 1; d += c; e += pf[a] + pm[a]; cumD[k] = cumD[k - w1] + d; cumE[k] = cumE[k - w1] + e; }
   }
   /** years y .. y + ny - 1, ages a .. a + na - 1 */
@@ -29,12 +29,13 @@ export default async function (ctx) {
   const DOTS = []; { const r = demog.rng(9); let acc = PER / 2; for (let i = 0; i < NY; i++) for (let a = 0; a < AGES; a++) for (acc += cell[i * AGES + a]; acc >= PER; acc -= PER) DOTS.push([Y0 + i + r(), a + (a ? r() : r() ** 3)]); }
 
   // the lives inside a square: people who are there on 1 January 1860, oldest first, then the birthdays at its lower edge; that is the order of birth
+  const yearly = {}, mx = y => (yearly[y] ||= s.mx(y));
   function pieces({ a: A, seed }) {
     const r = demog.rng(seed), P = [], gates = []; let acc = 0, next = r(), at = 0;
     for (let k = 9; k >= 0; k--) gates.push([0, k, s.pop(1859.5)[A + k]]);
     for (let k = 0; k < 10; k++) gates.push([k, -1, (s.pop(1860 + k)[A - 1] + s.pop(1860 + k)[A]) / 2]);
     for (const [t, k, people] of gates) { const n = people / PER; while (next < acc + n) {
-      const u = (next - acc) / n, t0 = k < 0 ? t + u : 0, a0 = k < 0 ? 0 : k + 1 - u, stay = Math.min(10 - t0, 10 - a0), end = demog.simulateLife(r, (x, y) => s.mx(Math.min(2024, Math.floor(y)))[Math.min(100, x)], 1860 + t0 - A - a0, A + a0) - A - a0;
+      const u = (next - acc) / n, t0 = k < 0 ? t + u : 0, a0 = k < 0 ? 0 : k + 1 - u, stay = Math.min(10 - t0, 10 - a0), end = demog.simulateLife(r, (x, y) => mx(Math.min(2024, Math.floor(y)))[Math.min(100, x)], 1860 + t0 - A - a0, A + a0) - A - a0;
       P.push({ t0, a0, len: Math.min(stay, end), dies: end < stay }); next += 0.35 + 1.3 * r();
     } acc += n; }
     P.forEach((p, i) => { p.o = i / (P.length - 1); p.u0 = at; at += p.len; });
@@ -69,22 +70,24 @@ export default async function (ctx) {
   const square = i => { const mix = (p, q, k) => ({ x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k), S: lerp(p.S, q.S, k) }); return mix(mix(G.small[i], G.big[i], v.sq), G.flat[i], v.shrink); };
 
   /** dots of all deaths, painted once per size; with lines, every dot gets the life that ends in it */
-  function paint(m, t0, t1, r, lines, hole) {
+  function* paint(m, t0, t1, r, lines, hole) {
     const e = document.createElement('canvas'), g = e.getContext('2d'), { dpr } = ctx; e.width = ctx.W * dpr; e.height = ctx.H * dpr; g.scale(dpr, dpr);
     g.beginPath(); g.rect(m.X(t0), m.Y(101), m.X(t1) - m.X(t0), m.Y(-1) - m.Y(101)); g.clip();
-    if (lines) { g.beginPath(); for (const [t, a] of DOTS) if (t > t0 && t - a < t1) { g.moveTo(m.X(t - a), m.Y(0)); g.lineTo(m.X(t), m.Y(a)); } g.strokeStyle = ageGradient(g, theme, m.Y(0), m.Y(100), 0.2); g.lineWidth = Math.max(0.6, m.s * 0.12); g.stroke(); }
-    else for (const [t, a] of DOTS) if (t > t0 && t < t1) { g.fillStyle = theme.age(a); g.beginPath(); g.arc(m.X(t), m.Y(a), r, 0, 6.3); g.fill(); }
+    if (lines) { g.strokeStyle = ageGradient(g, theme, m.Y(0), m.Y(100), 1); g.lineWidth = Math.max(0.6, m.s * 0.12); // opaque, in bundles; the whole sheet is laid on at a fifth of its strength
+      for (let k = 0; k < 24; k++, done(e), yield) { g.beginPath(); for (let i = k; i < DOTS.length; i += 24) { const [t, a] = DOTS[i]; if (t > t0 && t - a < t1) { g.moveTo(m.X(t - a), m.Y(0)); g.lineTo(m.X(t), m.Y(a)); } } g.stroke(); } }
+    else for (const [i, [t, a]] of DOTS.entries()) if (t > t0 && t < t1) { if (i % 500 === 499) { done(e); yield; } g.fillStyle = theme.age(a); g.beginPath(); g.arc(m.X(t), m.Y(a), r, 0, 6.3); g.fill(); }
     if (hole) for (const q of SQUARES) g.clearRect(m.X(1860), m.Y(q.a + 10), 10 * m.s, 10 * m.s);
-    return e;
+    done(e); return e;
   }
+  const done = e => ctx.g.drawImage(e, 0, 0, 1, 1, 0, 0, 1, 1);   // copying a pixel makes the browser do the work now, a piece at a time
+  function* maps() { const { m, w } = G; MAP = null; WALLMAP = null; const a = yield* paint(m, m.t0, m.t1, Math.max(1.1, m.s * 0.3), false, true); yield; const l = yield* paint(m, m.t0, m.t1, 0, true, true); yield; WALLMAP = yield* paint(w, Y0, Y0 + NY, Math.max(0.75, w.s * 0.38)); MAP = [a, l]; }
   const stamp = (g, e) => g.drawImage(e, 0, 0, ctx.W, ctx.H);
 
   // ---------------------------------------------------------------- first picture: map, squares, lines
   function drawMap(g) {
     if (v.map <= 0.01) return; const { m, small } = G, size = ctx.phone ? 13 : 14; g.save(); g.globalAlpha = v.map;
     for (let a = 0; a <= 100; a += ctx.phone ? 50 : 20) { line(g, m.x, m.Y(a), m.r, m.Y(a), theme.rule, 1); text(g, a ? String(a) : ctx.phone ? '0' : 'age 0', m.r + (ctx.phone ? 1 : 6), m.Y(a) + 5, { size, color: theme.ink2 }); }
-    MAP ||= [paint(m, m.t0, m.t1, Math.max(1.1, m.s * 0.3), false, true), paint(m, m.t0, m.t1, 0, true, true)];
-    g.globalAlpha = v.map * lerp(1, 0.6, v.sq); stamp(g, MAP[0]); if (v.lines > 0.01) { g.globalAlpha = v.map * v.lines; stamp(g, MAP[1]); } g.globalAlpha = v.map;
+    g.globalAlpha = v.map * lerp(1, 0.6, v.sq); stamp(g, MAP[0]); if (v.lines > 0.01) { g.globalAlpha = v.map * v.lines * 0.2; stamp(g, MAP[1]); } g.globalAlpha = v.map;
     for (let t = Math.ceil((m.t0 + 2) / 20) * 20; t < m.t1 - 2; t += 20) { line(g, m.X(t), m.Y(0), m.X(t), m.Y(0) + 5, theme.ink3, 1.5); text(g, String(t), m.X(t), m.Y(0) + 20, { size, color: theme.ink2, align: 'center' }); }
     if (!ctx.phone || v.sq < 0.5) text(g, 'Sweden', m.x + 4, m.y + (ctx.phone ? 6 : 2), { size: ctx.phone ? 14 : 17, weight: 700, color: theme.ink, halo: theme.ground });
     small.forEach((q, i) => { const r = square(i); mini(g, i, q); g.globalAlpha = v.map * v.sq; for (const d of [0, 1]) line(g, r.x + r.S, r.y + d * r.S, q.x, q.y + d * q.S, theme.ink3, 1.2); g.globalAlpha = v.map; g.strokeStyle = theme.ink; g.lineWidth = 2; g.strokeRect(q.x, q.y, q.S, q.S); });
@@ -184,7 +187,6 @@ export default async function (ctx) {
   function drawPlay(g) {
     const shown = clamp(v.play * 1.7 - 0.7); if (shown <= 0.01) return; const { w, num, wy, wp } = G, b = ctx.box, ph = ctx.phone, c = ctx.compact, size = ph ? 13 : 14; g.save(); g.globalAlpha = shown;
     for (let a = 0; a <= 100; a += ph ? 50 : 20) { line(g, w.x, w.Y(a), w.r, w.Y(a), theme.rule, 1); text(g, String(a), w.x - 7, w.Y(a) + 5, { size, color: theme.ink2, align: 'right' }); }
-    WALLMAP ||= paint(w, Y0, Y0 + NY, Math.max(0.75, w.s * 0.38));
     g.save(); g.beginPath(); g.rect(0, 0, w.X(Y0 + NY * v.sweep), ctx.H); g.clip(); stamp(g, WALLMAP); g.restore();
     for (let t = 1800; t <= (ph ? 1900 : 2000); t += ph ? 100 : 50) { line(g, w.X(t), w.b, w.X(t), w.b + 5, theme.ink3, 1.5); text(g, String(t), w.X(t), w.b + 19, { size, color: theme.ink2, align: 'center' }); } text(g, String(Y0), w.x, w.b + 19, { size, color: theme.ink2 }); text(g, '2024', w.r, w.b + 19, { size, color: theme.ink2, align: 'right' });
     const you = ctx.you.get(); if (you && you.born < 2024) { const t = you.born + 0.5, e = Math.min(2025 - t, 101); line(g, w.X(t), w.Y(0), w.X(t + e), w.Y(e), theme.you, 3); text(g, 'you', w.X(t) - 6, w.Y(0) - 6, { size: 15, weight: 700, color: theme.you, align: 'right', halo: theme.ground }); }
@@ -203,7 +205,7 @@ export default async function (ctx) {
     const kx = b.w / ROW, h = wp * 0.72, gr = g.createLinearGradient(b.x, 0, b.x + b.w, 0); for (let j = 0; j <= 8; j++) gr.addColorStop(j / 8, theme.age(Math.min(100, st.a + (st.na * j) / 8)));
     g.fillStyle = gr; g.globalAlpha = shown * 0.3; for (let r = 0; r < ROWS; r++) g.fillRect(b.x, wy + r * wp, b.w * clamp(v.sweep * ROWS - r), h); g.globalAlpha = shown;
     if (n) {
-      const gap = n * kx, tall = h * lerp(0.62, 1, clamp((v.ln - 6) / 3)), rad = clamp(gap * 0.44, 0.5, tall), end = ROWS * ROW * v.sweep; g.beginPath();
+      const gap = n * kx, tall = Math.max(0.5, h * lerp(0.62, 1, clamp((v.ln - 6) / 3))), rad = clamp(gap * 0.44, 0.5, tall), end = ROWS * ROW * v.sweep; g.beginPath();
       for (let u = n; u <= end; u += n) { const row = Math.floor(u / ROW - 1e-9), x = b.x + (u - row * ROW) * kx, y = wy + row * wp + h / 2; g.moveTo(x + rad, y); g.ellipse(x, y, rad, tall, 0, 0, 6.2832); } // crowded dots get narrow, never low, so that the wall fills up
       if (gap > 9) { g.strokeStyle = theme.ground; g.lineWidth = 2.5; g.stroke(); } g.fill();
     }
@@ -281,6 +283,6 @@ export default async function (ctx) {
     const { g, W, H } = ctx; g.clearRect(0, 0, W, H); drawMap(g);
     for (const i of [0, 1]) drawSquare(g, i); for (const i of [0, 1]) ribbon(g, i); edges(g); sayRibbon(g); drawAny(g); drawPlay(g); return false;
   }
-  function resize() { layout(); MAP = WALLMAP = null; }
-  return { step, frame, resize, you: () => ctx.invalidate() };
+  function* resize() { layout(); yield* maps(); }
+  return { step, frame, resize, sleep() { MAP = WALLMAP = null; }, you: () => ctx.invalidate() };
 }

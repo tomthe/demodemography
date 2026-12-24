@@ -41,8 +41,11 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- the populations of steps 1 to 4
   // 1 and 2: two absurd starts, the world's rates. Each is drawn relative to what it grows to in the long run, so both end at the same size
   const FAR = 700, absurd = [0, 40].map(age => { const P = run(only(age), W.L, FAR), q = sum(P[FAR]) * Math.exp(-W.r * FAR), A = P.slice(0, LONG + 1); return { q, size: A.map(p => 1000 * sum(p)), P: A.map((p, t) => p.map(n => (n / q) * Math.exp(-W.r * t))) }; });
+  await ctx.pause();
   const parted = [NER, KOR].map(M => run(W.end, M.L, 200).map(share));
-  const years = Array.from({ length: 70 }, (_, t) => rates(nga, 1950.5 + t).L), real = [deu, nga].map(c => run(c.pop(1950, 'f'), t => years[t], 70).map(share));
+  await ctx.pause(); const years = []; for (let t = 0; t < 70; t++) { if (t % 8 === 0) await ctx.pause(); years.push(rates(nga, 1950.5 + t).L); }
+  const real = [deu, nga].map(c => run(c.pop(1950, 'f'), t => years[t], 70).map(share));
+  await ctx.pause();
   const FILM = [null, absurd.map(a => a.P), [null, absurd[0].P], parted, real], D = [null, apart(...FILM[1]), null, null, apart(...real)];
 
   const v = ctx.values({ base: 0, lie: 0, tower: 0, stand: 0, play: 0, seal: 0 });
@@ -172,10 +175,11 @@ export default async function (ctx) {
   let cloth;
   const births = absurd[0].P.map(p => p[0] / W.end[0]), crests = births.map((b, t) => t).filter(t => t > 1 && t < LONG && births[t] > births[t - 1] && births[t] >= births[t + 1]);
   /** one thread for the girls born in each year, at 45 degrees, as bright as they are many */
-  function weave() {
+  function* weave() {
     const { s, T } = G.lexis, { dpr } = ctx, P = absurd[0].P, hgt = 100 * s; cloth = document.createElement('canvas'); cloth.width = Math.ceil(T * s * dpr); cloth.height = Math.ceil(hgt * dpr);
     const g = cloth.getContext('2d'); g.scale(dpr, dpr);
     for (let k = 0; k <= T; k++) {
+      if (k % 12 === 11) yield;
       const gr = g.createLinearGradient(0, hgt, 0, 0); for (let a = 0; a <= 100; a += 4) { const t = Math.min(LONG, k + a); gr.addColorStop(a / 100, rgba(theme.ageRGB(a), clamp(P[t][t - k] / W.end[0] / 1.7) ** 1.3)); }
       g.strokeStyle = gr; g.lineWidth = k ? s * 0.56 : Math.max(3, s * 1.05); g.beginPath(); g.moveTo((k - 0.5) * s, hgt); g.lineTo((k + 99.5) * s, 0); g.stroke();
     }
@@ -350,13 +354,13 @@ export default async function (ctx) {
     if (v.tower < 1) busy = beads(g, i, dt) || busy;
     return busy;
   }
-  function resize() {
-    layout(); countBeads(); weave(); v.set({ base: baseOf(ctx.step), play: +(ctx.step === LAST) }); goal.set(M.end.map(n => n * px())); const b = ctx.box;
+  function* resize() {
+    layout(); countBeads(); yield; yield* weave(); v.set({ base: baseOf(ctx.step), play: +(ctx.step === LAST) }); goal.set(M.end.map(n => n * px())); const b = ctx.box;
     ctx.place(band, { left: b.x, top: ctx.phone ? 10 : b.y - 6 }); ctx.place(euler, { left: b.x, top: ctx.compact ? 58 : b.y - 6 }); ctx.place(go, { left: b.x, top: G.strip.y0 - (ctx.phone ? 4 : 0) }); ctx.place(hint, { right: ctx.W - b.r, top: G.sky });
     if (ctx.step < 0) euler.hidden = go.hidden = hint.hidden = true;
   }
   layout(); span(); await load('city');
   for (const [name, value] of Object.entries({ d100: pct(D[1][100]), d150: pct(D[1][150]), gen: Math.round(W.wave.period), half: Math.round(W.wave.halfLife), dbl: Math.round(Math.LN2 / NER.r), hlv: Math.round(-Math.LN2 / KOR.r), g0: pct(D[4][0]), g1: pct(D[4][70]) })) ctx.out(name, String(value));
   ctx.numbers(() => ({ caption: `Share of women by age, rates of ${M.c.the} in 2023`, head: ['Age', 'Your drawing', `After ${Math.floor(year)} years`, 'Final shape'], rows: Array.from({ length: SLOTS }, (_, i) => [i === SLOTS - 1 ? '95+' : `${5 * i} to ${5 * i + 4}`, ...[film.P[0], film.P[Math.floor(year)], M.end].map(p => fmt.pct(slot(p, i), 1))]) }));
-  return { step, frame, resize };
+  return { step, frame, resize, sleep() { cloth = null; } };
 }

@@ -86,7 +86,7 @@ export default async function (ctx) {
   const march = ui.scrub(ctx.controls('.march'), { label: 'Age', min: 50, max: 100, value: 90, speed: 10, format: a => String(Math.floor(a)), on: a => { v.set({ f: a }); ctx.invalidate(); } });
   const runs = () => (st.runs[st.n] ||= (() => { const g = demog.rng(st.seed); return Array.from({ length: OLD.n }, () => study(g, st.n)); })());
   ui.choice(ctx.controls('.size'), { label: 'People aged 105 in each study', options: [[300, '300'], [1000, '1,000'], [3800, '3,800']], value: 300, on: n => { st.n = +n; runs(); fan(0); } });
-  runs();
+  await ctx.pause(); runs(); await ctx.pause();
   const fan = delay => { v.set({ fan: 0 }); v.to({ fan: OLD.n }, { dur: 2600, delay, ease: t => t }); };
   const box = ctx.controls('.play'), tell = () => { const q = meanAB(85, p.k, p.z, p.s) / meanAB(85, 1, AB.zB, AB.share) - 1; ctx.describe(`Two groups with sliders for group A. At 85 its death rate is ${fmt.num(Math.abs(q) * 100, 0)}% ${q < 0 ? 'below' : 'above'} that of B.`); }, again = () => { tell(); v.to({ ka: p.k, za: p.z, sa: p.s, hi: Math.max(1.95, LN(p.k * p.z) + 0.3) }, { dur: 260, ease: 'out' }); go(groups(p), { dur: 260, ease: 'out' }); };
   const knobs = [

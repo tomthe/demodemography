@@ -44,9 +44,9 @@ function company(ages, r) {
 
 /** Where everybody stands in a square of W x H body heights: the largest groups first, each at the emptiest of some random places; at the end nobody stands on
  *  anybody's feet. With `before`, an earlier arrangement, people move only a few steps. `deep(y)` is the size of a person at depth y. */
-function settle(G, W, H, r, deep, before) {
+function* settle(G, W, H, r, deep, before) {
   const x = new Float32Array(N), y = new Float32Array(N), C = []; let n = 0;
-  G.forEach((q, k) => {
+  for (const [k, q] of G.entries()) { if (k % 8 === 7) yield;
     let best = -1, at = [W / 2, H / 2], tries = k ? 34 : 1;
     while (tries--) {
       const b = before?.[k], t = r() * 6.2832, d = lerp(1.6, 5, r()), c = !k ? [W * (b ? 0.36 : 0.5), H * (b ? 0.58 : 0.53)] : b ? [b[0] + Math.cos(t) * d, b[1] + Math.sin(t) * d] : q.walk ? around(q, t, W, H) : [r() * W, r() * H];
@@ -54,9 +54,9 @@ function settle(G, W, H, r, deep, before) {
       if (room > best) { best = room; at = c; if (!before) q.at = t; }
     }
     C.push(at); for (const [, dx, dy] of q.m) { x[n] = at[0] + dx; y[n++] = at[1] + dy; }
-  });
-  for (let pass = 0; pass < 14; pass++) for (let i = 0; i < N; i++) {
-    for (let j = i + 1; j < N; j++) { const dx = x[j] - x[i], dy = (y[j] - y[i]) * 1.7, want = 0.4 * deep(y[i]), d = Math.hypot(dx, dy) || 0.01; if (d < want) { const p = ((want - d) / d) * 0.3; x[i] -= dx * p; x[j] += dx * p; y[i] -= (dy * p) / 1.7; y[j] += (dy * p) / 1.7; } }
+  }
+  for (let pass = 0; pass < 14; pass++, yield) for (let i = 0; i < N; i++) {
+    for (let j = i + 1; j < N; j++) { const dx = x[j] - x[i], dy = (y[j] - y[i]) * 1.7, want = 0.4 * deep(y[i]), dd = dx * dx + dy * dy; if (dd < want * want) { const d = Math.sqrt(dd) || 0.01, p = ((want - d) / d) * 0.3; x[i] -= dx * p; x[j] += dx * p; y[i] -= (dy * p) / 1.7; y[j] += (dy * p) / 1.7; } }
     x[i] = clamp(x[i], 0.3, W - 0.3); y[i] = clamp(y[i], 0.95, H - 0.1);
   }
   return { x, y, C };
@@ -69,7 +69,7 @@ export default async function (ctx) {
   const [world, india, heaping] = await Promise.all([data.country('WLD'), data.country('IND'), data.load('heaping')]);
 
   // ---------------------------------------------------------------- 400 people: who they are, who finds them, and where they fall in
-  const dice = demog.rng(1949), people = company(Array.from({ length: N }, (_, i) => demog.ageQuantile(world.pop(data.EST), (i + 0.5) / N)), dice);
+  const folk = world.pop(data.EST), dice = demog.rng(1949), people = company(Array.from({ length: N }, (_, i) => demog.ageQuantile(folk, (i + 0.5) / N)), dice); await ctx.pause();
   const age = new Float32Array(N), group = new Uint8Array(N), kind = new Uint8Array(N); { let n = 0; people.forEach((q, k) => { q.a = lerp(0.3, 0.45, dice()); q.b = lerp(0.29, 0.39, dice()); q.turn = (dice() < 0.5 ? -1 : 1) * lerp(0.8, 1.2, dice()); for (const [a] of q.m) { age[n] = a; group[n++] = k; } }); }
   { const order = Array.from({ length: N }, (_, i) => i); for (let i = N - 1; i > 0; i--) { const j = Math.floor(dice() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } let n = 0; FIELDS.forEach((f, k) => { for (let j = 0; j < f.w * f.h; j++) kind[order[n++]] = k; }); }
   const col = new Uint8Array(N), row = new Uint8Array(N), shape = Array.from({ length: 101 }, (_, a) => figure(a)), pale = Array.from(age, a => lerp(0.36, 0.17, a / 90));
@@ -99,11 +99,11 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- places
   let R, A, B, F, K, u; // the square; two arrangements in it; the formation; the block; a body height
   const deep = y => lerp(0.8, 1.2, y);
-  function resize() {
+  function* resize() {
     const b = ctx.box, head = ctx.phone ? 52 : ctx.compact ? 66 : 96;
     R = { x: ctx.compact ? 10 : 26, y: b.y + head - (ctx.compact ? 12 : 18) }; R.w = b.r - R.x + (ctx.compact ? 4 : 10); R.h = ctx.H - (ctx.compact ? 10 : 22) - R.y; u = Math.sqrt((R.w * R.h) / N);
     const W = R.w / u, H = R.h / u, r = demog.rng(7), size = y => deep(y / H), place = p => ({ C: p.C, x: p.x.map(x => R.x + x * u), y: p.y.map(y => R.y + y * u) });
-    const a = settle(people, W, H, r, size); A = place(a); B = place(settle(people, W, H, r, size, a.C));
+    const a = yield* settle(people, W, H, r, size); A = place(a); B = place(yield* settle(people, W, H, r, size, a.C));
     // the formation: labels beside it where there is room, above and below it on a phone
     const side = !ctx.phone, top = b.y + head + (side ? 0 : 27), gap = ctx.phone ? 6 : 12, ch = (b.b - top - gap - (side ? 0 : 22)) / SIDE, cw = Math.min(ch * 0.96, (b.w - gap - (side ? 230 : 0)) / SIDE);
     F = { side, gap, cw, ch, y: top, w: cw * SIDE + gap, h: ch * SIDE + gap }; F.x = side ? (b.x + b.r - F.w) / 2 : b.cx - F.w / 2;

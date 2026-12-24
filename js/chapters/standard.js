@@ -217,7 +217,7 @@ export default async function (ctx) {
   const guess = ui.choice(ctx.controls('.guess'), { label: 'People live longer in', options: [['0', 'Country A'], ['1', 'Country B']], on: x => { st.guess = +x; ctx.invalidate(); } });
   const far = ui.range(box, { label: 'How far', min: 0, max: 100, step: 1, value: 0, format: x => (x ? (x === 100 ? 'all the way' : x + '% of the way') : 'their own ages'), on: x => { st.far = x / 100; v.set({ mix: st.far }); say(); } });
   const lend = ui.choice(box, { label: 'Lend both countries the ages of', options: [['b', 'Egypt'], ['a', 'Germany'], ['WLD', 'the world'], ['NGA', 'Nigeria'], ['JPN', 'Japan']], value: 'b', on: x => play({ std: x }) });
-  const pick = [0, 1].map(i => ui.country(box, { label: i ? 'Below' : 'Above', value: ['DEU', 'EGY'][i], aggregates: false, about: 'deaths', on: id => { const ids = [...want.ids]; ids[i] = id; play({ ids }); } }));
+  const pick = [0, 1].map(i => ui.country(box, { label: i ? 'Below' : 'Above', value: ['DEU', 'EGY'][i], aggregates: false, about: 'deaths', on: id => { const ids = [...want.ids]; ids[i] = id; return play({ ids }); } }));
   const pair = document.createElement('div'); pair.className = 'two'; pair.append(...pick.map(p => p.el)); box.append(pair);
   const swap = ui.button(box, { label: 'United States and Czechia', kind: 'quiet', on: () => { const home = want.ids.join() === 'USA,CZE'; play(home ? { ids: ['DEU', 'EGY'], std: 'b', far: 0 } : { ids: ['USA', 'CZE'], std: 'NGA', far: 1 }); } });
   const verdict = ctx.$('.verdict'), whose = (ids, l) => ({ a: ids[0], b: ids[1] })[l] || l, std0 = () => whose(st.ids, st.lend); st.lend = 'b'; st.ids0 = ['DEU', 'EGY']; let turn = 0;

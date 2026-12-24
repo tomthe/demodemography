@@ -4,7 +4,7 @@
 // Dots are sent out by a law, so many from each place as really left it. Pink dots are where they belong; a law that sends too many overflows the ring.
 // "Right" is min(law, fact) added up over all pairs of places. The numbers are exact, the dots are rounded.
 
-import { clamp, lerp, ease, smooth, sum, mix, fmt, font, text, line, curve, linear, ageStrip, data, demog } from '../kit/index.js';
+import { atOnce, clamp, lerp, ease, smooth, sum, mix, fmt, font, text, line, curve, linear, ageStrip, data, demog } from '../kit/index.js';
 
 const OF = 200, GOLD = Math.PI * (3 - Math.sqrt(5)), LAWS = ['equal', 'size', 'both'], SAY = ['equal shares', 'by size', 'size ÷ distance'];
 // Rogers & Castro 1981, table 9: moves into and out of Tokyo, 1970
@@ -103,18 +103,20 @@ export default async function (ctx) {
     N.U = N.units[+ctx.phone]; const carry = new Float64Array(N.n), slip = { c: 0 }; N.q = N.out.map(o => { const w = o / N.U + slip.c, k = Math.round(w); slip.c = w - k; return k; }); const m = sum(N.q);
     N.m = m; for (const k of ['o', 't', 'd', 'rank']) N[k] = new Int16Array(m); N.ok = new Uint8Array(m); N.seen = new Uint8Array(m); for (const k of ['x', 'y', 'fx', 'fy', 'tx', 'ty', 't0', 'len']) N[k] = new Float64Array(m);
     let k = 0; N.true = N.F.map((r, i) => (N.q[i] ? whole(r.map(x => x / N.out[i]), N.q[i], carry) : [])); for (let i = 0; i < N.n; i++) N.true[i].forEach((c, j) => { for (; c > 0; c--, k++) { N.o[k] = i; N.t[k] = j; N.d[k] = i; } });
-    N.count = new Int32Array(N.n); N.hold = new Int32Array(N.n); N.t.forEach(j => N.hold[j]++); N.state = null;
+    N.count = new Int32Array(N.n); N.hold = new Int32Array(N.n); N.t.forEach(j => N.hold[j]++); N.state = null; N.dealt = new Map();
   }
   /** whole dots for a law. Rounding small flows loses matches, so it leans towards the truth just as far as the share of right dots needs to equal the exact one */
-  function deal(N, size, g) {
+  function* dealing(N, size, g) {
+    const known = N.dealt.get(size + ' ' + g); if (known) return known.map(c => c && c.slice());   // a law is dealt out once; assign() uses up its copy
     const laws = N.q.map((q, i) => (q ? N.law(i, size, g) : null)), goal = N.score(size, g) * N.m; let lo = 0, hi = 1, best = null, gap = 1e9;
-    for (let it = 0; it < 7 && gap > N.m * 0.003; it++) {
+    for (let it = 0; it < 7 && gap > N.m * 0.003; it++, yield) {
       const lean = it ? (lo + hi) / 2 : (N.lean ?? 0.4), carry = new Float64Array(N.n); let hits = 0;
       const caps = laws.map((w, i) => { if (!w) return null; const T = N.true[i], c = whole(w, N.q[i], carry, (j, n) => (T[j] > n ? lean : 0)); for (let j = 0; j < N.n; j++) hits += Math.min(c[j], T[j]); return c; });
       if (Math.abs(hits - goal) < gap) { gap = Math.abs(hits - goal); best = caps; N.lean = lean; } if (hits < goal) lo = lean; else hi = lean;
     }
     return best;
   }
+  const deal = (...a) => atOnce(dealing(...a));
   /** sends everybody out by a law. A dot that is wrong and may stay where it is, stays */
   function assign(N, state) {
     N.state = state; const { m, o, t, d, ok } = N;
@@ -143,11 +145,12 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- the map: rings near their true positions, pushed apart until they fit
-  function settle(N, area, project, c) {
+  function* settle(N, area, project, c) {
     N.c = c; const pt = N.p.map(p => project(p)), xs = pt.map(p => p[0]), ys = pt.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pad = area.pad;
     const k = Math.min((area.w - 2 * pad) / (x1 - x0), (area.h - 2 * pad) / (y1 - y0)), cx = area.x + area.w / 2, cy = area.y + area.h / 2; N.map = p => { const q = project(p); return { x: cx + (q[0] - (x0 + x1) / 2) * k, y: cy + (q[1] - (y0 + y1) / 2) * k }; };
     const all = N.n > 50, expect = N.arrive(1, 1), even = N.m / N.n; N.at = N.p.map((p, j) => { const q = N.map(p); return { ...q, hx: q.x, hy: q.y, R: c * Math.sqrt(N.into[j] / N.U), need: c * Math.sqrt(Math.max(N.into[j] / N.U, all ? (ctx.phone ? 0.7 : 0.85) * expect[j] / N.U : even * 0.55)) + (all ? 1.2 : 4) }; });
     const A = N.at; for (let it = 0; it < 260; it++) {
+      if (it % 12 === 11) yield;
       const pull = it < 200 ? 0.03 : 0; for (const a of A) { a.x += (a.hx - a.x) * pull; a.y += (a.hy - a.y) * pull; }
       for (let i = 0; i < N.n; i++) for (let j = i + 1; j < N.n; j++) { const p = A[i], q = A[j], dx = q.x - p.x, dy = q.y - p.y, need = p.need + q.need, d2 = dx * dx + dy * dy; if (d2 >= need * need) continue; const d = Math.sqrt(d2) || 1, s = (need - d) / d / 2; p.x -= dx * s; p.y -= dy * s; q.x += dx * s; q.y += dy * s; }
       for (const a of A) { a.x = clamp(a.x, area.x + a.need, area.x + area.w - a.need); a.y = clamp(a.y, area.y + a.need + 20, area.y + area.h - a.need - 18); }
@@ -155,11 +158,11 @@ export default async function (ctx) {
   }
   const rings = { SWE: land.countries.find(c => c.id === 'SWE').rings };
   let panel, chart;
-  function layoutMaps() {
+  function* layoutMaps() {
     const big = !ctx.compact, ph = ctx.phone, sw = ph ? b.w * 0.56 : big ? Math.min(b.w * 0.56, 520) : b.w * 0.55, wh = b.h * (ph ? 0.6 : big ? 0.7 : 0.66);
-    people(SWE); people(WLD);
-    settle(SWE, { x: b.x - (ph ? 8 : 6), y: b.y - (ph ? 4 : 20), w: sw, h: b.h + (ph ? 2 : 34), pad: ph ? 14 : 26 }, p => [p.lon * 0.47, -p.lat], big ? Math.min(2.75, b.h / 290) : ph ? 1.95 : 1.9);
-    settle(WLD, { x: b.x - 4, y: b.y - (ph ? 10 : 20), w: b.w + 8, h: wh, pad: ph ? 14 : 30 }, p => [p.lon * Math.cos((p.lat * Math.PI) / 260), -p.lat * 1.25], big ? Math.min(2.6, b.w / 330) : ph ? 1.35 : b.w / 330);
+    for (const N of [SWE, WLD]) { people(N); for (const w of [[0, 0], [1, 0], [1, 1]]) { yield; const c = yield* dealing(N, ...w); N.dealt.set(w.join(' '), c); } yield; }
+    yield* settle(SWE, { x: b.x - (ph ? 8 : 6), y: b.y - (ph ? 4 : 20), w: sw, h: b.h + (ph ? 2 : 34), pad: ph ? 14 : 26 }, p => [p.lon * 0.47, -p.lat], big ? Math.min(2.75, b.h / 290) : ph ? 1.95 : 1.9);
+    yield* settle(WLD, { x: b.x - 4, y: b.y - (ph ? 10 : 20), w: b.w + 8, h: wh, pad: ph ? 14 : 30 }, p => [p.lon * Math.cos((p.lat * Math.PI) / 260), -p.lat * 1.25], big ? Math.min(2.6, b.w / 330) : ph ? 1.35 : b.w / 330);
     panel = { S: { x: b.x + sw + (ph ? 2 : 34), y: b.y + (big ? 10 : 0), w: b.w - sw - (ph ? 0 : 34) }, W: { x: b.x, y: b.y + wh - (ph ? 0 : 4), w: b.w } };
   }
 
@@ -308,6 +311,6 @@ export default async function (ctx) {
     }
     return !!on;
   }
-  function resize() { layoutAges(); layoutMaps(); for (const N of [SWE, WLD]) { assign(N, 'home'); aim(N, 0); } if (ctx.step >= 2) { const i = ctx.step; plan = []; i < 5 ? sweden(i - 2, 0) : i === 5 ? world(2, 0) : i === 6 ? setLaw(WLD, 'real', 0) : play(false, 0); if (i >= 5) setLaw(SWE, i === LAST && st.where === 'S' ? [1, st.g.S] : [1, 1], 0); } }
-  return { step, frame, resize };
+  function* resize() { layoutAges(); yield* layoutMaps(); for (const N of [SWE, WLD]) { assign(N, 'home'); aim(N, 0); } if (ctx.step >= 2) { const i = ctx.step; plan = []; i < 5 ? sweden(i - 2, 0) : i === 5 ? world(2, 0) : i === 6 ? setLaw(WLD, 'real', 0) : play(false, 0); if (i >= 5) setLaw(SWE, i === LAST && st.where === 'S' ? [1, st.g.S] : [1, 1], 0); } }
+  return { step, frame, resize, sleep() { wallPic = null; } };
 }

@@ -4,7 +4,7 @@
 // Sideways: the father's side left, the mother's side right, her own descendants below her. The woman herself never dies in the model.
 // The dots are ONE random family; the averages of the model stand beside it as numbers.
 
-import { clamp, lerp, ease, smooth, sum, fmt, text, block, line, dot, ageGradient, data, demog, TODAY } from '../kit/index.js';
+import { pause, clamp, lerp, ease, smooth, sum, fmt, text, block, line, dot, ageGradient, data, demog, TODAY } from '../kit/index.js';
 
 const NOW = 2023, HER = 1988, SEED = { NGA: 171384, KOR: 5263, REAL: 613, PLAY: 590 }, BELOW = 9;   // BELOW: years under the horizon in which the unborn are visible
 const KINDS = [['greatGrandparents', 'great-grandparents', 'great-grandmother', 'great-grandfather'], ['grandparents', 'grandparents', 'grandmother', 'grandfather'], ['parents', 'parents', 'mother', 'father'], ['auntsUncles', 'aunts and uncles', 'aunt', 'uncle'],
@@ -48,6 +48,7 @@ export function asItWent(c) {
   const read = (t, born, a, sex) => { const at = x => { const r = table[clamp(born + x, 1950, 2100)]?.[t]; return !r ? NaN : (sex === 'm' ? 0 : r[2 * x]) + (sex === 'f' ? 0 : r[2 * x + 1]); }, x = Math.min(W - 1, Math.floor(a)), k = a - x; return k ? lerp(at(x), at(x + 1), k) : at(x); };
   return {
     at: y => blocks(yr(y)),
+    async ready() { for (let y = 1950; y <= 2100; y++) { await pause(); blocks(y); } },   // all rates in small pieces, before a family is drawn
     solve(to = 2100) { return (going = (going || Promise.resolve()).then(async () => { let t = performance.now(); while (!K || year < to) { next(); if (performance.now() - t > 7) { await new Promise(r => setTimeout(r)); t = performance.now(); } } })); },
     of: born => ({ count: (t, a, sex) => (t === 'mother' ? read('parents', born, a, 'f') : read(t, born, a, sex)), draw: seed => draw(demog.rng(seed), y => blocks(yr(y)), born) }),
   };
@@ -108,12 +109,15 @@ export default async function (ctx) {
   const { theme, ui } = ctx, LAST = ctx.steps.length - 1;
   const [NGA, KOR, DEU] = await Promise.all(['NGA', 'KOR', 'DEU'].map(data.country));
   const v = ctx.values({ solo: 1, two: 0, square: 0, went: 0, play: 0, kids: 4, trace: 0, names: 0, pop: 1, mine: 20 });
-  const models = { NGA: { always: always(NGA) }, KOR: { always: always(KOR), went: asItWent(KOR) } };
-  await models.KOR.went.solve(HER + 36);
+  await ctx.pause(); const first = always(NGA); await ctx.pause();
+  const models = { NGA: { always: first }, KOR: { always: always(KOR), went: asItWent(KOR) } };
+  await models.KOR.went.ready();
+  const solved = models.KOR.went.solve(HER + 36).then(() => ctx.invalidate()); if (/[?&]test/.test(location.search)) await solved; // the averages of step 5 may come later
 
   // ---------------------------------------------------------------- families
   /** `model` is where the averages come from, `fam` the drawn family; fit() gives everybody a column and finds the width u of a dot's place in px */
   const family = (name, model, seed, more) => ({ name, model, seed, fam: model.draw(seed), ...more });
+  await ctx.pause();
   const A = family('Nigeria', models.NGA.always, SEED.NGA), B = family('South Korea', models.KOR.always, SEED.KOR), C = family('South Korea', models.KOR.went.of(HER), SEED.REAL, { born: HER });
   const my = { id: 'NGA', mode: 'always', born: 1985, seed: SEED.PLAY, own: false }; let P;   // own: the reader's year and country; then no parent on the stage is named
   let sky, sq, col, reg, mums;                                // geometry: the sky, the rows of step 5, the column at the right, the places of the families
@@ -140,12 +144,12 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- where things stand
-  function layout() {
+  function* layout() {
     const b = ctx.box, ph = ctx.phone, k = ctx.compact, head = ph ? 66 : k ? 72 : 88, key = ph ? 16 : 26, q = (b.h - head - key) / (100 + BELOW), x0 = b.x + (ph ? 26 : 48);
     sky = { x0, q, base: b.b - key - BELOW * q, top: b.y + head, r: b.r }; const w = b.r - x0;
     col = ph ? null : { x: b.r - (k ? 196 : 226), r: b.r }; { const w = (col?.r ?? 0) - (col?.x ?? 0); mums = ctx.H < 760 ? { cols: 20, c: w / 20 } : { cols: 10, c: w / 13 }; } const free = (col ? col.x - (k ? 20 : 44) : b.r) - x0;
     reg = { solo: [x0 + 8, free - 8], a: [x0 + 8, w * 0.66], b: [x0 + w * 0.74, w * 0.26], b2: [x0 + 8, w * 0.2], c: [x0 + w * (ph ? 0.27 : 0.27), w * (ph ? 0.46 : 0.45)], area: [x0 + w * (ph ? 0.78 : 0.77), w * (ph ? 0.22 : 0.23)] };
-    const most = ph ? 14 : k ? 20 : 32; fit(A, reg.solo[1], most); fit(B, reg.b2[1], A.u); fit(C, reg.c[1], A.u); if (P) fit(P, reg.solo[1], most); A.tags = null;
+    const most = ph ? 14 : k ? 20 : 32; fit(A, reg.solo[1], most); yield; fit(B, reg.b2[1], A.u); yield; fit(C, reg.c[1], A.u); yield; if (P) fit(P, reg.solo[1], most); A.tags = null;
     const L = ph ? 27 : k ? 34 : 48, c = Math.min(b.w / 8.05, (b.h - 3 * L) / 6.1, 86); sq = { c, L, x: b.x + (ph || k ? 0 : 10), y: b.y + (b.h - 3 * L - 6.1 * c) / 3 };
   }
   const Y = a => sky.base - a * sky.q, skyR = () => (col ? col.x - 24 : ctx.box.r);
@@ -280,7 +284,7 @@ export default async function (ctx) {
   let ticket = 0;
   async function mine(fresh) {
     const me = ++ticket, c = await data.country(my.id), m = (models[my.id] ||= {}); if (me !== ticket) return;
-    if (my.mode === 'always') m.always ||= always(c); else m.went ||= asItWent(c);
+    if (my.mode === 'always') m.always ||= always(c); else { m.went ||= asItWent(c); await m.went.ready(); if (me !== ticket) return; }
     const model = my.mode === 'always' ? m.always : m.went.of(my.born), pi = my.mode === 'always' ? model.ages('parents', 0, 'f') : m.went.at(my.born).pi[0], mx = my.mode === 'always' ? c.mx(NOW, 'f') : null, all = mx ? null : m.went;
     const born = my.mode === 'always' ? null : my.born;
     P = family(c.name, model, my.seed, { c, born, mums: mothers(pi, mx ? (_, x) => mx[x] : (y, x) => all.at(my.born + y).mx[0][x]), title: born ? `${c.name}: a woman born in ${born}` : `${c.name}, if the rates of ${NOW} had always held`, sub: born ? 'One invented family, with the rates that followed year by year.' : null });
@@ -300,7 +304,7 @@ export default async function (ctx) {
   ui.button(ctx.controls('.draw'), { label: 'Another family', icon: 'again', kind: 'quiet', on: () => { again(A); tell(); } });
   const kids = ui.range(ctx.controls('.kids'), { label: 'Children per woman', min: 1, max: 4, step: 0.05, value: 2, format: n => fmt.num(n, 1), on: n => v.set({ kids: n }) });
   const cb = ctx.controls('.play'), age = ui.scrub(cb, { label: 'Age', min: 0, max: 100, value: 20, speed: 6, format: a => String(Math.floor(a + 1e-6)), on: a => { v.set({ mine: a }); if (P) say(); } });
-  const land = ui.country(cb, { value: my.id, on: id => { my.id = id; my.own = false; mine(true); } });
+  const land = ui.country(cb, { value: my.id, on: id => { my.id = id; my.own = false; return mine(true); } });
   const mode = ui.choice(cb, { label: 'Birth and death rates', options: [['always', `${NOW} for ever`], ['went', 'as they really went']], value: 'always', on: m => { my.mode = m; year.el.hidden = m === 'always'; mine(true); } });
   const year = ui.range(cb, { label: 'Year of birth', min: 1950, max: 2023, step: 1, value: my.born, on: y => { my.born = y; my.own = false; mine(false); } }); year.el.hidden = true;
   const row = ui.row(cb); ui.button(row, { label: 'Another family', icon: 'again', kind: 'quiet', on: () => { my.seed = P.seed; again(P); my.seed = P.seed; } });

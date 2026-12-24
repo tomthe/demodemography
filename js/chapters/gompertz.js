@@ -2,7 +2,7 @@
 // A field of 20,000 people drops its dead onto that axis; the heaps become columns, the columns a wall; the reader climbs it in steps of seven years;
 // then the axis is squeezed until every doubling is equally high, and the wall lies down along the reader's own staircase.
 
-import { font, clamp, lerp, ease, smooth, mix, fmt, text as write, line, dot, curve, arrow, callout, ageGradient, ageStrip, data, demog } from '../kit/index.js';
+import { atOnce, font, clamp, lerp, ease, smooth, mix, fmt, text as write, line, dot, curve, arrow, callout, ageGradient, ageStrip, data, demog } from '../kit/index.js';
 
 const N = 101, CROWD = 20000, COLS = 250, ROWS = 80, STOPS = [10, 30, 50, 70, 90], LN2 = Math.LN2;
 const START = 3000, FIRST = 1900, PACE = 112;                      // step 0: ms before the ageing begins, the first death comes earlier by FIRST, ms per year of age
@@ -48,9 +48,10 @@ export default async function (ctx) {
   let field = null; const seat = (() => { const r = demog.rng(1825), p = Int32Array.from({ length: CROWD }, (_, i) => i); for (let i = CROWD - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } return p; })();
   const lost = a => Math.round(CROWD * at(D, a)), t0 = () => (st.done0 ? 1e9 : ctx.stepTime - START);
   const seatAt = i => [Q.fx + ((seat[i] % COLS) + 0.5) * Q.p, Q.fy + (Math.floor(seat[i] / COLS) + 0.5) * Q.p];
+  function* plant() { const w = COLS * Q.p, h = ROWS * Q.p, k = ctx.dpr; const make = () => { const c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); return c; }; field = { dots: make(), tint: make(), age: -1 }; const f = field.dots.getContext('2d'); f.scale(k, k); const r = Q.p * 0.4, tint = field.tint.getContext('2d'); for (let j = 0; j < ROWS; j++) { f.beginPath(); for (let i = 0; i < COLS; i++) { const x = (i + 0.5) * Q.p, yy = (j + 0.5) * Q.p; f.moveTo(x + r, yy); f.arc(x, yy, r, 0, 6.2832); } f.fill(); if (j % 4 === 3) { tint.drawImage(field.dots, 0, 0, 1, 1, 0, 0, 1, 1); yield; } } }
   /** The 20,000 dots are drawn once, as a stencil, and coloured by one rectangle per year of age. */
   function drawField(g, a) {
-    const w = COLS * Q.p, h = ROWS * Q.p, k = ctx.dpr; if (!field) { const make = () => { const c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); return c; }; field = { dots: make(), tint: make(), age: -1 }; const f = field.dots.getContext('2d'); f.scale(k, k); const r = Q.p * 0.4; for (let j = 0; j < ROWS; j++) { f.beginPath(); for (let i = 0; i < COLS; i++) { const x = (i + 0.5) * Q.p, yy = (j + 0.5) * Q.p; f.moveTo(x + r, yy); f.arc(x, yy, r, 0, 6.2832); } f.fill(); } }
+    const w = COLS * Q.p, h = ROWS * Q.p, k = ctx.dpr; if (!field) atOnce(plant());
     const yr = Math.floor(a); if (field.age !== yr) { field.age = yr; const f = field.tint.getContext('2d'); f.globalCompositeOperation = 'copy'; f.fillStyle = theme.age(yr); f.fillRect(0, 0, w * k, h * k); f.globalCompositeOperation = 'destination-in'; f.drawImage(field.dots, 0, 0); }
     g.drawImage(field.tint, Q.fx, Q.fy, field.tint.width / k, field.tint.height / k);
     const n = lost(a), p = Q.p; g.fillStyle = theme.ground; for (let i = 0; i < n; i++) { const [x, yy] = seatAt(i); g.fillRect(x - p / 2, yy - p / 2, p, p); }
@@ -224,7 +225,8 @@ export default async function (ctx) {
 
   layout();
   return {
-    resize() { layout(); v.set({ top: ctx.step === 0 || ctx.step === 1 || ctx.step < 0 ? Q.wall : Q.near }); },
+    *resize() { layout(); v.set({ top: ctx.step === 0 || ctx.step === 1 || ctx.step < 0 ? Q.wall : Q.near }); yield; yield* plant(); },
+    sleep() { field = null; },
     step(i, prev) {
       const from = prev >= 0 ? prev : i, back = prev > i; st.done0 = i > 0 || back; if (i === 2) st.taps = null; if (i === 6) { st.push = null; push.set(0); } if (i !== 2) st.taps = null;
       v.to({ turn: 1 }, { dur: 900 }); v.to({ field: i === 0 ? 1 : 0 }, { dur: 600 });

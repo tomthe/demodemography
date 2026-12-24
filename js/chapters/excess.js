@@ -246,9 +246,10 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- thirty-two clocks
-  const grid = {}; let order = [];
+  const grid = {}, READY = {}; let order = [];
+  (async () => { for (const { id } of W.countries) { await ctx.pause(); READY[id] ||= weeks(W, id); } })();   // in small pieces, long before step 5
   function all() {                                                                                    // built when the reader comes near: every country against its own average, and against its trend for the pointer
-    if (order.length) return; for (const { id } of W.countries) { const c = id === 'DEU' ? DE : weeks(W, id), K = c.wk.filter(k => k.y >= 2020 && k.y <= 2022), D = K.reduce((s, k) => s + k.d, 0), sum = r => D / K.reduce((s, k) => s + expect(c, k, r), 0) - 1, worst = K.reduce((m, k) => (k.d / c.a[k.w] > m.d / c.a[m.w] ? k : m)); ALL[id] = { c, K, avg: sum('average'), trend: sum('trend'), worst }; }
+    if (order.length) return; for (const { id } of W.countries) { const c = id === 'DEU' ? DE : (READY[id] ||= weeks(W, id)), K = c.wk.filter(k => k.y >= 2020 && k.y <= 2022), D = K.reduce((s, k) => s + k.d, 0), sum = r => D / K.reduce((s, k) => s + expect(c, k, r), 0) - 1, worst = K.reduce((m, k) => (k.d / c.a[k.w] > m.d / c.a[m.w] ? k : m)); ALL[id] = { c, K, avg: sum('average'), trend: sum('trend'), worst }; }
     order = Object.keys(ALL).sort((a, b) => ALL[b].avg - ALL[a].avg); order.forEach((id, i) => { let r = 0; Object.keys(ALL).forEach(o => (r += ALL[o].trend > ALL[id].trend)); ALL[id].place = [i + 1, r + 1]; }); cells();
   }
   function cells() {

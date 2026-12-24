@@ -21,7 +21,8 @@ export default async function (ctx) {
   const [swe, rec, jpn] = await Promise.all([data.sweden(), data.load('record'), data.country('JPN')]);
 
   // ---------------------------------------------------------------- the numbers
-  const T = Array.from({ length: N }, (_, i) => demog.lifeTable(swe.mx(Y0 + i))), W = Array.from(rec.e0), R0 = rec.years[0], R1 = rec.years[1], NOW = W[R1 - R0];
+  const T = []; for (let i = 0; i < N; i++) { if (i % 16 === 0) await ctx.pause(); T.push(demog.lifeTable(swe.mx(Y0 + i))); }
+  const W = Array.from(rec.e0), R0 = rec.years[0], R1 = rec.years[1], NOW = W[R1 - R0];
   const e0 = i => T[i].e0, l = (i, a) => T[i].lx[a];
   /** middle piece of a rope: ages at which 75, 70, ... 25 of 100 are alive */
   const PIECE = T.map(t => Float64Array.from({ length: CUT + 1 }, (_, p) => demog.ageAtSurvival(t, 0.75 - p / (2 * CUT))));
@@ -29,7 +30,7 @@ export default async function (ctx) {
   // GAP[i] holds the same for every point of the rope: how much higher it hangs at age a because of what changed in age group b.
   const YEARS = [new Float64Array(101)], GAP = [new Float32Array(BANDS * 101)];
   for (let i = 1; i < N; i++) {
-    const A = T[i - 1], B = T[i], d = demog.arriaga(A, B, { symmetric: true }), G = GAP[i - 1].slice(); YEARS.push(YEARS[i - 1].map((s, x) => s + d[x]));
+    if (i % 8 === 0) await ctx.pause(); const A = T[i - 1], B = T[i], d = demog.arriaga(A, B, { symmetric: true }), G = GAP[i - 1].slice(); YEARS.push(YEARS[i - 1].map((s, x) => s + d[x]));
     for (let x = 0; x < 100; x++) { const b = Math.floor(x / 5) * 101, f = A.lx[x] / B.lx[x] - A.lx[x + 1] / B.lx[x + 1], s = B.lx[x] / A.lx[x] - B.lx[x + 1] / A.lx[x + 1]; for (let a = x + 1; a <= 100; a++) G[b + a] += (B.lx[a] * f - A.lx[a] * s) / 2; }
     GAP.push(G);
   }
