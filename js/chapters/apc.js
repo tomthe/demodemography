@@ -287,7 +287,7 @@ export default async function (ctx) {
         const a = ang(worst); line(g, gx, gy, gx + Math.cos(a) * r * 0.86, gy + Math.sin(a) * r * 0.86, theme.accent, ph ? 3 : 5); dot(g, gx, gy, ph ? 4 : 7, theme.accent);
       }
       const big = worst < 5e-6 ? '0.000%' : worst < Math.LN2 ? fmt.num((Math.exp(worst) - 1) * 100, 0) + '%' : '× ' + fmt.int(+Math.exp(worst).toPrecision(2));
-      text(g, big, side.x, gy + (ph ? 32 : cp ? 42 : 72 * q), { size: ph ? 21 : cp ? 30 : 42 * q, weight: 800, face: 'display', color: theme.ink });
+      text(g, big, side.x, gy + (ph ? 32 : cp ? 42 : 72 * q), { size: ph ? (big.length > 8 ? 17 : 21) : cp ? 30 : 42 * q, weight: 800, face: 'display', color: theme.ink });
       say(ph ? ['largest change', 'in the map'] : ['largest change of any square', 'of the map'], gy + (ph ? 48 : cp ? 62 : 72 * q + 24), ph ? 14 : 19);
       g.restore();
     }
@@ -295,7 +295,7 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- playing
   const box = ctx.controls('.play'), close = (a, b) => Math.abs(a - b) < 6e-4;
-  const creed = h('div', { class: 'beliefs', role: 'group' }, h('p', {}, 'Which of these do you believe, on average?')); box.append(creed);
+  const creed = h('div', { class: 'beliefs', role: 'group' }, h('p', {}, 'Over the whole period, which do you believe?')); box.append(creed);
   const years = ui.toggle(creed, { label: 'The years got no deadlier', on: () => believe() });
   const births = ui.toggle(creed, { label: 'The generations got no weaker', on: () => believe() });
   const slider = ui.range(box, { label: 'Lever', min: 0, max: MAX, step: 0.0002, value: STORY.born, format: L => reading(cur.moves === 'all' ? 0 : +cur.moves, L).join(' '), on: L => pull(L, 0) });

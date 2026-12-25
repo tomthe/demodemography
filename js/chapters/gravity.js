@@ -8,7 +8,7 @@ import { atOnce, clamp, lerp, ease, smooth, sum, mix, fmt, font, text, line, cur
 
 const OF = 200, GOLD = Math.PI * (3 - Math.sqrt(5)), LAWS = ['equal', 'size', 'both'], SAY = ['equal shares', 'by size', 'size ÷ distance'];
 // Rogers & Castro 1981, table 9: moves into and out of Tokyo, 1970
-const INTO = { a1: .008, alpha1: .149, a2: .096, mu2: 15.74, alpha2: .134, lambda2: .577, c: .002 }, OUTOF = { a1: .019, alpha1: .157, a2: .064, mu2: 20.70, alpha2: .111, lambda2: .204, c: .003 };
+const INTO = { a1: .008, alpha1: .149, a2: .096, mu2: 15.74, alpha2: .134, lambda2: .577, c: .002, old: [.00131, 0] }, OUTOF = { a1: .019, alpha1: .157, a2: .064, mu2: 20.70, alpha2: .111, lambda2: .204, c: .003, old: [.00002, .061] };
 /** great-circle distance in km, at least 50 */
 const km = (a, b) => { const r = Math.PI / 180, q = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2; return Math.max(50, 12742 * Math.asin(Math.sqrt(q))); };
 /** whole numbers with the sum n for the shares w; `carry` hands the rounding error of a column on to the next row, so that columns come out right as well.
@@ -29,7 +29,7 @@ export default async function (ctx) {
   // ================================================================ act 1: the ages of those who move
   const rate = S.between.both, P = [];                                                     // P: movers among 200 people of each age, a: age, k: place in the pile, row: place in the wall
   for (let a = 1; a < 100; a++) { const rows = Array.from({ length: OF }, (_, i) => i); for (let i = OF - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; } const n = Math.round((rate[a] / 1000) * OF); rows.slice(0, n).sort((p, q) => p - q).forEach((row, k) => P.push({ a, k, row })); }
-  const tokyo = [INTO, OUTOF].map(p => { const m = demog.rogersCastro(100, p); m[0] = 0; const t = sum(m); return Array.from(m, x => x / t); });       // from age 1 on, area 1
+  const tokyo = [INTO, OUTOF].map(p => { const m = demog.rogersCastro(100, p, null).map((y, x) => (x && x < 90 ? y + p.old[0] * Math.exp(p.old[1] * x) : 0)); const t = sum(m); return Array.from(m, x => x / t); });       // from age 1 on, area 1
   const young = tokyo.map(m => sum(m.slice(15, 30)));
   { const half = [P.length >> 1, P.length - (P.length >> 1)], list = tokyo.flatMap((m, d) => whole(m, half[d], new Array(100).fill(0)).flatMap((n, a) => Array.from({ length: n }, (_, k) => ({ b: a, up: d ? -1 : 1, kb: k })))).sort((p, q) => p.b - q.b || q.up - p.up); P.forEach((p, i) => Object.assign(p, list[i])); }
 
@@ -75,10 +75,10 @@ export default async function (ctx) {
   }
   function notesTokyo(g, big) {
     const size = ctx.phone ? 14 : 17, x = X(ctx.phone ? 42 : 40), ink = theme.ink;
-    [[1, 'moved into Tokyo', young[0]], [-1, 'moved out of Tokyo', young[1]]].forEach(([d, s, q]) => {
+    [[1, 'into Tokyo', young[0]], [-1, 'out of Tokyo', young[1]]].forEach(([d, s, q]) => {
       const y = d > 0 ? mid - (ctx.phone ? 86 : big ? 200 : 130) : Math.min(mid + (ctx.phone ? 96 : 150), b.b - size * 2.9), n = Math.max(...P.filter(p => p.up === d).map(p => p.kb)) + 1, yb = d > 0 ? mid - 6 - n * pitch - 9 : mid + 14 + n * pitch + 9;
       line(g, X(15), yb, X(30), yb, ink, 2); line(g, X(15), yb, X(15), yb + d * 6, ink, 2); line(g, X(30), yb, X(30), yb + d * 6, ink, 2); text(g, '15 to 29', X(22.5), yb + (d > 0 ? -7 : 18), { size: size - 1, weight: 600, color: theme.ink2, align: 'center' });
-      text(g, `${Math.round(q * 100)} of 100`, x, y, { size: ctx.phone ? 25 : big ? 46 : 36, weight: 800, face: 'display', color: ink }); text(g, `who ${s}${ctx.phone ? '' : ' in 1970'}`, x, y + size * 1.5, { size, weight: 600, color: theme.ink2 }); text(g, `${ctx.phone ? 'in 1970 ' : ''}were aged 15 to 29`, x, y + size * 2.75, { size, weight: 600, color: theme.ink2 });
+      text(g, `${Math.round(q * 100)} of 100`, x, y, { size: ctx.phone ? 25 : big ? 46 : 36, weight: 800, face: 'display', color: ink }); text(g, `${s} are 15 to 29`, x, y + size * 1.5, { size, weight: 600, color: theme.ink2 }); text(g, (ctx.phone ? 'if ages are equally large' : 'if all ages are equally large'), x, y + size * 2.75, { size, weight: 600, color: theme.ink2 });
     });
     for (const q of [20, 40, 60, 80]) text(g, String(q), X(q), mid + 7, { size: ctx.phone ? 13 : 14, weight: 700, color: theme.ink, align: 'center', halo: theme.ground, haloWidth: 5 });
   }
@@ -324,7 +324,7 @@ export default async function (ctx) {
   function step(i, prev) {
     plan = []; hot = null; ctx.tip.hide(); const down = prev < i;
     if (i < 2) {
-      ctx.describe(i ? 'Moves into Tokyo in 1970 by age above a line, moves out of it below. 63 of 100 who came and 39 of 100 who left were aged 15 to 29.' : 'A wall of people of every age. Those who moved within a year fall out of it and form a curve with its peak at 21.');
+      ctx.describe(i ? `Moves into Tokyo in 1970 by age above a line, moves out of it below. If every age had equally many people, ${Math.round(young[0] * 100)} of 100 who came and ${Math.round(young[1] * 100)} of 100 who left would be aged 15 to 29.` : 'A wall of people of every age. Those who moved within a year fall out of it and form a curve with its peak at 21.');
       if (i === 0 && prev < 0 && !ctx.still) { v.set({ turn: 0, wall: 0, fade: 0, fall: 0, split: 0, pile: 1, map: 0, note: 0, cap: 0 }); v.to({ turn: 1 }, { dur: 900, ease: 'linear' }); v.to({ wall: 1 }, { dur: 1100, delay: 750, ease: 'linear' }); v.to({ fade: 1 }, { dur: 800, delay: 2300 }); v.to({ fall: 1 }, { dur: 1500, delay: 2800, ease: 'linear' }); v.to({ note: 1 }, { dur: 600, delay: 4100 }); }
       else { v.set({ turn: 1, wall: 1, fade: 1, fall: 1 }); v.to({ split: +(i === 1) }, { dur: 1600, ease: 'linear' }); v.to({ note: +(i === 0), cap: +(i === 1) }, { dur: 400, delay: 0 }); v.to({ cap: 0, note: 0 }, { dur: 200 }); v.to(i ? { cap: 1 } : { note: 1 }, { dur: 500, delay: prev === 2 ? 300 : 1400 }); v.to({ pile: 1, map: 0 }, { dur: 600 }); if (prev >= 2) v.set({ split: i }); }
       return;

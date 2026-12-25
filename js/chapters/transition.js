@@ -126,6 +126,12 @@ export default async function (ctx) {
     if (a09 > 0.01) { T('1809', X(1809.5), R(43.5) - big * 1.2, { alpha: a09, align: 'right', weight: 700 }); T(ph ? 'epidemics' : 'war and epidemics', X(1809.5), R(43.5), { alpha: a09, align: 'right', size: small, color: theme.ink2 }); }
     const aged = alone * smooth((v.now - 2010) / 12), o = { size: ph ? 13 : 15 };
     if (aged > 0.01) { const c = theme.age(S.old[23]); T('in 1773 half of the', X(1773.5) - (ph ? 14 : 0), R(17), { ...o, alpha: aged, color: c }); T('dead were under 21', X(1773.5) - (ph ? 14 : 0), R(17) + big * 1.15, { ...o, alpha: aged, color: c }); T('in 2024 half were over 83', P.x1 - 8, R(3), { ...o, alpha: aged, color: theme.age(S.old[274]), align: 'right' }); }
+    // deaths begin to fall sixty years before births: a bracket from the one turn to the other
+    const lag = alone * smooth((v.now - 1905) / 15); if (lag > 0.01) {
+      const xa = X(1820.5), xb = X(1880.5), ya = R(S.d[70]), yb = R(S.b[130]), y = R(44); g.save(); g.globalAlpha *= lag;
+      line(g, xa, ya - 5, xa, y, theme.ink, 1.5); line(g, xb, yb - 5, xb, y, theme.ink, 1.5); line(g, xa, y, xb, y, theme.ink, 1.5); dot(g, xa, ya, ph ? 3.5 : 5, theme.age(S.old[70]), theme.ground); dot(g, xb, yb, ph ? 3.5 : 5, theme.age(0), theme.ground);
+      T(ph ? '60 years' : 'deaths fall sixty years before births', ph ? (xa + xb) / 2 : xa, y - 7, { ...o, align: ph ? 'center' : 'left' }); g.restore();
+    }
     // what is said about Kenya in 1950 stands right of the words about Sweden and above Sweden's births
     const young = v.kin * smooth((v.ken - 1952) / 3), thin = X(1950) - X(1863) < 181, words = thin ? ['in 1950 half', 'of the dead', 'were under 4'] : ['in 1950 half of the', 'dead were under 4'], lead = big * 1.15, Yk = Math.min(Math.max(R(32), R(41.5) + 60), R(at(S, S.b, 1950 - (thin ? 100 : 140) / px()) + 1) - 5 - lead * (words.length - 1));
     if (young > 0.01 && !ctx.compact) words.forEach((s, i) => T(s, X(1950) - 12, Yk + i * lead, { ...o, alpha: young, color: theme.age(K.old[0]), align: 'right' }));
@@ -325,7 +331,7 @@ export default async function (ctx) {
     LEAPS.filter(l => l.found).forEach((l, i) => write(ctx.box.w < 290 ? l.short : l.s, y + i * (ph ? 18 : big * 1.5))); const t = turned(); if (t) write(t[wide(t.long) < Fx(9) - Fx(2.1) - 14 ? 'long' : 'short'], y + (ph ? 36 : -big * 1.6));
   }
   /** the followed country lies on top of everything: its rail, the year the reader was born, and the dot to pull */
-  let mark = null, trail = []; // where the words of the reader stand: no country's name may lie on them; and the way of the followed dot, point by point
+  let mark = null, self = null, trail = []; // where the words of the reader stand: no country's name may lie on them; and the way of the followed dot, point by point
   function follow(g) {
     mark = null; said = []; trail = []; const a = v.play * (1 - smooth(v.race * 3)); if (a < 0.01) return; const c = by[st.id], ph = ctx.phone, me = ctx.you.get(), born = me && me.born >= 1950 && me.born <= 2023 ? spot(c, me.born) : null, own = born && [Fx(born[0]), Fy(born[1])], hollow = v.year > 2023.5; g.save(); g.globalAlpha = a; path(g, c, c.past ? 1891 : 1950, 2100, { w: ph ? 1.8 : 2.4, bead: ph ? 1.7 : 2.5, rim: true }).forEach(([x, y], i, L) => { const [X, Y] = L[i - 1] || [x, y], n = Math.ceil(Math.hypot(x - X, y - Y) / 5) || 1; for (let j = 1; j <= n; j++) trail.push([lerp(X, x, j / n), lerp(Y, y, j / n)]); }); answers(g, c, own);
     const r = Math.max(c.r, ph ? 6 : 8); const ring = (R, w, color) => { g.beginPath(); g.arc(c.x, c.y, R, 0, 6.2832); g.strokeStyle = color; g.lineWidth = w; g.stroke(); };
@@ -334,7 +340,7 @@ export default async function (ctx) {
     if (own) { // on top of the followed dot; the words start outside its ring
       const [X, Y] = own, s = `you, ${me.born}`, size = small + 1, R = r + 6; dot(g, X, Y, ph ? 5 : 6.5, theme.you, theme.ground); g.font = font(size, 700); const w = g.measureText(s).width, near = Math.hypot(X - c.x, Y - c.y) < R + 6, [x0, y0, d] = near ? [c.x, c.y, R + 4] : [X, Y, 11];
       const free = ([x, y]) => x + w < ctx.W - 26 && x > Fx(0) && Math.hypot(clamp(c.x, x, x + w) - c.x, clamp(c.y, y - size, y + 4) - c.y) > R, at = [...(near && born[0] < 2.1 ? [[x0 - d - w, y0 + 5]] : []), [x0 + d, y0 - 6], [x0 + d, y0 - 14], [x0 - d - w, y0 + 16], [x0 - d - w, y0 - 6], [x0 + d, y0 + 16], [x0 - w / 2, y0 - d - 4], [x0 - w / 2, y0 + d + 15]], [x, y] = at.find(free) || at[2];
-      text(g, s, x, y, { size, weight: 700, color: theme.you, halo: theme.ground }); mark = [x - 3, y - size, x + w + 3, y + 5];
+      text(g, s, x, y, { size, weight: 700, color: theme.you, halo: theme.ground }); mark = [x - 3, y - size, x + w + 3, y + 5]; { const d = ph ? 5 : 7; self = [X - d, Y - d, X + d, Y + d]; }
     }
     g.restore();
   }
@@ -366,8 +372,8 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- words for the picture
   function tell() {
     const i = ctx.step, c = by[st.id], y = Math.round(st.year), [f, e] = spot(c, st.year); for (const q of TURNS) if (i === LAST && q.id === st.id && st.year > q.y1 - 0.6) q.found = true;
-    ctx.describe(['Births and deaths per 1,000 people in Sweden from 1750 to 1811, two high and nervous lines close together. In 1773 deaths are twice as high as births. Below, 24 figures stand for 2.4 million people.',
-      'Sweden from 1750 to 2025. The death rate falls from about 1820, the birth rate from about 1880, and by 2025 both have met at 9 per 1,000. The crowd below has grown from 18 to 106 figures of 100,000 people.',
+    ctx.describe(['Births and deaths per 1,000 people in Sweden from 1750 to 1811, two high and nervous lines close together. In 1773 deaths are twice as high as births. Below, small figures stand for 2.4 million people.',
+      'Sweden from 1750 to 2025. The death rate falls from about 1820, the birth rate from about 1880, and by 2025 both have met at 9 per 1,000. The crowd below has grown from 1.8 to 10.6 million people.',
       'Kenya’s births and deaths from 1950 to 2023 on the same scale as Sweden’s. The gap is 39 per 1,000 at its widest, against 14 in Sweden, and the crowd grows from 5.8 to 55 million people.',
       'Every country in 1950 as a dot: children per woman across, life expectancy upwards. Most dots crowd at five to eight children and 30 to 50 years; a smaller crowd has two to three children and 60 to 70 years.',
       'The same dots in 2023. Most have moved to the upper left, to fewer than 2.5 children and more than 70 years. Thin threads show their paths since 1950. In southern Africa they sink from about 1990, with AIDS, and rise again: Eswatini falls from 61.9 years in 1988 to 43.9 in 2004 and is back at 64.1 in 2023.',
@@ -406,7 +412,7 @@ export default async function (ctx) {
       sunk(g, flat); dots(g); sunk(g, flat, true); follow(g); if (over) { g.beginPath(); g.arc(over.x, over.y, over.r + 2.5, 0, 6.2832); g.strokeStyle = theme.ink; g.lineWidth = 2.5; g.stroke(); }
       if (v.race < 0.3) {
         const ph = ctx.phone, taken = [], w = ph ? 76 : ctx.compact ? 215 : 236, h = ph ? 46 : ctx.compact ? 84 : 112; if (v.corner > 0.5) taken.push([Fx(9) - w, Fy(10) - h, Fx(9), Fy(10)], caption, [Fx(0), Fy(world) - 22, far + 4, Fy(world)], [Fx(4.142) - (ph ? 18 : 48), Fy(51) + 2, Fx(4.142) + (ph ? 18 : 48), Fy(51) + 23]); if (v.trace > 0.5) taken.push([Fx(3.4) - (ph ? 100 : 200), Fy(43.9) - (ph ? 2 : 14), Fx(3.8), Fy(43.9) + (ph ? 20 : 8)]); if (v.play > 0.5) taken.push([Fx(0), foot() - (ph ? 24 : 48), Fx(2.1), Fy(10)], [Fx(2.1), Fy(100) - 20, Fx(2.1) + 32, Fy(100) + axis + 6], ...(v.year > 2023.5 ? [[later[0] - big * 5, later[1] - big, later[0], later[1] + 4]] : []));
-        taken.push(...said); if (mark) taken.push(mark); const me = by[ctx.you.get()?.country] ? [ctx.home] : [], main = ph ? FEW : BIG; busy = label(g, dt, v.arrive < 0.5 ? ['SWE', 'KEN'] : [...new Set([...(i === LAST ? [st.id] : v.trace > 0.5 && v.year > 2022.5 ? ['SWZ'] : []), ...me, ...main])], taken) || busy;
+        taken.push(...said); if (mark) taken.push(mark, self); const me = by[ctx.you.get()?.country] ? [ctx.home] : [], main = ph ? FEW : BIG; busy = label(g, dt, v.arrive < 0.5 ? ['SWE', 'KEN'] : [...new Set([...(i === LAST ? [st.id] : v.trace > 0.5 && v.year > 2022.5 ? ['SWZ', 'NGA'] : []), ...me, ...main])], taken) || busy;
       }
       finish(g);
     }

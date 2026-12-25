@@ -241,7 +241,7 @@ export default async function (ctx) {
     if (v.rows < 0.01) return; const b = ctx.box, p = tight(), tt = S.tt, T0 = TEAMS0(), top = lerp(lerp(F.top, F.b, FOOT()) + (p ? 40 : 66), F.top - 20, ease.inOut(gone())), foot = b.b - (p ? 33 : 74), s = p ? 13 : 16, x = d => lerp(b.x + (p ? 4 : 10), b.r - 8, (d + 20000) / 240000), n = TEAMS.length, gap = (foot - top) / (n + 0.4), y = i => top + gap * (i + 0.6), mine = S.green ? mineTotal() : NaN;
     g.save(); g.globalAlpha = v.rows; line(g, x(-20000), foot, x(220000), foot, theme.ink3, 1.5);
     for (const d of [0, 50000, 100000, 150000, 200000]) { line(g, x(d), foot, x(d), top - 4, theme.rule, 1); T(g, fmt.int(d), x(d), foot + s + 3, { size: p ? 13 : 14, color: theme.ink2, align: 'center' }); }
-    if (!p) T(g, 'excess deaths', b.x, top - 14, { size: 15, weight: 600, color: theme.ink }); else T(g, b.w < 400 ? 'on the line: our four rulers' : 'on the line: ageing, ageing and progress, trend, average', b.cx, foot + 32, { size: 13, color: theme.ink2, align: 'center', alpha: v.rows * clamp((tt - BEAT(0) - 950) / 250) });
+    if (!p) T(g, 'excess deaths', b.x, top - (mine < 2e4 ? 30 : 14), { size: 15, weight: 600, color: theme.ink }); else T(g, b.w < 400 ? 'on the line: our four rulers' : 'on the line: ageing, ageing and progress, trend, average', b.cx, foot + 32, { size: 13, color: theme.ink2, align: 'center', alpha: v.rows * clamp((tt - BEAT(0) - 950) / 250) });
     const landed = b => clamp((tt - BEAT(b) - 600) / 450), said = b => v.rows * clamp((tt - BEAT(b) - 950) / 250);
     if (mine === mine) { const q = x(clamp(mine, -20000, 220000)), l = q > b.x + b.w * 0.75 ? -1 : 1, late = said(4), q0 = top - (p ? 6 : 8); g.globalAlpha = v.rows; if (late > 0) line(g, q, q0, q, lerp(q0, foot, ease.out(late)), theme.you, 2.5); fall(g, landed(4), crest(own(), mine), [q, q0], p ? 6 : 9, theme.you); g.globalAlpha = late; if (late > 0) T(g, `your line: ${round(mine)}`, q + l * (p ? 10 : 16), top - (p ? 2 : 3), { size: p ? 13 : 17, weight: 750, color: theme.you, align: l < 0 ? 'right' : 'left', halo: theme.ground }); }
     TEAMS.forEach(([who, val, first], i) => {
@@ -367,7 +367,7 @@ export default async function (ctx) {
       if (S.live) v.to({ rows: 1 }, { dur: 400, delay: 850 }); else { E.set(own()); v.set({ small: 0, k: 1, one: 0, exp: 1, posts: 0, paper: 1, grid: 1, foot, rows: 1, u0: win[0], u1: win[1], lo, hi }); yA.set(yA.b); }   // from below or after a jump: all of it at once
     }
     if (i === CLOCK) { E.to(line4('average'), { dur: 500 }); v.set({ run: 157 }); }
-    if (i === LAST) { v.set({ run: 157 }); v.to({ run: 400 }, { dur: 1200, delay: 1500 }); if (pick.value !== C.id) pick.set(pick.value, true); rule(700); }
+    if (i === LAST) { v.set({ run: 157 }); v.to({ run: 400 }, { dur: 1200, delay: 1500 }); if (pick.value !== C.id) { const id = pick.value; pick.set(C.id); pick.set(id, true); } rule(700); }
   }
   function frame() {
     const g = ctx.g, b = ctx.box; g.clearRect(0, 0, ctx.W, ctx.H);

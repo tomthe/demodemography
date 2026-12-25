@@ -4,7 +4,7 @@ An explorable introduction to demography in 26 animated chapters. It starts with
 
 ![A sky of diagonal life lines, coloured by age from yellow to night blue](preview.png)
 
-One idea holds the page together: a person is a dot, a life is a line on the [Lexis diagram](https://en.wikipedia.org/wiki/Lexis_diagram), and **colour always means age**. Every picture is drawn from real data while you scroll, and nearly every chapter ends with something to try.
+One idea holds the page together: a person is a dot, a life is a line on the [Lexis diagram](https://en.wikipedia.org/wiki/Lexis_diagram), and **colour always means age**. Nearly every picture is drawn from real data while you scroll, and nearly every chapter ends with something to try.
 
 ## What is in it
 
@@ -38,7 +38,7 @@ To put it online with GitHub Pages: *Settings → Pages → Deploy from a branch
 
 Plain HTML, CSS and JavaScript modules. No framework, no bundler, no tracking, no request to any other server.
 
-It needs a browser from 2023 or later (Chrome or Edge 117, Safari 16.4, Firefox 121). It has been tested in Chromium in windows from 360 to 1920 pixels wide, among them the shapes of phones and tablets, upright and sideways, and at the size of a laptop and of a phone in Firefox 162 and in WebKitGTK 2.52, which has the same engine as Safari. A look in Safari itself and on real phones is still to be done.
+It needs a browser from 2023 or later (Chrome or Edge 117, Safari 16.4, Firefox 121). It has been tested in Chromium in windows from 320 to 1920 pixels wide, among them the shapes of phones and tablets, upright and sideways, and at the size of a laptop and of a phone in Firefox 162 and in WebKitGTK 2.52, which has the same engine as Safari. A look in Safari itself and on real phones is still to be done.
 
 | | |
 |---|---|
@@ -74,9 +74,13 @@ node tools/shot.mjs pyramid --size desktop,phone       # pictures of one chapter
 | [Statistics Sweden](https://www.scb.se/en/) | births, deaths and migration since 1750, moves by age | CC0 |
 | United Nations, [International Migrant Stock 2024](https://www.un.org/development/desa/pd/content/international-migrant-stock) | who was born where and lives where | CC BY 3.0 IGO |
 | [Eurostat](https://ec.europa.eu/eurostat) | weekly deaths, mirror statistics of migration | CC BY 4.0 |
+| [Federal Statistical Office of Germany](https://www.destatis.de/EN/Themes/Society-Environment/Population/Births/Tables/lrbev04.html) | births, deaths, arrivals and departures of 2025 | reproduction with reference to the source |
+| United Nations, [Demographic Yearbook](https://data.un.org/Data.aspx?d=POP&f=tableCode%3a22) | ages in eight censuses | free with reference to UNdata |
+| Demographic Data Base, Umeå University, data set “oldmort” in the R package [eha](https://CRAN.R-project.org/package=eha) | old people in the Sundsvall district, 1860 to 1880, results only | GPL |
+| [World Mortality Dataset](https://doi.org/10.7554/eLife.69336) | weekly deaths in the United Kingdom | MIT |
 | [Natural Earth](https://www.naturalearthdata.com/) | country outlines | public domain |
 
-Up to 2023 the figures of the United Nations are estimates, afterwards the medium projection; the page draws the future dotted. People who are drawn one by one are simulated from published rates, never real individuals, unless they are named. `data/sources/*.json` lists what was done to each file and what to keep in mind when using it.
+Up to 2023 the figures of the United Nations are estimates, afterwards the medium projection; the page draws the future dotted. People who are drawn one by one are simulated from published rates or invented, also when they have a name. `data/sources/*.json` lists what was done to each file and what to keep in mind when using it.
 
 To rebuild the data, see the notes at the head of `tools/data/wpp.py` and `tools/data/fetch_special.py`.
 

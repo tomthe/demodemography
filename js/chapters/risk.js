@@ -62,7 +62,7 @@ export default async function (ctx) {
     const top = ph ? 34 : 58, p = Math.min((b.h - 2 * top - (ph ? 0 : 6)) / 25.6, ph ? 28 : (b.h - 172) / 20, 28), band = p * 0.7, S2 = Math.min(9 * p + band, b.w * (ph ? 0.22 : 0.3)), rx = b.x + S2 + (ph ? 18 : 44), y = [b.y + top, b.y + 2 * top + 10 * p];
     const flat = y.map(y => ({ x: b.x, y, S: S2 }));
     // the last step: 274 years at the same scale in both directions. In a low window the last two steps get smaller words, and the map gets narrower to leave the wall its room
-    const low = c || b.h < 500, tight = ph && b.h < 280, axis = ph ? 26 : 36, say = ph ? (tight ? 72 : 90) : low ? 78 : 104, note = ph ? 30 : 24;
+    const low = c || b.h < 500, tight = ph && b.h < 330, axis = ph ? 26 : 36, say = ph ? (tight ? 72 : 90) : low ? 78 : 104, note = ph ? 30 : 24;
     const w = { x: b.x + (ph ? 22 : 30), y: b.y + (c ? 0 : 4) }; w.s = Math.min((b.r - w.x) / NY, (b.b - w.y - axis - say - note - ROWS * (ph ? 1.6 : 4)) / AGES); w.r = w.x + NY * w.s; w.b = w.y + AGES * w.s; w.X = t => w.x + (t - Y0) * w.s; w.Y = a => w.b - a * w.s;
     const num = w.b + axis, wy = num + say, wp = Math.min(20, (b.b - wy - note) / ROWS);
     Object.assign(G, { S, m, big, small, flat, p, band, rx, y, k: (b.r - rx) / Math.max(LONG, SQ[1].E / 10), w, num, wy, wp, low, tight });
@@ -218,11 +218,11 @@ export default async function (ctx) {
     const shades = T => { const gr = g.createLinearGradient(b.x, 0, b.x + b.w, 0); for (let j = 0; j <= st.na; j++) gr.addColorStop(clamp(count(st.y, st.ny, st.a, j)[T] / (q[T] || 1)), theme.age(st.a + j)); return gr; }; // every age is as wide as its share: of the years lived in the rows, of the deaths in the dots
     g.fillStyle = shades('E'); g.globalAlpha = wall * 0.3; for (let r = 0; r < ROWS; r++) g.fillRect(b.x, wy + r * wp, b.w * clamp(end / ROW - r), h); g.globalAlpha = wall;
     if (n) {
-      const gap = n * kx, tall = Math.max(0.5, h * lerp(0.62, 1, clamp((v.ln - 6) / 3))), rad = clamp(gap * 0.44, 0.5, tall); g.fillStyle = shades('D'); g.beginPath();
+      const gap = n * kx, tall = Math.max(clamp(gap * 0.17, 0.5, ph ? 1.5 : 2.4), h * lerp(0.62, 1, clamp((v.ln - 6) / 3))), rad = clamp(gap * 0.44, 0.5, tall); g.fillStyle = shades('D'); g.beginPath();
       for (let u = n; u <= end + 1e-6; u += n) { const row = Math.floor(u / ROW - 1e-9), x = b.x + (u - row * ROW) * kx, y = wy + row * wp + h / 2; g.moveTo(x + rad, y); g.ellipse(x, y, rad, tall, 0, 0, 6.2832); } // crowded dots get narrow, never low, so that the wall fills up
-      if (gap > 9) { g.strokeStyle = theme.ground; g.lineWidth = 2.5; g.stroke(); } g.fill();
+      if (gap > 9) { g.strokeStyle = theme.ground; g.lineWidth = Math.min(2.5, tall); g.stroke(); } g.fill();
     }
-    g.globalAlpha = shown * smooth(v.wall * 5 - 4); const note = [few ? '20,000 years lived' : '20,000 years lived at this rate, a dot for every death', ...(tight && st.said ? [st.said] : !few && today.D >= 29.5 && st.y + st.ny < 2016 ? [`${b.w < 290 ? '' : ph ? 'Same ages, ' : 'At the same ages in '}2015 to 2024: ${long(today.n)} years for every death`] : [])]; const under = b.w < 750; note.forEach((t, j) => text(g, t, under || !j ? b.x : b.r, wy + ROWS * wp + (ph ? 11 : 17) + (under ? j * (ph ? 15 : 19) : 0), { size: ph ? 13 : c ? 14 : 15, color: theme.ink2, align: under || !j ? 'left' : 'right' }));
+    g.globalAlpha = shown * smooth(v.wall * 5 - 4); const note = [few ? '20,000 years lived' : '20,000 years lived at this rate, a dot for every death', ...(tight && st.said ? [st.said] : !few && today.D >= 29.5 && st.y + st.ny < 2016 ? [`${b.w < 290 ? '' : ph ? 'Same ages, ' : 'At the same ages in '}2015 to 2024: ${long(today.n)} years for every death`] : [])]; const under = b.w < 750; note.forEach((t, j) => text(g, t, under || !j ? b.x : b.r, wy + ROWS * wp + (ph ? 11 : 17) + (under ? j * (ph ? 15 : 19) : 0), { size: ph ? 13 : c ? 14 : 15, weight: t === st.said ? 700 : 500, color: t === st.said ? theme.ink : theme.ink2, align: under || !j ? 'left' : 'right' }));
     g.restore();
   }
 
@@ -280,7 +280,7 @@ export default async function (ctx) {
 
   ctx.numbers(() => {
     const row = (name, q) => [name, fmt.int(q.D), fmt.int(q.E), long(q.n), fmt.num(1000 / q.n, 2)];
-    return { caption: 'Sweden, both sexes', head: ['Box', 'Deaths', 'Years lived', 'Years for every death', 'Deaths per 1,000 years'], rows: [...SQUARES.map(q => row(`1860 to 1869, ages ${q.a} to ${q.a + 9}`, count(1860, 10, q.a, 10))), ...(ctx.step === LAST ? [row(`${to(st.y, st.ny)}, ${ages(st)}`, count(st.y, st.ny, st.a, st.na))] : []), row('1773, all ages', count(1773, 1, 0, 101)), row('1918, ages 20 to 29', count(1918, 1, 20, 10)), row('2024, all ages', count(2024, 1, 0, 101))] };
+    return { caption: 'Sweden, both sexes', head: ['Box', 'Deaths', 'Years lived', 'Years for every death', 'Deaths per 1,000 years'], rows: [...SQUARES.map(q => row(`1860 to 1869, ages ${q.a} to ${q.a + 9}`, count(1860, 10, q.a, 10))), ...(ctx.step === LAST ? [row(`Your box: ${to(st.y, st.ny)}, ${ages(st)}`, count(st.y, st.ny, st.a, st.na))] : []), row('1773, all ages', count(1773, 1, 0, 101)), row('1918, ages 20 to 29', count(1918, 1, 20, 10)), row('2024, all ages', count(2024, 1, 0, 101))] };
   });
 
   // ---------------------------------------------------------------- steps

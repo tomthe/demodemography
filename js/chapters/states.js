@@ -175,7 +175,7 @@ export default async function (ctx) {
   /** the two tasks of the last step, answered on the stage */
   function verdict(M) {
     const life = M.e0 - M0.e0, well = M.healthyYears - M0.healthyYears, ill = M.unhealthyYears - M0.unhealthyYears, L = later.value, ph = ctx.compact;
-    if (life >= 2.95 && ill < 0.05 && ph) return `+${fmt.num(life, 1)} years, none ill${heal.value > 1 ? '' : `, ${L} years later`}`;
+    if (life >= 2.95 && ill < 0.05 && ph) return `+${fmt.num(life, 1)} years, none ill${heal.value > 1 ? '' : `: delay ${L} years`}`;
     if (life >= 2.95 && ill < 0.05) return `${fmt.num(life, 1)} more years, none of them ill` + (heal.value > 1 ? '.' : `. It took ${L} years of delay.`);
     if (life >= 2.95 && well < 1) return `${fmt.num(life, 1)} more years, ${fmt.num(ill, 1)} of them ill` + (ph ? '' : '. Now delay illness.');
     if (Math.abs(life) < 0.05 && Math.abs(ill) < 0.05) return ph ? 'Today: the rates of 2023' : 'Today: a hundred lives at the rates of 2023';
@@ -242,7 +242,7 @@ export default async function (ctx) {
   const die = ui.range(box, { label: 'The ill die at', min: 0, max: 1, step: 0.05, value: 0, format: x => (x === 1 ? 'the rate of the well' : `${fmt.num(2 - x, 2)} times the rate of the well`), on: x => set('die')(1 - x / 2) });
   ui.button(ui.row(box), { label: 'Back to today', kind: 'quiet', icon: 'again', on: () => { for (const [c, x] of [[later, 0], [heal, 1], [die, 0]]) c.set(x, true); } });
 
-  ctx.numbers(() => ({ caption: 'The model in five versions. Years per newborn; an illness here is a spell of any length with health limits', head: ['Rates', 'Life', 'Well', 'Ill', 'Ill, share of life', 'Well / ill / dead at 65', 'at 80'],
+  ctx.numbers(() => ({ caption: 'The model in seven versions. Years per newborn; an illness here is a spell of any length with health limits', head: ['Rates', 'Life', 'Well', 'Ill', 'Ill, share of life', 'Well / ill / dead at 65', 'at 80'],
     rows: [['Today, EU 2023', W.now()], ['Illness starts 5 years later', W.now(FUTURES[0])], ['Recovery twice as fast', W.now({ heal: 2 })], ['The ill die at the rate of the well', W.now(FUTURES[1])], ['The same, illness 8 years later', W.now(FUTURES[2])], ['World of few long illnesses', W.long], ['World of many short illnesses', W.short]].map(([name, S]) => { const M = demog.multistate(S), at = x => [M.healthy[x], M.ill[x], M.dead[x]].map(q => fmt.int(q * 100)).join(' / '); return [name, fmt.num(M.e0, 1), fmt.num(M.healthyYears, 1), fmt.num(M.unhealthyYears, 1), fmt.pct(M.unhealthyYears / M.e0), at(65), at(80)]; }) }));
 
   const SAY = ['Three rooms: well, ill and dead. A hundred people grow up together and move between them. At 78 more are ill than well.', 'A hundred lives as horizontal lines, the longest at the bottom, thick while well and thin while ill. The thin stretches are scattered and end again.', 'The same ink sorted at every age: below, those who are well, 64.5 years each; above them, those who are ill, 17.0 years each.',

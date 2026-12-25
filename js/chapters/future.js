@@ -3,7 +3,7 @@
 // into the empty layer at the bottom (down). Then the sum of all machines, 200 runs with random rates, the UN's old projections, and a machine to play with.
 // Filled dots were born before START, rings after it. The machine counts people on 1 January; totals that are quoted are the UN's for 1 July.
 
-import { pause, clamp, lerp, ease, smooth, sum, range, linear, fmt, h, text, font, line, dot, curve, data, demog } from '../kit/index.js';
+import { pause, clamp, lerp, ease, smooth, sum, range, linear, fmt, h, text, font, line, dot, curve, data, demog, TODAY } from '../kit/index.js';
 
 const START = 2025, END = 2100, TURNS = 15, SEXES = [['m', -1], ['f', 1]], RUNS = 200;
 const MISS = [[0, 3], [5, 4.8], [30, 17]];            // years ahead and average error in per cent of a projection for a single country (National Research Council 2000)
@@ -186,9 +186,11 @@ export default async function (ctx) {
       const rise = m.t + ease.inOut(clamp(m.q / 0.6)), y = o.base - rise * o.row, a = smooth(rise - 0.4), out = o.gut + o.wing; line(g, o.cx - out, y, o.cx + out, y, theme.a('accent', a), ph ? 2 : 2.5);
       if (!ph) { text(g, 'born before 2025', o.cx + out + 10, y - 9, { size: 15.5, weight: 600, color: theme.accent, alpha: a }); text(g, 'not born yet', o.cx + out + 10, y + 20, { size: 15.5, weight: 600, color: theme.accent, alpha: a }); }
     }
-    key(g, o.cx, b.b, `1 dot = ${fmt.int(o.per)} people`);
+    const foot = ph ? Math.min(o.cx, b.r - 104) : o.cx; key(g, foot, b.b, `1 dot = ${fmt.int(o.per)} people`); if (ph) sides(g, foot, b.b, 69);
     return m.on;
   }
+  /** on phones the names of the two sides stand at the foot, because there is no room for them at the top */
+  const sides = (g, x, y, off) => { text(g, 'Men', x - off, y, { size: 13, weight: 600, color: theme.ink, align: 'right' }); text(g, 'Women', x + off, y, { size: 13, weight: 600, color: theme.ink }); };
   const key = (g, x, y, str) => text(g, str, x, y, { size: ctx.phone ? 13 : 15, color: theme.ink2, align: 'center' });
 
   // ---------------------------------------------------------------- 2 the world in columns
@@ -222,10 +224,10 @@ export default async function (ctx) {
     if (a < 0.01) return;
     years(g, ph ? [1950, 2000, 2050, 2100] : [1950, 1975, 2000, 2025, 2050, 2075, 2100], a);
     const mark = (y, lines, dx, align, at0 = y) => { const k = v.stack * smooth((to - at0 - 2) / 10), x = X(y), t = Y(W(y) / 1e9); if (k <= 0.01) return; dot(g, x, t, ph ? 4 : 5.5, theme.a('ink', k), theme.ground, 2); lines.forEach((s, i) => label(g, s, x + dx, t - (ph ? 10 : 16) - (lines.length - 1 - i) * (ph ? 16 : 19), { align, alpha: k, weight: i ? 500 : 700, color: i ? theme.ink2 : theme.ink })); };
-    mark(1950, [`${bn(W(1950))} billion`], ph ? -6 : -10, 'left'); mark(2024, [ph ? '8.2' : `${bn(W(2024))} billion`, '2024'], ph ? -4 : -8, 'right'); mark(PEAK, ph && ctx.box.w < 290 ? ['10.3'] : [ph ? '10.3' : `${bn(W(PEAK))} billion`, String(PEAK)], 0, 'center'); // on the narrowest phones the caption gives the year
     const me = ctx.you.get()?.born; if (me) { // everybody below the green line is younger than the reader
       const at = y => (y <= to ? [X(y), Y(younger(me, y) / 1e9)] : null); for (const [y0, y1, dash] of [[Math.max(1950, Math.floor(me)), 2023, []], [2023, END, [0.1, 7]]]) { curve(g, y1 - y0 + 1, i => at(y0 + i), theme.ground, 8, { alpha: v.stack }); curve(g, y1 - y0 + 1, i => at(y0 + i), theme.you, 3.5, { dash, alpha: v.stack }); }
-      const y = 2026, n = younger(me, y); if (n > 0) label(g, ph ? 'you' : `you: ${bn(n)} billion are younger`, X(y) + (ph ? 10 : 16), Y(n / 1e9) + (ph ? 14 : 18), { color: theme.you, alpha: v.stack * smooth((to - y) / 8) }); }
+      const y = clamp(Math.floor(TODAY), 2026, 2099), n = younger(me, y); if (n > 0) label(g, ph ? 'you' : `you: ${bn(n)} billion are younger`, X(y) + (ph ? 10 : 16), Math.min(plot.base - (ph ? 1 : 5), Y(n / 1e9) + (ph ? 14 : 18)), { color: theme.you, alpha: v.stack * smooth((to - y) / 8) }); }
+    mark(1950, [`${bn(W(1950))} billion`], ph ? -6 : -10, 'left'); mark(2024, [ph ? '8.2' : `${bn(W(2024))} billion`, '2024'], ph ? -4 : -8, 'right'); mark(PEAK, ph && ctx.box.w < 290 ? ['10.3'] : [ph ? '10.3' : `${bn(W(PEAK))} billion`, String(PEAK)], 0, 'center'); // on the narrowest phones the caption gives the year
     const k = v.stack * smooth((v.wave - 0.97) * 40); if (k > 0) { const y = Y(W(END) / 1e9); label(g, `${bn(W(END))}${ph ? '' : ' billion'}`, plot.r + (ph ? 4 : 8), y + 5, { alpha: k }); if (!ph) label(g, 'projection', X(2045), Y(W(2045) / 1e9) - 18, { alpha: k, weight: 500, color: theme.ink2, align: 'right' }); }
   }
 
@@ -272,7 +274,7 @@ export default async function (ctx) {
     line(g, plot.x, E(0), plot.r, E(0), theme.ink, ph ? 2.5 : 3.2);
     const draw = (l, end, color, width) => { const p = l.pts.filter(q => q[0] <= end), e = errorAt(l, end); if (e === e) p.push([end, e]); curve(g, p.length, i => [X(p[i][0]), E(p[i][1])], color, width); if (p.length) dot(g, X(p[0][0]), E(p[0][1]), width * 1.25, color); };
     LINES.forEach((l, i) => { if (aim === i) return; g.globalAlpha = v.past * (aim == null ? 1 : 0.4) * (l.id ? 1 : lerp(0.9, 0.55, v.wide)); l.id ? v.land > 0 && draw(l, then, theme.accent, ph ? 2 : 2.8) : draw(l, to, theme.ink, ph ? 1.2 : lerp(2, 1.4, v.wide)); }); g.globalAlpha = v.past;
-    label(g, ph ? '0 = today’s estimate' : 'zero is the UN’s estimate of today', plot.x, E(lerp(-9, -20, v.wide)) + (v.wide > 0.5 ? 22 : -12), { size: ph ? 13 : 15, weight: 500, color: theme.ink2, alpha: 1 - (flat ? smooth(v.wide * 3) : v.land) });
+    label(g, ph ? '0 = the estimate of 2024' : 'zero is the UN’s estimate of 2024', plot.x, E(lerp(-9, -20, v.wide)) + (v.wide > 0.5 ? 22 : -12), { size: ph ? 13 : 15, weight: 500, color: theme.ink2, alpha: 1 - (flat ? smooth(v.wide * 3) : v.land) });
     label(g, ph ? 'the world' : `the world, ${OLDEST} projections`, X(1957), E(0) - (ph ? 10 : 14), { alpha: smooth(v.wide * 3 - 2) });
     if (aim == null) LINES.forEach(l => { if (!NAMED[l.id] || (ph && !['IRN', 'NGA', 'ESP'].includes(l.id))) return; const e = l.pts.at(-1)[1], a = smooth(v.land * 8 - 7), s = fmt.signedInt(e) + '%'; if (ph) { label(g, l.name, X(2020) + 5, E(e) - 2, { alpha: a, color: theme.accent }); label(g, s, X(2020) + 5, E(e) + 13, { alpha: a, weight: 500 }); } else label(g, `${l.name} ${s}`, X(2020) + 10, E(e) + 5, { size: 15, alpha: a, color: theme.accent }); });
     else { const l = LINES[aim], [y, e] = l.pts.at(-1); draw(l, 2020, theme.ground, 8); draw(l, 2020, l.id ? theme.accent : theme.ink, 4); const L = [`${l.name[0].toUpperCase() + l.name.slice(1)}, projection of ${l.rev}`, `${fmt.signed(e, 1)}% in ${y}`]; L.forEach((s, i) => label(g, s, ph ? plot.x + 44 : X(1958), ph ? E(40) - 6 + i * 18 : E(34) + i * 20, { size: ph ? 13 : 16, weight: i ? 500 : 700 })); }
@@ -346,7 +348,7 @@ export default async function (ctx) {
     for (const k of [20, 65]) for (const [, dir] of SEXES) line(g, o.cx + dir * o.gut, o.base - (k / 5) * o.row, o.cx + dir * (o.gut + o.half), o.base - (k / 5) * o.row, theme.a('ink', 0.7), 1.2); // the two limits of the ratio
     for (const k of [0, 20, 40, 65, 80, 100]) text(g, String(k), o.cx, o.base - (k / 5) * o.row + 5, { size: sz, color: theme.ink2, align: 'center' });
     if (!ph) { text(g, 'Men', o.cx - o.gut, o.base - 21 * o.row - 8, { size: 16, weight: 700, color: theme.ink, align: 'right' }); text(g, 'Women', o.cx + o.gut, o.base - 21 * o.row - 8, { size: 16, weight: 700, color: theme.ink }); }
-    const y0 = o.base + (ph ? 17 : 24); text(g, String(y), o.cx, y0, { size: ph ? 14 : 17, weight: 700, color: theme.ink, align: 'center' }); text(g, ph ? `1 dot = ${fmt.short(per)}${my.moved.length ? ', line: UN' : ''}` : `1 dot = ${fmt.int(per)}${my.moved.length && ctx.compact ? ', line: the UN’s' : ' people'}`, o.cx, y0 + (ph ? 16 : 21), { size: ph ? 13 : 15, color: theme.ink2, align: 'center' });
+    const y0 = o.base + (ph ? 17 : 24); if (ph) sides(g, o.cx, y0, 20); text(g, String(y), o.cx, y0, { size: ph ? 14 : 17, weight: 700, color: theme.ink, align: 'center' }); text(g, ph ? `1 dot = ${fmt.short(per)}${my.moved.length ? ', line: UN' : ''}` : `1 dot = ${fmt.int(per)}${my.moved.length && ctx.compact ? ', line: the UN’s' : ' people'}`, o.cx, y0 + (ph ? 16 : 21), { size: ph ? 13 : 15, color: theme.ink2, align: 'center' });
     if (my.moved.length && !ctx.compact) text(g, 'line: the UN’s projection', o.cx, y0 + 41, { size: 15, color: theme.ink2, align: 'center' });
   }
   function graph(g, a) {
@@ -394,7 +396,7 @@ export default async function (ctx) {
     big.classList.toggle('wide', i > 1); ratio.hidden = i !== LAST || !my; ctx.describe(TOLD[i]); if (i === LAST && my) told(); ctx._fillNumbers?.();
   }
   const TOLD = ['Population pyramid of Canada made of dots. In one turn of five years the layers climb, the dead stay behind, newcomers dock at the sides and children fill the bottom layer.', 'The same pyramid after fifteen turns, in 2100. Below the age of 75 it consists of rings, people who were not born in 2025.',
-    'The world in columns of dots from 1950 to 2100, stacked by age. The total rises from 2.5 billion to 10.3 billion in 2084 and ends at 10.2 billion.', 'Two hundred simulated futures of the world population fan out from 2025. The 95% range of the United Nations for 2100 runs from 9.0 to 11.4 billion.',
+    'The world in columns of dots from 1950 to 2100, stacked by age. The total rises from 2.5 billion to 10.3 billion in 2084 and ends at 10.2 billion.', 'Simulated futures of the world population fan out from 2025. The 95% range of the United Nations for 2100 runs from 9.0 to 11.4 billion.',
     'Errors of past projections. Those for the world stay within about 5%, those for single countries run apart, up to 51% too high for Iran.', 'A chart of one country’s population to 2100, its pyramid in 2100 and the three assumptions behind it, which the controls change.'];
 
   function frame() {
@@ -404,7 +406,7 @@ export default async function (ctx) {
     fan(g); past(g); if (v.play > 0.01 && my) mine(g);
     if (i === 2 && !v.wave) say(fmt.big(turns.at(-1).to), 'people in Canada in 2100,<br>UN projection'); else if (i === 2) { const y = v.wave < 1 ? Math.round(Math.max(1950, lerp(1932, END, v.wave))) : PEAK; say(`${bn(W(y))} billion`, v.wave < 1 ? `people on 1 July ${y}` : `people in ${PEAK}: the peak of the UN’s medium projection`); }
     if (i === 3) say(`${fmt.num(bound(I, 0, 'pop', 0, END) / 1e9, 1)} to ${fmt.num(bound(I, 0, 'pop', 3, END) / 1e9, 1)} billion`, 'people in 2100: the middle 95% of the UN’s runs');
-    if (i === 4) v.land > 0 ? say(fmt.signedInt(IRAN) + '%', 'Iran in 2020, as projected in 1992, against today’s estimate') : say('±5%', `world totals for 1980 to 2020, in every projection since ${LINES[0].rev}`);
+    if (i === 4) v.land > 0 ? say(fmt.signedInt(IRAN) + '%', 'Iran in 2020, as projected in 1992, against the estimate') : say('±5%', `world totals for 1980 to 2020, in every projection since ${LINES[0].rev}`);
     if (i === LAST && my) { figures(); const a = String(Math.round(100 * v.play) / 100); if (ratio.style.opacity !== a) ratio.style.opacity = a; }
     return on;
   }

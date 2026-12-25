@@ -57,7 +57,7 @@ function* crowd(pairs, at, step) {
 
 export default async function (ctx) {
   const { theme, ui } = ctx, [M, L, P] = await Promise.all([data.load('migration'), data.load('land'), data.countries()]), LAST = ctx.steps.length - 1;
-  const C = M.countries.map(c => { const p = P.find(p => p.id === c.id); return { ...c, name: p.name, the: data.withThe(p.name), short: SHORT[p.name] || p.name, at: vec(c.lon * RAD, c.lat * RAD), share: Math.min(1, c.in24 / c.pop) }; }), AT = C.map(c => c.at), ix = Object.fromEntries(C.flatMap((c, i) => (c.in24 == null ? [] : [[c.id, i]])));   // ix: only places the UN has figures for
+  const C = M.countries.map(c => { const p = P.find(p => p.id === c.id); return { ...c, name: p.name, the: data.withThe(p.name), short: SHORT[p.name] || p.name, at: vec(c.lon * RAD, c.lat * RAD), share: Math.min(1, c.in24 / c.pop) }; }), AT = C.map(c => c.at), ix = Object.fromEntries(C.flatMap((c, i) => (c.in24 == null || c.id === 'BES' ? [] : [[c.id, i]])));   // ix: only places the UN has figures for
   const km = (a, b) => 6371 * angle(AT[a], AT[b]), TEN = M.pairs.slice(0, 10), mio = n => fmt.num(n / 1e6, 1);
 
   // ---------------------------------------------------------------- 3,040 dots for 304 million people
@@ -182,8 +182,9 @@ export default async function (ctx) {
   }
 
   // ---------------------------------------------------------------- a path: a still line, as wide as its number of people, from cream to pink
-  function road(g, a, z, width, k, alpha, was = 0, ring = 0) { // ring: how wide it was in 1990, drawn as an outline as strong as `was`
-    if (k <= 0.01 || alpha <= 0.01) return; const w = angle(a, z), n = 48, lift = 0.05 + 0.16 * w, q = []; for (let i = 0; i <= n * k + 1e-6; i++) { const t = i / n, p = slerp(a, z, t), f = 1 + lift * Math.sin(Math.PI * t), on = spotOf(unit(p)), x = cx + (X - cx) * f, y = cy + (Y - cy) * f; q.push(on || Math.hypot(x - cx, y - cy) > R ? [x, y] : null); }
+  function road(g, a, z, width, k, alpha, was = 0, ring = 0, top = 1) { // ring: how wide it was in 1990, drawn as an outline as strong as `was`; top: how high it may rise above the globe
+    if (k <= 0.01 || alpha <= 0.01) return; const n = 48, lift = Math.min(top, 0.05 + 0.16 * angle(a, z)), way = []; for (let i = 0; i <= n * k + 1e-6; i++) { const t = i / n, f = 1 + lift * Math.sin(Math.PI * t), on = spotOf(unit(slerp(a, z, t))), x = (X - cx) * f, y = (Y - cy) * f, h = Math.hypot(x, y); way.push({ x, y, h, on: on || h > R }); }
+    const q = way.map((p, i) => { const e = p.on ? 1 : way[i - 1]?.on || way[i + 1]?.on ? R / p.h : 0; return e && [cx + p.x * e, cy + p.y * e]; }); // what is behind the globe is hidden; the path ends at the globe's edge
     spotOf(a); const x0 = X, y0 = Y; spotOf(z); const grad = g.createLinearGradient(x0, y0, X + 0.01, Y + 0.01); grad.addColorStop(0.1, INK); grad.addColorStop(0.9, ACC);
     g.save(); g.beginPath(); g.arc(cx, cy, v.win * 1.25, 0, TAU); g.clip(); g.beginPath(); g.rect(0, foot + 6, W, H - foot - (ctx.compact ? 26 : 36)); g.clip(); g.globalAlpha *= alpha; g.lineCap = 'butt'; g.lineJoin = 'round'; const more = ring - width; for (const [col, x, s] of [[theme.ground, 4, 1], ...(was > 0.01 ? [[INK, more + 3, was], [theme.ground, more, was]] : []), [grad, 0, 1]]) { g.globalAlpha = alpha * s; g.beginPath(); let pen = false; for (const p of q) { if (!p) { pen = false; continue; } pen ? g.lineTo(...p) : g.moveTo(...p); pen = true; } g.strokeStyle = col; g.lineWidth = width + x; g.stroke(); } g.restore();
   }
@@ -343,8 +344,8 @@ export default async function (ctx) {
     if (v.pick > 0.01 && v.line > 0) { const k = v.pick, [a, to] = p.map(i => AT[i]), ring = STEP * Math.sqrt(p[2] / PER / Math.PI), z = slerp(to, a, ring / angle(a, to)); road(g, a, z, (p[2] / TEN[0][2]) * 24 * cam.k, v.line, k, v.was, (p[3] / TEN[0][2]) * 24 * cam.k); if (v.was > 0.01) { const m = unit(slerp(a, z, 0.5)), f = 1 + 0.05 + 0.16 * angle(a, z); spotOf(m); label(g, `in 1990: ${mio(p[3])} million`, cx + (X - cx) * f + 14 * cam.k + 4, cy + (Y - cy) * f + (ctx.compact ? 16 : 22), { size: ctx.compact ? 13 : 15, weight: 600, align: 'left', alpha: k * v.was }); } for (const e of [0, 1]) { spotOf(AT[p[e]]); const south = C[p[e]].lat < C[p[1 - e]].lat, r = Math.max(10, e * ring * R); g.save(); g.globalAlpha *= k * smooth(v.line * 3); label(g, C[p[e]].name, X, Y + (south ? r + 16 : -r - 8)); g.restore(); } }
     if (own) {
       g.save(); g.globalAlpha *= v.mine; ghosts(g, mine.S, 0.4 * smooth(v.go * 3 - 0.5)); dots(g, mine.S, 1, k => !chosen || v.line < 0.1 || (mine.S.o[k] === chosen.o && mine.S.d[k] === chosen.d)); g.restore();
-      if (chosen) road(g, AT[chosen.o], AT[chosen.d], clamp((chosen.n / mine.all[0].n) * 12, 1.5, 12) * Math.max(0.6, cam.k), v.line, v.mine);
-      const end = i => (spotOf(AT[i]) ? [X, Y] : null), a = chosen && end(chosen.other), z = end(mine.i), roof = foot + (C[mine.i].share > 0.5 ? (ctx.phone ? 34 : 43) : 0) + (ctx.compact ? 18 : 22), floor = H - (ctx.compact ? 21 : 34); // at the rim of a turned globe the names keep clear of the heading and of the key
+      const under = foot + (C[mine.i].share > 0.5 ? (ctx.phone ? 34 : 43) : 0); if (chosen) road(g, AT[chosen.o], AT[chosen.d], clamp((chosen.n / mine.all[0].n) * 12, 1.5, 12) * Math.max(0.6, cam.k), v.line, v.mine, 0, 0, clamp((cy - under - 14) / R - 1, 0.04, 0.18)); // low enough to be seen whole, also on its way to the other side
+      const end = i => (spotOf(AT[i]) ? [X, Y] : null), a = chosen && end(chosen.other), z = end(mine.i), roof = under + (ctx.compact ? 18 : 22), floor = H - (ctx.compact ? 21 : 34); // at the rim of a turned globe the names keep clear of the heading and of the key
       let up = chosen && C[chosen.other].lat >= C[mine.i].lat; if (a && z && Math.abs(a[1] - z[1]) > 25) up = a[1] < z[1]; // the northern end has its name above it, unless the globe is seen from over the pole
       if (a) label(g, C[chosen.other].short, a[0], up ? clamp(a[1] - 14, roof, floor - 17) : clamp(a[1] + 26, roof + 17, floor), { alpha: v.line * v.mine }); if (z) label(g, C[mine.i].short, z[0], chosen && !up ? clamp(z[1] - 18, roof, floor - 17) : clamp(z[1] + 26, roof + 17, floor), { alpha: v.mine });
       if (mine.S.N) ctx.compact ? scaleOf(g, mine.size, v.mine) : key(g, b.x, H - 16, v.mine, fmt.int(mine.size), mine.all.length > 0);

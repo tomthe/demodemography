@@ -287,12 +287,18 @@ export default async function line_(ctx) {
   }
   /** would the words beside this life run into the reader's own line or name? */
   const meets = i => { if (!mine) return false; const hs = hero, up = (mine.age - D[i]) * hs.s, x = hs.X(B[i] + D[i]), r = x < Math.max(ctx.W - 210, 172), own = hs.X(mine.b + Math.min(D[i], mine.age)); return up > -22 && (r ? x + 185 : x) > own - (up < 22 ? 90 : 14) && (r ? x : x - 185) < own + 26; };
+  /** in a compact window the headline lies over the wall: would it cover the words beside this life? */
+  const under = i => {
+    if (!ctx.compact) return false; const hs = hero;
+    if (!hs.head) { const r = document.createRange(); r.selectNodeContents(heroEl.querySelector('h1')); const q = [...r.getClientRects()].pop(), c = ctx.$('canvas').getBoundingClientRect(); hs.head = { r: q.right - c.left, b: q.bottom - c.top - q.height * 0.16 }; }
+    const x = hs.X(B[i] + D[i]), r = x < Math.max(ctx.W - 210, 172); return hs.Y(D[i]) - 26 < hs.head.b && (r ? x : x - 185) < hs.head.r + 8;
+  };
   /** every few seconds one line comes forward and says how long it was; the pointer can ask for any other. Without motion it stays with the first one */
   function tell(g, now, since) {
     const hs = hero, P = ctx.pointer; let i = cur.told, k = 1, a1 = 1; cur.said = null;
     if (ctx.phone && i < 0 && since < 10500 && !P.over) return; // on a phone the lines and the words need the same place: the words first
     if (P.over && cur.hover >= 0) { i = cur.hover; cur.toldT = now - 1500; }
-    else { const t = now - cur.toldT; if ((t > 5200 && !ctx.still) || i < 0) { cur.toldT = now; for (let tries = 0; tries < 400; tries++) { const c = (cur.seed = ((cur.seed || 7) * 16807) % 2147483647) % hs.n, e = B[c] + D[c]; if (e < NOW - 4 && D[c] > 12 && B[c] > Math.max(hs.left + 4, 1752) && hs.X(e) < ctx.W - 120 && D[c] < (ctx.phone ? 76 : 90) && (ctx.phone || hs.X(B[c]) > hs.capR + 6 || hs.X(B[c]) < hs.capL - hs.capH - 6) && !meets(c)) { cur.told = c; break; } } i = cur.told; } if (!ctx.still) { k = 1 - clamp((now - cur.toldT - 4300) / 700); a1 = ease.inOut(clamp((now - cur.toldT) / 1500)); } }
+    else { const t = now - cur.toldT; if ((t > 5200 && !ctx.still) || i < 0) { cur.toldT = now; for (let tries = 0; tries < 400; tries++) { const c = (cur.seed = ((cur.seed || 7) * 16807) % 2147483647) % hs.n, e = B[c] + D[c]; if (e < NOW - 4 && D[c] > 12 && B[c] > Math.max(hs.left + 4, 1752) && hs.X(e) < ctx.W - 120 && D[c] < (ctx.phone ? 76 : 90) && (ctx.phone || hs.X(B[c]) > hs.capR + 6 || hs.X(B[c]) < hs.capL - hs.capH - 6) && !meets(c) && !under(c)) { cur.told = c; break; } } i = cur.told; } if (!ctx.still) { k = 1 - clamp((now - cur.toldT - 4300) / 700); a1 = ease.inOut(clamp((now - cur.toldT) / 1500)); } }
     if (i < 0) return; const e = D[i] * a1, x0 = hs.X(B[i]), y0 = hs.base, x1 = hs.X(B[i] + e), y1 = hs.Y(e);
     g.save(); g.globalAlpha = k * v.crowd; line(g, x0, y0, x1, y1, theme.ground, 7); line(g, x0, y0, x1, y1, theme.ink, 2.5); dot(g, x0, y0, 4, theme.ink); dot(g, x1, y1, 5, theme.ink, theme.ground, 2);
     if (a1 >= 1 || P.over) { const alive = B[i] + D[i] > NOW, yrs = Math.floor(D[i]); const s = alive ? `born ${Math.floor(B[i])}, still alive today` : `${Math.floor(B[i])} to ${Math.floor(B[i] + D[i])}, ${yrs === 0 ? 'less than a year' : yrs === 1 ? 'one year old' : yrs + ' years'}`; g.font = font(16, 700); const w = g.measureText(s).width, right = x1 < Math.max(ctx.W - 210, w + 16), x = right ? Math.min(x1 + 11, ctx.W - 24 - w) : x1 - 11 - w, y = y1 - (right && x < x1 + 9 ? 17 : 9); // right of the end or left of it, and above it where neither side has the room
@@ -316,7 +322,7 @@ export default async function line_(ctx) {
   const box = ctx.controls(), caught = ctx.$('.caught');
   const mode = ctx.ui.choice(box, { label: 'Cut by', value: 'period', options: [['period', 'Period'], ['age', 'Age'], ['cohort', 'Cohort']], on: m => { cur.mode = m; turn(m); limits(); tellCaught(); } });
   const slider = ctx.ui.range(box, { label: 'Position', min: 1860, max: 2024, step: 1, value: 1950, format: x => (cur.mode === 'age' ? `age ${x}` : cur.mode === 'cohort' ? `born ${x} to ${x + 9}` : String(x)), on: x => { hold(x); tellCaught(); } });
-  const upright = ctx.ui.toggle(box, { label: 'Draw it as Lexis did in 1875', value: false, on: () => lean() });
+  const upright = ctx.ui.toggle(box, { label: 'Draw it as Lexis did in 1875', value: false, on: () => { lean(); limits(); tellCaught(); } });
   const lean = () => v.to({ lean: +(ctx.step === LAST && upright.value) }, { dur: 1500 });
   const KEY = { period: 'T', age: 'A', cohort: 'C' };
   /** where the knife lies in each of the three cuts, and the whole state once a cut is made */
@@ -329,7 +335,7 @@ export default async function line_(ctx) {
     v.to({ [m]: 1 }, { dur: 200, delay: 330 }); if (m === 'cohort') { v.set({ climb: 1 }); v.to({ split: 10 }, { dur: 200, delay: 400 }); } if (m === 'period') { v.set({ slide: 0 }); v.to({ slide: 1 }, { dur: 500, delay: 550, ease: 'outBack' }); } if (m === 'age') { v.set({ run: 0 }); v.to({ run: RUN }, { dur: 600, delay: 400, ease: 'linear' }); }
   }
   /** how far each cut can go: a date only as far back as the picture, a birthday not before the first */
-  const range = m => { if (m !== 'period') return m === 'age' ? [1, 100] : [1850, 2014]; const w = wide(); return [Math.max(1851, Math.ceil(w.t + (ctx.box.x + inset() - ctx.box.cx) / Math.exp(w.ls)) + 1), 2024]; };
+  const range = m => { if (m === 'age') return [1, 100]; const w = wide(), lo = Math.max(1851, Math.ceil(w.t + (ctx.box.x + inset() - ctx.box.cx) / Math.exp(w.ls)) + 1); return m === 'period' ? [lo + (upright.value ? 45 : 0), 2024] : [upright.value ? lo : 1850, 2014]; };
   function limits() { const [lo, hi] = range(cur.mode), at = Math.round(v.target(KEY[cur.mode])), x = clamp(at, lo, hi); slider.bounds(lo, hi); slider.set(x); if (x !== at && ctx.step === LAST) hold(x); }
   function tellCaught() {
     const list = caughtBy[cur.mode](), n = list.length;

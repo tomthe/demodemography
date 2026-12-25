@@ -62,7 +62,7 @@ export default async function (ctx) {
   function layout() {
     const b = ctx.box, ph = ctx.phone, c = ctx.compact || b.w < 720 || b.h < 560, low = ph && b.h < 270, head = low ? 64 : ph ? 78 : c ? 94 : 130; // c: a small picture has small words, also beside the text; low: a phone with little height
     L = { ph, c, low, x0: b.x + (ph ? 32 : 46), x1: b.r - (ph ? 8 : 26), y0: b.y + head, y1: b.b - (low ? 28 : ph ? 34 : c ? 42 : 50), size: ph ? 13 : c ? 14 : 16, axis: ph ? 13 : 14, big: ph ? 30 : c ? 40 : 60, mid: low ? 18 : ph ? 22 : c ? 28 : 40, head: b.y + (low ? 18 : ph ? 28 : c ? 38 : 56) };
-    L.w = L.x1 - L.x0; L.h = L.y1 - L.y0; L.flat = ph && L.h < 230;
+    L.w = L.x1 - L.x0; L.h = L.y1 - L.y0; L.flat = ph && L.h < (L.w < 285 ? 258 : 230);
   }
   const far = () => 2024 + (!L ? 74 : L.ph ? 62 : Math.max(74, (273 * 116) / (L.w - 116))); // the year at the right edge: room for the words beside the present, 116 px at least
   const edge = i => (i < 3 ? far() : i === 3 ? (L?.ph ? 2026 : 2028) : !L ? 2125 : END + (150 * (L.ph ? 72 : 96)) / (L.w - (L.ph ? 72 : 96))); // the same for every step; in the last one the names of the lines stand to the right of 2100
@@ -108,7 +108,7 @@ export default async function (ctx) {
       const of100 = near => (ctx.box.w < 290 && !near ? '' : ' of 100'); // to the right of the dot the narrowest phones have no room for it
       const g65 = (i, near, down) => { const y = AY(l(i, 65)); dot(g, AX(65), y, L.ph ? 4 : 6, theme.ink, theme.ground, 2); const q = `${Math.round(100 * l(i, 65))}${of100(near)} reach 65`; label(g, q, AX(65) + (near ? -12 : 12), y + down, { align: near ? 'right' : 'left', haloWidth: 7 }); };
       line(g, AX(65), AY(0), AX(65), AY(s), theme.ink3, 1);
-      if (end > 0) { fade(g, end, () => { g65(N - 1, true, L.ph ? 22 : 30); g65(0, false, -8); label(g, '2024', AX(L.ph ? 89 : 87.5), AY(l(N - 1, 86)) - 6, {}); label(g, '1751', AX(12), AY(l(0, 12)) + (L.ph ? 20 : 30), {}); if (!L.ph) label(g, '1773, a year of famine', AX(9), AY(l(22, 9)) + 26, quiet({ halo: theme.ground })); }); }
+      if (end > 0) { fade(g, end, () => { g65(N - 1, true, L.ph ? 22 : 30); g65(0, L.w < 420, L.w < 420 ? 20 : -8); label(g, '2024', AX(L.ph ? 89 : 87.5), AY(l(N - 1, 86)) - 6, {}); label(g, '1751', AX(12), AY(l(0, 12)) + (L.ph ? 20 : 30), {}); if (!L.ph) label(g, '1773, a year of famine', AX(9), AY(l(22, 9)) + 26, quiet({ halo: theme.ground })); }); }
       if (end < 1) fade(g, 1 - end, () => { dot(g, AX(65), AY(s), L.ph ? 4 : 6, theme.ink, theme.ground, 2); label(g, `${n}${of100()} reach 65`, AX(65) + 12, AY(s) - 10, { haloWidth: 7 }); });
     });
     headline(g, [[String(Math.floor(t + 0.001)), 'Sweden', L.ph ? 74 : 190], [fmt.num(lerp(e0(Math.floor(t) - Y0), e0(Math.min(N - 1, Math.floor(t) - Y0 + 1)), t % 1), 1), L.ph || ctx.box.w < 600 ? 'years of life expectancy' : 'years of life expectancy: the area under the rope']], k * sag);
@@ -138,7 +138,7 @@ export default async function (ctx) {
   }
   function words(g, y0, y1, col, k, brief) { // what the column says, group by group: shares, or years where shares make no sense (a small gain, a loss, one group against the others); brief: only the largest share
     fade(g, k, () => {
-      const sh = shares(y0, y1), all = gain(y0, y1), odd = all < 1 || sh.some(s => s < -0.005 || s > 1.005), size = L.size, names = L.ph || odd || L.w < 600 ? ['under 15', '15 to 64', L.flat && !odd ? '65+' : '65 and over'] : ['children under 15', 'ages 15 to 64', '65 and over'], gap = L.ph ? 6 : 12, side = col.left ? { align: 'right' } : {}, x = col.left ? col.x0 - gap : col.x + gap, edge = col.left ? col.x : col.x0, lead = size * 1.3; let y = col.foot, last = col.foot - 3 + lead;
+      const sh = shares(y0, y1), all = gain(y0, y1), odd = all < 1 || sh.some(s => s < -0.005 || s > 1.005), size = L.size, names = L.ph || odd || L.w < 700 ? ['under 15', '15 to 64', L.flat && !odd ? '65+' : '65 and over'] : ['children under 15', 'ages 15 to 64', '65 and over'], gap = L.ph ? 6 : 12, side = col.left ? { align: 'right' } : {}, x = col.left ? col.x0 - gap : col.x + gap, edge = col.left ? col.x : col.x0, lead = size * 1.3; let y = col.foot, last = col.foot - 3 + lead;
       sh.forEach((s, i) => { const len = s * all * col.unit, mid = y - len * (i || brief ? 0.5 : 0.68) + size * 0.35, strong = Math.abs(s) === Math.max(...sh.map(Math.abs)); y -= len; if (!strong && (brief || (L.flat && !odd && Math.abs(s) < 0.15))) return;
         const pct = `${Math.round(100 * s)}%`, say = odd ? [`${names[i]}: ${signed(s * all)}${L.flat ? '' : ' years'}`] : brief && !i ? [pct, names[i]] : [`${pct} ${names[i]}`]; last = odd ? last - lead : Math.min(mid - (say.length - 1) * lead * 0.5, last - lead); say.forEach((q, j) => label(g, q, x, last + j * lead, { weight: strong ? 700 : 500, color: strong ? theme.ink : theme.ink2, size, ...side })); });
       const top = Math.min(col.top, last - size) - (L.flat ? 6 : L.ph ? 10 : 14); label(g, `${y0} to ${y1}`, edge, top, { ...side, size: L.axis, weight: 500, color: theme.ink2 });
@@ -286,6 +286,7 @@ export default async function (ctx) {
     fade(g, v.record * (now ? Math.max(1 - now * 6, now * 3 - 2) : smooth((v.rec - R1 + 3) / 3)), () => { // while the camera moves only the dot is there
       g.font = font(L.size, 700); const wide = names.map(q => g.measureText(q).width), tries = names.map((q, i) => [i, x - (L.ph ? 7 : 11) - wide[i], Y(a) - (L.ph ? 5 : L.c ? 3 : 8)]);
       for (let at = both(x) + L.size + 2; at < L.y1 - 14; at += 3) for (const s of [0.5, 0, 1]) { const l = clamp(x - s * wide[0], L.x0, L.x1 + 8 - wide[0]); if (at - L.size > both(l)) tries.push([0, l, at, true]); }
+      const last = names.length - 1; tries.push([last, clamp(x - wide[last] / 2, L.x0, L.x1 - wide[last]), Y(a) - 12]); // no room anywhere else: above the dot
       const free = on => tries.find(([i, l, at]) => l >= L.x0 && !said.some(q => q[4] !== on && hit(box(wide[i], l, at, {}), q, 4, 4))), [i, l, at, stem] = free('') || free('plank') || tries[0]; // rather on a fallen plank than on a word
       if (stem) { g.save(); g.globalCompositeOperation = 'destination-over'; line(g, x, Y(a), x, at - L.size, theme.you, 1.5); g.restore(); } label(g, names[i], l, at, { color: theme.you, weight: 700 });
     });
@@ -319,7 +320,7 @@ export default async function (ctx) {
   function yours(g) {
     if (v.now < 0.005) return; const m = st.mine;
     fade(g, smooth(v.now * 3 - 2), () => {
-      line(g, X(2016), Y(100), X(END), Y(100), theme.ink, 1.5); label(g, '100 years', X(2016) - 8, Y(100) + 5, { align: 'right' }); if (!L.ph) ['women,', 'best country'].forEach((q, i) => label(g, q, X(1952), Y(84) + i * 17, quiet({ halo: theme.ground }))); label(g, L.ph ? 'ceiling of 1990: 85' : L.c ? 'the ceiling of 1990, for both sexes: 85' : 'the ceiling of 1990, for women and men together: 85', X(R1) + (L.ph ? 12 : 24), Y(85) + (L.flat ? 9 : 5), quiet({ size: L.ph ? 13 : 14, halo: theme.ground }));
+      line(g, X(2016), Y(100), X(END), Y(100), theme.ink, 1.5); label(g, '100 years', X(2016) - 8, Y(100) + 5, { align: 'right' }); if (!L.ph) ['women,', 'best country'].forEach((q, i) => label(g, q, X(1952), Y(84) + i * 17, quiet({ halo: theme.ground }))); label(g, L.ph ? 'ceiling for both sexes: 85' : L.c ? 'the ceiling of 1990, for both sexes: 85' : 'the ceiling of 1990, for women and men together: 85', X(R1) + (L.ph ? 12 : 24), Y(85) + (L.flat ? 9 : 5), quiet({ size: L.ph ? 13 : 14, halo: theme.ground }));
       fade(g, v.refs, () => {
         for (const r of refs) curve(g, END - R1 + 1, i => [X(R1 + i), Y(r(R1 + i))], theme.ink, 2, { dash: [0.1, 5.5] }); curve(g, END - R1, i => [X(R1 + 1 + i), Y(UN(R1 + 1 + i))], theme.ink3, 2, { dash: [0.1, 5.5] });
         const x = X(END) + (L.ph ? 11 : 14), size = L.ph ? 13 : 14, un = Y(UN(END)) - size * 1.2 - 5, name = (a, b, y, color = theme.ink) => { label(g, a, x, y, { size, color }); label(g, b, x, y + size * 1.2, { size, color }); }; // at the ends of the lines, where the reader's own line does not get

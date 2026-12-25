@@ -98,7 +98,8 @@ export default async function (ctx) {
   /** where the reader can take hold of the line */
   const lineX = S => at(S, st.ruler === 'end' ? EDGE - v.left : v.age);
   function grip(g) {
-    if (ctx.step !== LAST) return; const r = ctx.phone ? 8 : 10, y = Y(14), w = r * 0.62; g.save(); g.globalAlpha = Math.max(v.birth, v.end) * v.say * clamp(Math.abs(2 * v.flip - 1) * 4 - 3);
+    if (ctx.step !== LAST) return; const q = hot?.S ? { S: hot.S, a: hot.S.A.v[hot.i] } : mine(), T = q && side[q.S === side[0] ? 1 : 0], low = q && (above(q.S.pop, q.a) > 80 || above(T.pop, demog.ageAtRemaining(T.lt, demog.exAt(q.S.lt, q.a))) > 80); // the words of a young person stand where the grip is: it moves up
+    const r = ctx.phone ? 8 : 10, y = Y(low ? 44 : 14), w = r * 0.62; g.save(); g.globalAlpha = Math.max(v.birth, v.end) * v.say * clamp(Math.abs(2 * v.flip - 1) * 4 - 3);
     for (const S of side) { const x = lineX(S); dot(g, x, y, r, theme.ink, theme.ground); g.fillStyle = theme.ground; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(x + d * w, y); g.lineTo(x + d * w * 0.3, y - w * 0.7); g.lineTo(x + d * w * 0.3, y + w * 0.7); g.fill(); } }
     g.restore();
   }
@@ -188,7 +189,7 @@ export default async function (ctx) {
     text(g, words(Math.floor(a), Math.round(e)), mid, y < top + 34 ? y + Z.c + 12 : y - 9, { size: Z.c, weight: 700, color: own ? theme.you : theme.ink, align: 'center', halo: theme.ground, haloWidth: 6 });
   }
   /** the reader, if one of the crowds is their country in a year in which they are alive */
-  function mine() { const p = ctx.you.get(); if (!p || ctx.step !== LAST) return null; const i = [1, 0].find(i => st.who[i].id === p.country && side[i].y >= p.born + 0.5); return i == null ? null : { S: side[i], a: side[i].y - p.born, own: true }; }
+  function mine() { const p = ctx.you.get(); if (!p || ctx.step !== LAST) return null; const i = [1, 0].find(i => st.who[i].id === p.country && side[i].y >= p.born + 0.5 && side[i].y <= Math.max(p.born + 100.5, TODAY)); return i == null ? null : { S: side[i], a: side[i].y - p.born, own: true }; }
   function twins(g) {
     const q = hot?.S ? { S: hot.S, a: hot.S.A.v[hot.i] } : mine(); if (!q || v.fold > 0.01 || v.front > FIRST) return; g.save();
     const T = side[q.S === side[0] ? 1 : 0], e = demog.exAt(q.S.lt, q.a), b = demog.ageAtRemaining(T.lt, e), far = ahead.v[50] > 0.5, some = Math.abs(demog.exAt(T.lt, b) - e) < 0.3, say = (a, e) => (far ? `aged ${a}, ${e} ${ctx.compact ? '' : 'years '}ahead` : `aged ${a}`);
@@ -215,10 +216,10 @@ export default async function (ctx) {
     for (const [key, dy, words] of [['by65', ctx.phone ? 2 : 4, ['are 65', 'or older']], ['by15', 9, ['have fewer than', '15 years left']]]) {
       const [x0, y0] = xy(key)(0), x = X(END), y = high(hist[END - FIRST][key]) + (key === 'by65' ? near : -near), whole = i => String(Math.round(hist[i][key]));
       text(g, whole(0), x0 - 9, y0 + dy, { size: ctx.phone ? 14 : 17, weight: 800, color: theme.ink, align: 'right', alpha: come(FIRST) });
-      const yn = xy(key)(now)[1] + (key === 'by15' ? -10 : ctx.phone ? 17 : 21); if ((!ctx.phone || N * pitch > 200) && !me.some(([x, y]) => Math.abs(x - edge - 6) < 44 && Math.abs(y - yn) < 32)) text(g, whole(now), edge + 6, yn, { size: ctx.phone ? 14 : 17, weight: 800, color: theme.ink, halo: theme.ground, alpha: come(EST) });
+      const yn = xy(key)(now)[1] + (key === 'by15' ? -10 : ctx.phone ? 17 : 21); if ((!ctx.phone || N * pitch > 200) && !me.some(([x, y]) => Math.abs(x - edge - 6) < 56 && Math.abs(y - yn) < 32)) text(g, whole(now), edge + 6, yn, { size: ctx.phone ? 14 : 17, weight: 800, color: theme.ink, halo: theme.ground, alpha: come(EST) });
       const w = text(g, whole(END - FIRST), x + (ctx.phone ? 9 : 12), y + Z.say * 0.36, { size: Z.say, weight: 800, face: 'display', color: theme.ink, alpha: last }); if (!ctx.phone) words.forEach((t, i) => text(g, t, x + w + 20, y - 3 + i * 17, { ...small, alpha: last }));
     }
-    if (!ctx.phone) for (const [y, why, below, align] of [[1960, 'famine in China', 'by15', 'left'], [2021, 'COVID-19', 'by65', 'right']]) { const x = X(y), y0 = high(hist[y - FIRST].by15) + 5, y1 = high(hist[y - FIRST][below]) + 22; const near = align === 'right' && me.some(q => Math.abs(q[0] - x) < 70 && Math.abs(q[1] - y1) < 60), y2 = y1 + (near ? 20 : 0); line(g, x, y0, x, y2, theme.a('ink', come(y)), 1.5); text(g, why, x + (align === 'right' && !near ? 5 : -5), y2 + 14, { size: 14, color: theme.ink, align: near ? 'left' : align, halo: theme.ground, alpha: come(y) }); } // to the other side of the line if the reader's own passes here // two years whose death rates show in the thick line
+    if (!ctx.phone) for (const [y, why, below, align] of [[1960, 'famine in China', 'by15', 'left'], [2021, 'COVID-19', 'by65', 'right']]) { const x = X(y), y0 = high(hist[y - FIRST].by15) + 5, y1 = high(hist[y - FIRST][below]) + 22; const near = align === 'right' && me.some(q => Math.abs(q[0] - x) < 70 && Math.abs(q[1] - y1) < 60), y2 = y1 + (near ? 20 : 0); if (near && ctx.you.get().born + 65 > TODAY - 4) continue; line(g, x, y0, x, y2, theme.a('ink', come(y)), 1.5); text(g, why, x + (align === 'right' && !near ? 5 : -5), y2 + 14, { size: 14, color: theme.ink, align: near ? 'left' : align, halo: theme.ground, alpha: come(y) }); } // to the other side of the line if the reader's own passes here // two years whose death rates show in the thick line
     { const i = hist.findIndex(q => q.by65 > q.by15), x = X(FIRST + i - 0.5), y = high(hist[i].by65); line(g, x, top - 4, x, y - 5, theme.a('ink', come(1996)), 1.5); text(g, ctx.phone ? '1995' : 'they cross', x, top - 8, { ...small, align: 'center', alpha: come(1996) }); }
     for (const y of [1950, 2000, 2050, 2100]) text(g, String(y), X(y), bottom() + Z.ax + 9, { size: Z.ax, color: theme.ink2, align: 'center', alpha: come(y - 8) });
     line(g, edge, top - 4, edge, bottom() + 4, theme.a('ink', 0.5 * come(EST)), 1); text(g, 'projection', edge + 6, top - 8, { ...small, alpha: come(EST) });
@@ -232,8 +233,11 @@ export default async function (ctx) {
   function reader(g, hist, solid) {
     const p = ctx.you.get(); if (!p) return; const y0 = Math.max(FIRST, p.born), y1 = Math.min(solid, p.born + 99), now = Math.min(Math.floor(TODAY), y1), P = y => [X(y), high(above(hist[y - FIRST].pop, y - p.born))]; if (y1 <= y0) return;
     curve(g, y1 - y0 + 1, i => P(y0 + i), theme.ground, 7); if (now > y0) curve(g, now - y0 + 1, i => P(y0 + i), theme.you, 3); if (y1 > now) curve(g, y1 - now + 1, i => P(now + i), theme.you, 3, { dash: [0.1, 6.5] });
-    const o = { size: Z.c, weight: 700, color: theme.you, halo: theme.ground }, [x, y] = P(now); dot(g, x, y, 5.5, theme.you, theme.ground); text(g, 'you', x + 11, y + (p.born + 65 <= now && now - p.born - 65 < 14 ? -8 : 15), o);
-    [p.born + 65, crossing(world, p.born)].forEach((t, i) => { if (!t || t < FIRST || t > y1) return; const [x, y] = P(t); dot(g, x, y, 4, theme.you, theme.ground); if (!ctx.phone) text(g, String(t), x + (i ? -11 : 10), y + (i ? -9 : 19), { ...o, align: i ? 'right' : 'left' }); });
+    const o = { size: Z.c, weight: 700, color: theme.you, halo: theme.ground }, [x, y] = P(now), next = [p.born + 65, crossing(world, p.born)].map((t, i) => (t && t >= FIRST && t <= y1 ? [t, ...P(t), i || t > 2088] : null)); dot(g, x, y, 5.5, theme.you, theme.ground);
+    // the word stands at the first place beside the dot that the next two dots and their years leave free
+    const busy = next.flatMap((q, i) => { if (!q) return []; const [, X, Y, left] = q; return [[X - 7, X + 7, Y - 7, Y + 7], ...(ctx.phone ? [] : [left ? [X - 46, X - 9, Y + (i ? -21 : -8), Y + (i ? -8 : 5)] : [X + 8, X + 46, Y + 7, Y + 20]])]; });
+    text(g, 'you', x + 11, y + ([15, 4, 28, -8, 40].find(d => y + d < bottom() + 2 && y + d - 11 > top && !busy.some(([a, b, c, e]) => x + 38 > a && x + 10 < b && y + d + 4 > c && y + d - 11 < e)) ?? 4), o);
+    next.forEach((q, i) => { if (!q) return; const [t, x, y, left] = q; dot(g, x, y, 4, theme.you, theme.ground); if (!ctx.phone) text(g, String(t), x + (left ? -11 : 10), y + (i ? -9 : left ? 4 : 19), { ...o, align: left ? 'right' : 'left' }); });
   }
   /** the year from which on somebody born then has fewer than so many years left, by the death rates of each year; an epidemic can put them beyond the line for a while before */
   function crossing(p, born, left = 15) { let y = END; while (y >= FIRST && y - born >= demog.ageAtRemaining(table(p, y), left)) y--; return y === END ? null : y + 1; }
@@ -261,8 +265,8 @@ export default async function (ctx) {
   /** what the two rulers say, in words */
   function tell() {
     const year = S => Math.floor(S.y + 1e-6), [L, R] = side, q = side.map(S => ({ n: L.p !== R.p && L.y === R.y ? S.p.c.the : `${S.p.c.the} in ${year(S)}`, birth: Math.round(above(S.pop, st.age)), end: Math.round(above(S.pop, demog.ageAtRemaining(S.lt, st.left))) }));
-    const who = r => Math.sign(q[1][r] - q[0][r]), older = r => q[who(r) > 0 ? 1 : 0].n, score = r => `${Math.max(q[0][r], q[1][r])} to ${Math.min(q[0][r], q[1][r])}`, same = who('birth') === who('end'), apart = who('birth') * who('end') < 0;
-    said.innerHTML = `By birthdays ${who('birth') ? `${older('birth')} is older, ${score('birth')}` : `the two are level at ${q[0].birth}`}. By the years ahead ${who('end') ? (same ? `too, ${score('end')}` : `${who('birth') ? 'it is ' : ''}${older('end')}${who('birth') ? '' : ' is older'}, ${score('end')}`) : `${same ? 'too, ' : 'they are level at '}${q[0].end}`}. <b>${same ? 'The rulers agree.' : apart ? 'The rulers disagree.' : 'One ruler sees a difference, the other none.'}</b>`; v.to({ clash: +apart }, { dur: 300 });
+    const who = r => Math.sign(q[1][r] - q[0][r]), older = r => q[who(r) > 0 ? 1 : 0].n, score = r => `${Math.max(q[0][r], q[1][r])} to ${Math.min(q[0][r], q[1][r])}`, same = who('birth') === who('end'), apart = who('birth') * who('end') < 0, is = r => (/ countries( in |$)/.test(older(r)) ? 'are' : 'is');
+    said.innerHTML = `By birthdays ${who('birth') ? `${older('birth')} ${is('birth')} older, ${score('birth')}` : `the two are level at ${q[0].birth}`}. By the years ahead ${who('end') ? (same ? `too, ${score('end')}` : `${who('birth') ? 'it is ' : ''}${older('end')}${who('birth') ? '' : ` ${is('end')} older`}, ${score('end')}`) : `${same ? 'too, ' : 'they are level at '}${q[0].end}`}. <b>${same ? 'The rulers agree.' : apart ? 'The rulers disagree.' : 'One ruler sees a difference, the other none.'}</b>`; v.to({ clash: +apart }, { dur: 300 });
     ctx.describe(`Two crowds of 100 people, ${q[0].n} on the left and ${q[1].n} on the right. ${said.textContent}`);
   }
   /** from when on the reader is old by either ruler as it stands now, in their own country, once its figures are there */

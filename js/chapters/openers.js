@@ -106,7 +106,8 @@ const ART = {
         const loop = P.length * w + w * 1.2, off = (t * w * 0.17) % loop, ink = ctx.theme.ink, base = R.base - 30, rh = h / 20, gap = Math.max(1.2, rh * 0.16), half = w * 0.43;
         for (let j = 0; j < P.length; j++) {
           let x = R.x + w * 0.4 + j * w - off; if (x < -w) x += loop; if (x > R.W + w) continue; const p = P[j];
-          g.fillStyle = ink; g.beginPath(); for (let i = 0; i < 20; i++) { const y = base - (i + 1) * rh + gap / 2; g.rect(x - 1.2, y, (-p.m[i] / top) * half, rh - gap); g.rect(x + 1.2, y, (p.f[i] / top) * half, rh - gap); } g.fill();
+          g.fillStyle = ink; g.beginPath(); for (let i = 0; i < 20; i++) { const y = base - (i + 1) * rh + gap / 2; g.rect(x - 1.2, y, (-p.m[i] / top) * half, rh - gap); g.rect(x + 1.2, y, (p.f[i] / top) * half, rh - gap); }
+          if (p.y > data.EST) { g.strokeStyle = ink; g.lineWidth = 1.5; g.stroke(); text(g, 'projection', x, base + (ctx.compact ? 42 : 46), { size: ctx.compact ? 13 : 15, weight: 600, color: ink, align: 'center' }); } else g.fill();
           text(g, String(p.y), x, base + 26, { size: ctx.compact ? 15 : 18, weight: 700, color: ink, align: 'center' });
         }
       },

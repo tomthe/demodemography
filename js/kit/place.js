@@ -16,9 +16,9 @@ const chapters = () => [...document.querySelectorAll('.chapter[data-toc]')];
 /** what an earlier visit left behind, read once, before this visit writes */
 const before = read(DAYS);
 
-/** called when the page is left or put away. The first chapter is not worth a reminder, and whoever has read the last one has finished */
-export function keep(place) {
-  const kept = place && name(place); write(TAB, kept); const all = chapters(), k = kept ? all.findIndex(c => c.id === kept.id) : -1; if (k > 0) write(DAYS, k < all.length - 1 ? kept : null);
+/** called when the page is left or put away. `read` is the last place inside a chapter: whoever ends up on a poster or among the sources goes on there. The first chapter is not worth a reminder, and whoever has read the last one has finished */
+export function keep(place, read) {
+  write(TAB, place && name(place)); const kept = read && name(read), all = chapters(), k = kept ? all.findIndex(c => c.id === kept.id) : -1; if (k > 0) write(DAYS, k < all.length - 1 ? kept : null);
 }
 /** where the reader stood before a reload, or before a visit to another page */
 export const reloaded = () => { const type = performance.getEntriesByType('navigation')[0]?.type; return type === 'reload' || type === 'back_forward' ? find(read(TAB)) : null; };

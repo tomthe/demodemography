@@ -83,7 +83,8 @@ class Theme {
 const MODULES = new URL('../chapters/', import.meta.url), TEST = typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // The shape of the window decides about the layout, by the same questions as in css/base.css.
-const ask = q => (typeof matchMedia === 'undefined' ? { matches: true } : matchMedia(q)), SIDE = ask('(min-width: 560px) and (min-aspect-ratio: 9/10)'), WIDE = ask('(min-width: 1000px) and (min-aspect-ratio: 9/10)');
+const ask = q => (typeof matchMedia === 'undefined' ? { matches: true } : matchMedia(q)); let SIDE, WIDE;
+const shape = () => { SIDE = ask('(min-width: 560px) and (min-aspect-ratio: 9/10)'); WIDE = ask('(min-width: 1000px) and (min-aspect-ratio: 9/10)'); }; shape(); globalThis.addEventListener?.('resize', shape); // asked anew, before anybody else hears of the new size: in Safari a kept answer is the old one until the resize event is over
 /** Does the text stand beside the picture? Where the window is about as wide as it is high, or wider. On a phone held upright and on a tablet held upright the picture stands above the text. */
 export const beside = () => SIDE.matches;
 /** the line at which a step begins: 0.36 down the window, or 0.8 where the picture stands above the text */
@@ -192,7 +193,7 @@ export class Scene {
   work(ms) {
     const it = this._laying, end = performance.now() + ms; let done = false; if (!it) return;
     try { do done = it.next().done; while (!done && performance.now() < end); } catch (e) { done = true; console.error(`[${this.id}] resize:`, e); this._err = e; }
-    if (done && this._laying === it) { this._laying = null; this.dirty = true; const late = this._late; this._late = null; late?.(); if (this._wantStep != null) this.goto(this._wantStep); }
+    if (done && this._laying === it) { this._laying = null; this.dirty = true; const late = this._late; this._late = null; late?.(); if (this._wantStep != null) this.goto(this._wantStep); Scene.changed?.(); }
   }
 
   /** canvas size, device pixels, and `box`: the part of the stage that the reading column leaves free. Column, gutter and gap are measured, because they shrink in narrow windows (css/base.css) */

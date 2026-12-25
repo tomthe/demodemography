@@ -322,8 +322,8 @@ export default async function (ctx) {
   const WAIT = 9000, guesser = ui.range(ctx.controls('.guess'), { label: 'Your guess', min: 0, max: 1000, step: 10, value: 0, format: x => (x ? fmt.int(x) : '?'), on: x => { guess = x || null; if (ctx.step === SQUARE) first_count(WAIT); } });
   guesser.input.addEventListener('change', () => { if (ctx.step === SQUARE) first_count(700); }); // the hand has let go of the slider
   const ask_box = ui.row(ctx.controls('.mothers'));
-  ui.button(ask_box, { label: 'Ask everybody', on: () => { by_hand = false; if (open.v.every(o => o === open.v[0])) { invite(crop); open.set(new Array(WOMEN).fill(0)); } ask_all(); } }); // nobody or everybody has answered: from the beginning
-  ui.button(ask_box, { label: 'Another hundred', kind: 'quiet', icon: 'again', on: () => { by_hand = false; invite(++crop); open.set(new Array(WOMEN).fill(0)); ask_all(); } });
+  ui.button(ask_box, { label: 'Ask everybody', on: () => { by_hand = false; pointed = -1; if (open.v.every(o => o === open.v[0])) { invite(crop); open.set(new Array(WOMEN).fill(0)); } ask_all(); } }); // nobody or everybody has answered: from the beginning
+  ui.button(ask_box, { label: 'Another hundred', kind: 'quiet', icon: 'again', on: () => { by_hand = false; pointed = -1; invite(++crop); open.set(new Array(WOMEN).fill(0)); ask_all(); } });
   const box = ctx.controls('.play'), again = dur => { stack(count(plan), 'play', dur); tell(); }, missed = () => E.max < 395 && E.agree > right.agree + 0.02;
   const c1 = ui.range(box, { label: 'The first count finds', min: 0.25, max: 0.95, step: 0.05, value: FIRST, format: x => fmt.pct(x), on: x => { plan.a = x; again(260); } });
   const c2 = ui.range(box, { label: 'The second count finds', min: 0.25, max: 0.95, step: 0.05, value: SECOND, format: x => fmt.pct(x), on: x => { plan.b = x; again(260); } });

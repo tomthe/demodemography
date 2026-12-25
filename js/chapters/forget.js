@@ -351,7 +351,7 @@ export default async function (ctx) {
     if (v.tower > 0.88) {
       if (v.stand > 0) echoes(g, i === 2 ? passed(ms, G.lexis.T, 1700, 8, 16, 5) : G.lexis.T);
       const s = skylines(g, Math.max(1, i), ms), k = Math.floor(s.t), on = smooth((ms - 900) / 500); busy = s.busy;
-      if (i === 1) { tell([String(k), later], [pct(D[1][k]), brief ? 'would have to change their age' : 'would have to change their age to match the other world']); absurd.forEach((a, w) => tag(g, !w, [w ? 'Began as 1,000 women aged 40' : 'Began as 1,000 newborn girls', `now ${fmt.int(a.size[k])}${w && !ctx.compact ? `, drawn ${Math.round(absurd[0].q / absurd[1].q)} times as large` : ''}`], on)); }
+      if (i === 1) { tell([String(k), later], [pct(D[1][k]), brief ? 'would have to change their age' : 'would have to change their age to match the other world']); absurd.forEach((a, w) => tag(g, !w, [w ? 'Began as 1,000 women aged 40' : 'Began as 1,000 newborn girls', `now ${fmt.int(a.size[k])}${w && ctx.box.w > 320 ? `, drawn ${ctx.compact ? '×' : ''}${Math.round(absurd[0].q / absurd[1].q)}${ctx.compact ? '' : ' times as large'}` : ''}`], on)); }
       if (i === 2) tell([String(k), later]);
       if (i > 2 && i < LAST && ms < 2300) busy = true; // from below the film is over at once, the outline still has to come
       if (i > 2 && i < LAST) FILM[i].forEach((P, w) => trace(g, P[0], s.scale, v.base + (w ? G.gut : 0), w ? 1 : -1, 0.7 * smooth((ms - 1400) / 600)));
@@ -363,7 +363,7 @@ export default async function (ctx) {
       if (i === 3) [NER, KOR].forEach((m, w) => tag(g, !w, [w ? 'With South Korea’s rates' : 'With Niger’s rates', `${ctx.box.w < 290 ? '' : `${w ? 'halves' : 'doubles'} every ${Math.round(Math.LN2 / Math.abs(m.r))} years, `}${fmt.pct(sum(m.end.subarray(65)))} aged 65 or over`], on, 35));
       if (i === 4) { tell([String(1950 + k), short ? '' : 'with Nigeria’s birth and death rates'], [pct(D[4][k]), brief ? 'would have to change their age' : 'would have to change their age to match the other population']); tag(g, true, ['Began as Germany’s women of 1950'], on, 22); tag(g, false, ['Began as Nigeria’s women of 1950'], on); }
       busy = game(g, i, ms) || busy;
-      if (i === LAST) { hint.hidden = touched && !film.none || year > 0 || playing; const y = Math.floor(year); const grow = 100 * film.growth[y]; if (film.none) tell(['0', 'women']); else if (film.dies && year > 0) tell([String(y), later], [pct(film.size[y]), 'of the women are left']); else tell([String(y), later], [pct(film.d[y]), `would have to change their age${ctx.compact ? '' : ' to fit the final shape'}`], !ctx.compact && [(Math.abs(grow) < 0.05 ? '0.0' : fmt.signed(grow)) + '%', 'growth this year']); label(y); }
+      if (i === LAST) { hint.hidden = touched && !film.none || year > 0 || playing; const y = Math.floor(year), past = y === 1 && !playing ? later.replace('years', 'year') : later; const grow = 100 * film.growth[y]; if (film.none) tell(['0', 'women']); else if (film.dies && year > 0) tell([String(y), past], [pct(film.size[y]), 'of the women are left']); else tell([String(y), past], [pct(film.d[y]), `would have to change their age${ctx.compact ? '' : ' to fit the final shape'}`], !ctx.compact && [(Math.abs(grow) < 0.05 ? '0.0' : fmt.signed(grow)) + '%', 'growth this year']); label(y); }
     }
     if (v.tower < 1) busy = beads(g, i, dt) || busy;
     return busy;

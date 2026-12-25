@@ -141,7 +141,7 @@ export default async function (ctx) {
     for (const a of Q.ph ? [10, 50, 90] : [10, 30, 50, 70, 90]) { const yy = y(at(D, a)), low = a < 80, s = Q.ph ? 14 : 19, up = Q.ph ? 24 : 38, ten = yy - y(0.1), lift = Math.abs(up + s * 0.36 - ten) < s * 0.36 + 5 ? ten + 6 : up; if (low) { line(g, px(a), yy - 3, px(a), yy - lift + (Q.ph ? 6 : 8), theme.ink3, 1.4); } text(g, fmt.oneIn(at(D, a)), px(a) - (low ? 0 : Q.u * 1.1), low ? yy - lift : yy + 5, { size: s, weight: 700, color: theme.ink, align: low ? 'center' : 'right', halo: theme.ground }); }
     text(g, fmt.oneIn(at(D, 100)), px(100) + Q.u / 2, y(at(D, 100)) - (Q.ph ? 8 : 12), { size: Q.ph ? 14 : 19, weight: 700, color: theme.ink, align: 'right' }); title(g, 'Germany', '2023, UN estimate', 1); g.restore();
   }
-  function title(g, a, b, k) { const X = px(Q.ph ? 9 : 12), Y = ctx.box.y + (Q.ph ? 26 : 52), S = Q.ph ? 24 : 46; g.save(); g.font = font(S, 800, 'display'); const fits = Math.min(1, (px(Q.ph ? 80 : 70) - X) / g.measureText(a).width); g.restore(); const w = text(g, a, X, Y, { size: Math.max(13, S * fits), weight: 800, face: 'display', color: theme.ink, alpha: k, halo: theme.ground }), w1 = text(g, b, X, Y + (Q.ph ? 17 : 27), { size: Q.ph ? 13 : 16, weight: 500, color: theme.ink2, alpha: k, halo: theme.ground }); return [[X, Y - S * 0.8, X + w + 8, Y + S * 0.25], [X, Y, X + w1 + 8, Y + (Q.ph ? 21 : 32)]]; }
+  function title(g, a, b, k, Y = ctx.box.y + (Q.ph ? 26 : 52)) { const X = px(Q.ph ? 9 : 12), S = Q.ph ? 24 : 46; g.save(); g.font = font(S, 800, 'display'); const fits = Math.min(1, (px(Q.ph ? 80 : 70) - X) / g.measureText(a).width); g.restore(); const w = text(g, a, X, Y, { size: Math.max(13, S * fits), weight: 800, face: 'display', color: theme.ink, alpha: k, halo: theme.ground }), w1 = text(g, b, X, Y + (Q.ph ? 17 : 27), { size: Q.ph ? 13 : 16, weight: 500, color: theme.ink2, alpha: k, halo: theme.ground }); return [[X, Y - S * 0.8, X + w + 8, Y + S * 0.25], [X, Y, X + w1 + 8, Y + (Q.ph ? 21 : 32)]]; }
 
   // ---------------------------------------------------------------- step 4: Gompertz lays a line along it
   function drawRuler(g) {
@@ -186,7 +186,8 @@ export default async function (ctx) {
     if (v.pair > 0.01) { trace(g, oth.v, theme.a('ground', 0.8), 4, { alpha: v.pair }); trace(g, oth.v, theme.a('ink', 0.75), 1.5, { alpha: v.pair }); } // the other sex as a thin line
     const under = d < 0 && y1 > y0, yt = under ? y1 : y0, xr = under ? x0 : x1, ym = (y0 + y1) / 2; // the tread lies at the lower risk, away from the title; the riser stands at xr
     for (const [c, w] of [[theme.ground, ph ? 6 : 8], [theme.ink, ph ? 2.6 : 3.4]]) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(xr, yt); g.lineTo(x1, y1); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }
-    const fixed = [Q.head, ...title(g, st.c.name, `${Math.floor(st.year + 1e-6)}${{ b: '', f: ', women', m: ', men' }[st.sex]}, UN estimate`, 1)];
+    const high = !clock.playing && (v.pair > 0.01 ? [own, oth] : [own]).some(c => [15, 25, 35, 45].some(a => y(at(c.v, a)) < top + (ph ? 56 : 96))); // in Rwanda in 1994 the curve runs where the title stands: there the title goes to the foot
+    const fixed = [Q.head, ...title(g, st.c.name, `${Math.floor(st.year + 1e-6)}${{ b: '', f: ', women', m: ', men' }[st.sex]}, UN estimate`, 1, high ? Q.floor - (ph ? 34 : 56) : undefined)];
     const R = ph ? 7 : 11, s = ph ? 13 : 16; dot(g, x0, y0, R, theme.age(st.a), mine ? theme.you : theme.ink, 2.4); dot(g, x1, y1, R, theme.age(st.b), theme.ink, 2.4);
     fixed.push(...[[x0, y0], [x1, y1]].map(([x, yy]) => [x - R - 3, yy - R - 3, x + R + 3, yy + R + 3]), [Math.min(x0, x1), yt - 2, Math.max(x0, x1), yt + 2], [xr - 2, Math.min(y0, y1), xr + 2, Math.max(y0, y1)]);
     const slide = (x, yy, side, by, n = 10) => Array.from({ length: n + 1 }, (_, i) => [x, yy + i * by, side]);
@@ -222,7 +223,7 @@ export default async function (ctx) {
   const box = ctx.controls('.play'), verdict = ctx.$('.verdict'), ages = x => fmt.num(x, x % 1 ? 1 : 0);
   const A = ui.range(box, { label: 'The first age', min: 0, max: 95, step: 1, value: st.a, on: x => { st.a = x; say(); } }), B = ui.range(box, { label: 'The second age', min: 0, max: 100, step: 0.5, value: st.b, format: ages, on: x => { st.b = x; say(); } });
   const where = ui.country(box, { value: home.id, about: 'deaths', on: async id => { st.c = await data.country(id); show(900); } }), sex = ui.choice(box, { label: 'Of', options: [['b', 'everyone'], ['f', 'women'], ['m', 'men']], value: 'b', on: x => { st.sex = x; if (x !== 'b') { if (st.saw.age !== st.a) st.saw = { age: st.a }; st.saw[x] = true; st.both ||= !!(st.saw.f && st.saw.m); } show(600); v.to({ pair: +(st.both && x !== 'b') }, { dur: 400, delay: x === 'b' ? 0 : 500 }); } });
-  ui.scrub(box, { label: 'Year', min: 1950, max: 2023, value: 2023, speed: 12, on: x => { st.year = x; show(0); } });
+  const clock = ui.scrub(box, { label: 'Year', min: 1950, max: 2023, value: 2023, speed: 12, on: x => { st.year = x; show(0); } });
   function show(dur) { own.to(logs(st.c.mx(st.year, st.sex)), { dur }); if (st.sex !== 'b') oth.to(logs(st.c.mx(st.year, st.sex === 'f' ? 'm' : 'f')), { dur }); say(); }
   function say() {
     const f = demog.fitGompertz(own.b.map(Math.exp)), who = { b: '', f: ' for women', m: ' for men' }[st.sex];
@@ -233,9 +234,9 @@ export default async function (ctx) {
       'Sweden. Between 1901 and 1960 the part of the risk that is the same at every adult age falls from 5.6 to 0.6 in 1,000, while the part that grows with age hardly changes.', 'Sweden. Since the 1950s the curve has moved to the right by about ten years.',
       `${st.c.name}, ${Math.floor(st.year)}. At ${st.a} the chance of dying within a year is ${fmt.oneIn(at(own.b, st.a))}, at ${ages(st.b)} it is ${factor(at(own.b, st.b) / at(own.b, st.a))} times as high.${st.both && st.sex !== 'b' ? ` ${sexes().join(' ')}` : ''}`][Math.max(0, ctx.step)]);
   }
-  ctx.numbers(() => ctx.step === LAST ? { caption: `${st.c.name}, ${Math.floor(st.year)}: chance of dying within a year`, head: ['Age', 'Percent', 'One in'], rows: [0, 1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100].map(a => [a, fmt.num(at(own.b, a) * 100, 3), fmt.oneIn(at(own.b, a)).replace('1 in ', '')]) }
+  ctx.numbers(() => ctx.step === LAST ? { caption: `${st.c.name}, ${Math.floor(st.year)}: chance of dying within a year`, head: ['Age', 'Per cent', 'One in'], rows: [0, 1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100].map(a => [a, fmt.num(at(own.b, a) * 100, 3), fmt.oneIn(at(own.b, a)).replace('1 in ', '')]) }
     : ctx.step >= 5 ? { caption: 'Sweden: the risk of adults in two parts, deaths per 1,000 a year', head: ['Years', 'Same at all ages', 'Growing part, at 60', 'It doubles every'], rows: SPLIT.map(r => [`${r[0]} to ${r[1]}`, fmt.num(r[2], 1), fmt.num(r[3], 1), fmt.num(r[4], 1) + ' years']) }
-    : { caption: 'Germany 2023: chance of dying within a year', head: ['Age', 'Percent', 'Of 20,000 people'], rows: [0, 5, 10, 15, 20, 30, 40, 50, 57, 60, 64, 70, 71, 78, 80, 85, 90, 100].map(a => [a === 100 ? '100+' : a, fmt.num(at(D, a) * 100, 3), fmt.int(lost(a))]) });
+    : { caption: 'Germany 2023: chance of dying within a year', head: ['Age', 'Per cent', 'Of 20,000 people'], rows: [0, 5, 10, 15, 20, 30, 40, 50, 57, 60, 64, 70, 71, 78, 80, 85, 90, 100].map(a => [a === 100 ? '100+' : a, fmt.num(at(D, a) * 100, 3), fmt.int(lost(a))]) });
 
   let held = null; const near = p => { if (ctx.step === LAST) { const d = [[st.a, 'a'], [st.b, 'b']].map(([a, k]) => [Math.hypot(p.x - px(a), p.y - y(at(own.v, a))), k]).sort((m, n) => m[0] - n[0])[0]; return d[0] < 34 ? d[1] : null; } if (ctx.step === 6 && v.slide > 6.9) { const n = autoPush(), a = age(p.x) - n; return a > 28 && a < 92 && Math.abs(p.y - y(at(pooled[OLD], a))) < 30 ? 'push' : null; } return null; };
   ctx.onPointer({

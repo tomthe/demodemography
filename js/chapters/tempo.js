@@ -50,7 +50,7 @@ function makeModel() {
     const r = M.rate(t), up = Math.round(Math.abs(r / M.low - 1) * 100), year = ORD[clamp(Math.ceil(t + 1 - ON), 1, 20) - 1];
     if (M.calm || t <= ON - 1) return 'Two children per woman';
     if (t < M.from) return `Births ${M.dip ? 'fall' : 'rise'} for the ${year} year`;
-    if (t <= M.till) return M.dip ? `Births at record low: ${r.toFixed(1)}` : `Baby boom: ${r.toFixed(1)} per woman`;
+    if (t <= M.till) { const n = r.toFixed(Math.abs(r - 2) < 0.05 ? 2 : 1); return M.dip ? `Births at record low: ${n}` : `Baby boom: ${n} per woman`; }
     if (t > M.ends + 6) return 'Two children per woman';
     return M.dip ? (up < 4 ? 'Births rise again' : `Baby boom: births up ${up}%`) : up < 4 ? 'Births fall again' : `Births down ${up}%`;
   };
@@ -69,7 +69,7 @@ export default async function (ctx) {
 
   const v = ctx.values({ sweep: 0, s: 0, q: 2, cut: CUT, cutA: 0, ex: 0, dim: 0, year: 0, life: 0, brk: 0, tag: 1, real: 0, mark: 0, guess: 0, swing: 1, ans: 0, strike: 0, duo: 0, bot: 0.9, cap: 3.05 });
   const rate = ctx.series(NY, SWE.tfr), gx = ctx.series(NB, SWE.x), gy = ctx.series(NB, SWE.y), ga = ctx.series(NB, SWE.a);
-  const st = { left: SWE, other: 'CZE', hover: -1, guessed: false };
+  const st = { left: SWE, other: 'CZE', hover: -1, guessed: false, bot: 0.9, cap: 3.05 }, stands = new Map();
   const cx = new Float64Array(nB), cy = new Float64Array(nB), on = new Float64Array(nB).fill(1); let snap = true;
   /** five women whose dots leave a trace when they move */
   const SHOWN = [-13, -5, 3, 11, 21].map(w => M.women.findIndex(m => m.w > w));
@@ -96,7 +96,7 @@ export default async function (ctx) {
     const hy = b.y + (ph ? 108 : k ? 158 : 188), right = b.r - (ph ? 4 : 12); full = { x: b.x + lab + 4, r: right, y: hy, b: b.b - (ph ? 20 : 26) };
     const mid = (b.x + lab + 4 + right) / 2, my = (b.y + b.b) / 2;
     halves = k ? [{ x: full.x, r: right, y: b.y + (ph ? 44 : 50), b: my - (ph ? 22 : 26) }, { x: full.x, r: right, y: my + (ph ? 52 : 68), b: full.b }] : [{ x: full.x, r: mid - 26, y: b.y + 78, b: full.b }, { x: mid + 26, r: right, y: b.y + 78, b: full.b }];
-    snap = true;
+    snap = true; stands.clear();
   }
   const slotX = c => x((c + 0.5) * BIN), slotY = i => L.base - (i + 0.5) * L.d;
 
@@ -187,6 +187,18 @@ export default async function (ctx) {
   function top(u, k) { const S = place(full), i = clamp(u, 0, 0.9999) * (NY - 1), j = Math.floor(i), t = u * T; return [lerp(x(t), S.x(Y0 + i), k), lerp(L.base - 5 * M.rate(clamp(t - 1, 0, T)) * L.d, S.y(lerp(rate.v[j], rate.v[j + 1], i - j)), k)]; }
   const at = (a, y) => { const i = clamp(y - Y0, 0, NY - 1.001), j = Math.floor(i); return lerp(a[j], a[j + 1], i - j); };
 
+  /** where the words about single generations stand, in the picture at rest: as close to their own dot as the line, the other dots and the words under the lowest point allow. Where one line finds no room, a wide window takes two */
+  function stand(g, C, js, side, dip) {
+    if (stands.has(C.id)) return stands.get(C.id); const q = halves[side], x0 = q.x - (side && !L.k ? 28 : 0), ph = L.ph, h = ph ? 10 : 12, m = ph ? 5 : 7, lead = ph ? 15 : 18, X = linear([Y0, Y0 + NY - 1], [q.x, q.r]), Y = linear([st.bot - (L.k ? 0.18 : 0), st.cap], [q.b, q.y]), rows = [], pts = [], low = Y(C.tfr[dip]) + (L.k ? 18 : 26), mid = X(Y0 + dip);
+    for (let i = 0; i < C.nP - 1; i += 0.1) rows.push([X(Y0 + i), Y(at(C.tfr, Y0 + i))]); for (let j = C.from; j < C.nC; j++) pts.push([X(C.x[j]), Y(C.y[j])]); for (let d = dip > 58 ? -86 : -42; d <= (dip > 58 ? 0 : 42); d += 6) pts.push([mid + d, low], [mid + d, low - h]); pts.push(...rows);
+    g.font = font(ph ? 13 : 16, 600); const out = js.map(j => { const x = X(C.x[j]), y = Y(C.y[j]), a = `born in ${B0 + j}:`, b = C.y[j].toFixed(2); let best = [j, [`${a} ${b}`], 6, ph ? -10 : -16], near = 1e9, W = 0, D = 0;
+      for (const said of ctx.box.w < 290 ? [[`${a} ${b}`], [`${B0 + j}: ${b}`]] : ph ? [[`${a} ${b}`]] : [[`${a} ${b}`], [a, b]]) { const w = Math.max(...said.map(s => g.measureText(s).width)), deep = (said.length - 1) * lead, less = deep || said[0][0] !== 'b' ? 8 : 0;
+        for (let dy = -70; dy <= 70; dy += 2) for (let dx = -w - m - 5; dx <= m + 5; dx += 2) { const l = x + dx, t = y + dy - h, r = l + w, u = y + dy + deep, nx = clamp(x, l, r), ny = clamp(y, t, u); let far = Math.hypot(nx - x, ny - y) + (dx < 0 ? 2 : 0) + less; if (far >= near || l < x0 || r > q.r + 6 || t < q.y - 8 || u > q.b - 4 || pts.some(([e, f]) => e > l - m && e < r + m && f > t - m && f < u + m)) continue;
+          if (rows.some(([e, f]) => { const k = ((e - x) * (nx - x) + (f - y) * (ny - y)) / (far * far); return k > 0.15 && k < 1 && Math.hypot(x + k * (nx - x) - e, y + k * (ny - y) - f) < 2; })) far += 16; if (far < near) { near = far; best = [j, said, dx, dy]; W = w; D = deep; } } }
+      for (let d = 0; d <= W; d += 6) for (let e = -h; e <= D; e += 6) pts.push([x + best[2] + d, y + best[3] + e]); return best; });
+    stands.set(C.id, out); return out;
+  }
+
   /** one country: the rate as a line, the generations as dots. C holds what is known, D the values drawn at the moment */
   function chart(g, C, D, q, { k = 1, ans = 1, small = false, title = 0, side = 0, words = 1 } = {}) {
     if (k <= 0.01) return; const S = place(q), ph = L.ph, sz = ph ? 12.5 : 14, bold = { size: ph ? 13 : 16, weight: 600, color: theme.ink, halo: theme.ground }; g.save(); g.globalAlpha *= k;
@@ -199,9 +211,9 @@ export default async function (ctx) {
     // what the picture says in numbers
     const say = (X, Y, s, o = {}) => text(g, s, X, Y, { ...bold, ...o }), tip = (y, s, dx, dy, o) => { const X = S.x(y), Y = S.y(D.tfr[y - Y0]); dot(g, X, Y, ph ? 3.5 : 5, theme.ink, theme.ground, 2); say(X + dx, Y + dy, s, o); };
     if (small && words > 0.01) {
-      g.save(); g.globalAlpha *= words; const b = Math.max(C.from, 15), e = C.id === 'CZE' ? 35 : C.nC - 1, f = smooth(ans * 2 - 1), low = C.y[e] < 1.75, X = S.x(D.x[e]), Y = S.y(D.y[e]);
+      g.save(); g.globalAlpha *= words; const b = Math.max(C.from, 15), e = C.id === 'CZE' ? 35 : C.nC - 1, f = smooth(ans * 2 - 1), low = C.y[e] < 1.75;
       tip(Y0 + dip, `${C.tfr[dip].toFixed(2)} in ${Y0 + dip}`, dip > 58 ? -6 : 0, L.k ? 18 : 26, { align: dip > 58 ? 'right' : 'center' });
-      if (f > 0) { const slim = ctx.box.w < 290; say(low || slim ? q.r : X + (ph ? 6 : 4), low ? Math.min(Y - (ph ? 16 : 34), S.y(Math.max(...C.tfr.slice(48, C.nP))) - 14) : Y - (ph ? 10 : 16), `${slim && low ? '' : 'born in '}${B0 + e}: ${C.y[e].toFixed(2)}`, { align: low || slim ? 'right' : 'left', alpha: f }); if (low) say(S.x(D.x[b]) + 6, S.y(D.y[b]) - (ph ? 10 : 16), `born in ${B0 + b}: ${C.y[b].toFixed(2)}`, { alpha: f }); }
+      if (f > 0) for (const [j, said, dx, dy] of stand(g, C, low ? [e, b] : [e], side, dip)) said.forEach((s, n) => say(S.x(D.x[j]) + dx, S.y(D.y[j]) + dy + n * (ph ? 15 : 18), s, { alpha: f }));
       g.restore();
     }
     if (title > 0.01) { const T1 = ph ? 21 : L.k ? 26 : Math.min(34, (q.r - q.x + 10) / 9.3), name = NOTE[C.id] || C.name; g.font = font(T1, 900, 'display'); text(g, name, q.x, q.y - (ph ? 14 : 20), { size: T1 * Math.min(1, (q.r - q.x + 26) / g.measureText(name).width), weight: 900, face: 'display', color: theme.ink, alpha: title }); text(g, NOTE[C.id] ? C.name : 'children per woman', q.x + 1, q.y - (ph ? 14 : 20) - T1 * 1.12, { size: ph ? 13 : 16, weight: 600, color: theme.ink2, alpha: title }); }
@@ -252,7 +264,7 @@ export default async function (ctx) {
       : `The rate ${M.calm ? 'stays at' : M.dip ? 'falls to' : 'rises to'} ${r.toFixed(2)}, the women end up with ${q.toFixed(1)}. ${others || (n > 0 ? 'Part of the low is waiting, part is smaller families.' : 'Early births hide how much smaller the families are.')}`);
   }
   result();
-  function show(C, dur) { st.left = C; rate.to(C.tfr, { dur }); gx.to(C.x, { dur }); gy.to(C.y, { dur }); ga.to(C.a, { dur }); v.to({ bot: Math.min(0.9, Math.min(...C.tfr) - 0.12), cap: Math.max(3.05, Math.max(...C.tfr) + 0.05) }, { dur }); }
+  function show(C, dur) { st.left = C; rate.to(C.tfr, { dur }); gx.to(C.x, { dur }); gy.to(C.y, { dur }); ga.to(C.a, { dur }); stands.clear(); st.bot = Math.min(0.9, Math.min(...C.tfr) - 0.12); st.cap = Math.max(3.05, Math.max(...C.tfr) + 0.05); v.to({ bot: st.bot, cap: st.cap }, { dur }); }
 
   // ---------------------------------------------------------------- pointer
   let touched = -1;
@@ -298,17 +310,17 @@ export default async function (ctx) {
       v.to({ year: i === 2 ? 1 : 0 }, { dur: i === 2 ? 1500 : 500, delay: i === 2 ? 500 : 0, ease: 'linear' }); v.to({ life: i === 2 ? 1 : 0 }, { dur: i === 2 ? 1500 : 500, delay: i === 2 ? 2300 : 0, ease: 'linear' });
       v.to({ real: model ? 0 : 1 }, { dur: 1600 }); v.to({ mark: i === 4 || i === 5 ? 1 : 0 }, { dur: 300, delay: i === 4 ? 1500 : 0 }); v.to({ guess: i === 4 || (i === 5 && st.guessed) ? 1 : 0 }, { dur: 500, delay: i === 4 ? 1500 : 0 });
       v.to({ ans: i === 5 || i === 6 ? 1 : 0 }, { dur: i === 5 ? 2200 : 500, delay: i === 5 ? 200 : 0, ease: 'linear' }); v.to({ strike: i === 5 || i === 6 ? 1 : 0 }, { dur: model ? 0 : 800, delay: i === 5 ? 1900 : 0 });
-      v.to({ duo: i === 6 ? 1 : 0 }, { dur: 1500 }); show(i === 6 ? REAL[st.other] : SWE, 1500); describe();
+      v.to({ duo: i === 6 ? 1 : 0 }, { dur: 1500 }); if (!model) show(i === 6 ? REAL[st.other] : SWE, 1500); describe();
     },
     frame(dt) {
       const g = ctx.g, i = ctx.step; g.clearRect(0, 0, ctx.W, ctx.H); M.set(v.s, v.q);
       const model = 1 - v.real, k = smooth(model * 2 - 1); let busy = false;
       if (model > 0.001) busy = invented(g, k, dt);
       if (v.real > 0.001) {
-        const D = { tfr: rate.v, x: gx.v, y: gy.v, a: ga.v }, d = smooth(v.duo), kr = smooth(v.real * 2.2 - 1.2), words = smooth(d * 8 - 7); // the words come when the two charts stand, and go before they slide over each other
+        const D = { tfr: rate.v, x: gx.v, y: gy.v, a: ga.v }, d = smooth(v.duo), kr = smooth(v.real * 2.2 - 1.2), words = smooth(d * 8 - 7), own = i === 4 || i === 5 ? 0 : words; // the words come when the two charts stand, and go before they slide over each other
         if (v.real < 1) curve(g, 90, n => top(n / 89, smooth(v.real)), theme.ink, L.ph ? 2.2 : 3, { alpha: smooth(v.real * 3) * (1 - kr) });
         if (d > 0.01) { const mixed = (a, b) => a.map((q, n) => lerp(q, b[n], d)); chart(g, ESP, { tfr: mixed(SWE.tfr, ESP.tfr), x: mixed(SWE.x, ESP.x), y: mixed(SWE.y, ESP.y), a: mixed(SWE.a, ESP.a) }, rect(full, halves[1], d), { k: kr * smooth(d * 2), small: d > 0.6, title: words, side: 1, words }); }
-        chart(g, st.left, D, rect(full, halves[0], d), { k: kr, ans: v.ans, small: d > 0.6, title: words, words }); sweden(g, v.mark * kr * smooth(1 - 3 * d));
+        chart(g, st.left, D, rect(full, halves[0], d), { k: kr, ans: v.ans, small: d > 0.6, title: own, words: own }); sweden(g, v.mark * kr * smooth(1 - 3 * d));
       }
       // the paper
       const real = v.target('real') > 0.5, gone = clamp(v.duo * 3), out = clamp(1 - gone); paper.style.opacity = out; paper.style.visibility = out ? '' : 'hidden'; old.style.setProperty('--struck', v.strike * 100 + '%'); old.style.color = mix(theme.ink, theme.ink3, v.strike);

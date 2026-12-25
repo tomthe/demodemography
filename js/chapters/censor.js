@@ -292,14 +292,15 @@ export default async function (ctx) {
   function settle(dur = 400) {
     const w = (2 * big() + 0.6) / year(), x = [], y = [];
     ['half', 'mean'].forEach((key, row) => { const n = {}, all = R.map(s => (s[key] === s[key] ? s[key] : 999)).sort((p, q) => p - q), old = 60 + (beside(row) - F.l - 8) / year(); let k = 0, most = 1, under = 0; R.forEach((s, i) => { const ok = s[key] === s[key], bin = ok ? Math.round(s[key] / w) : 'none', j = n[bin] ? n[bin]++ : (n[bin] = 1) - 1; if (ok) { k++; most = Math.max(most, j + 1); if (bin * w > old) under = Math.max(under, j + 1); } x[row * STUDIES + i] = ok ? bin * w : 99.6 - Math.floor(j / deep(row)) * w; y[row * STUDIES + i] = ok ? j : j % deep(row); }); const m = (all[STUDIES / 2 - 1] + all[STUDIES / 2]) / 2; st.mean[row] = m < 200 ? m : NaN; if (!row) st.none = STUDIES - k; st.pack[row] = Math.min(2 * big() + 0.6, (high() * 0.86) / most, under > 1 ? (high() - rise(row) - fall(row) - 2 * big() - 2) / (under - 1) : 1e9); st.pile[row] = Math.max(deep(row) * (2 * big() + 0.6), (under - 1) * st.pack[row] + 2 * big() + 1); });
-    X.to(x, { dur, ease: 'out' }); Y.to(y, { dur, ease: 'out' });
+    X.to(x, { dur, ease: 'out' }); Y.to(y, { dur, ease: 'out' }); tell();
   }
+  const tell = () => { if (ctx.step !== LAST) return; const [km, mean] = st.mean.map(m => (m ? fmt.num(m, 1) : 'no answer')); ctx.describe(`A hundred simulated studies as two piles of dots. The age that half pass, by Kaplan and Meier: ${km}. The average age of those who died: ${mean}. The truth: half pass 76. ${verdictOf(ageWhen(TRUE, 0.5))}`); };
   const shown = () => (v.rain < 1 ? Math.min(STUDIES - 1, Math.floor(v.rain * STUDIES)) : st.pick);
   const ground = row => ctx.box.b - (1 - row) * high() - 2;
 
   /** what the settings have shown, in one line on the stage: the answer to the task, or why something went wrong */
   function verdictOf(truth) {
-    const [km, mean] = st.mean; if (!km) return `Too short: in ${st.none} of 100 studies the curve never falls to half.`;
+    const [km, mean] = st.mean; if (!km) return `Too few endings: ${st.none} of 100 curves never fall to half.`;
     if (st.ill && km - truth > 1) return 'Now both answers are wrong: those who stay are healthier than those who left.';
     return Math.abs(mean - truth) < 1 ? `Found. ${st.drop ? 'Hardly anybody' : 'Nobody'} leaves, and after ${st.L} years nearly every story has its ending.` : '';
   }
@@ -354,7 +355,7 @@ export default async function (ctx) {
   const pick = (i, ...on) => +on.includes(i);
   function step(i, prev) {
     const near = prev >= 0 && Math.abs(i - prev) === 1, dur = near ? 900 : 0, fresh = prev < i && !ctx.still; // whoever comes from below, or without motion, sees the end of the film
-    for (const s of [ends, film, watch]) s.play(false); st.film = null; ctx.tip.hide(); ctx.cursor(''); ctx.describe(SAY[i]);
+    for (const s of [ends, film, watch]) s.play(false); st.film = null; ctx.tip.hide(); ctx.cursor(''); ctx.describe(SAY[i]); tell();
     v.to({ lex: pick(i, 0, 1), zoom: +(i > 0), old: pick(i, 0), needle: pick(i, 1), frame: +(i > 1), rib: pick(i, 2, 3), wide: +(i > 3), low: i === LAST ? 0.46 : i > 3 ? 0.14 : 0, crowd: pick(i, 4), rows: pick(i, 4), groups: pick(i, 5), play: pick(i, LAST) }, { dur });
     v.to({ flat: +(i > 1) }, { dur: i === 2 && near ? 1900 : dur, ease: 'linear' }); v.to({ stairs: pick(i, 3) }, { dur: i === 2 ? 400 : dur });
     v.set({ c: v.c, tau: v.tau }); v.to({ c: TO, tau: 1, open: 1 }, { dur: near ? 500 : 0 }); ends.set(TO); watch.set(TO); film.set(1); // everything at its end, then rewind what this step tells

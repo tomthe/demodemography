@@ -19,5 +19,8 @@ export function words() {
     const a = e.target.closest?.('a.term'); if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { if (open(a)) e.preventDefault(); return; }
     if (pop && (!pop.contains(e.target) || e.target.closest('a'))) close();
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && pop) { e.stopPropagation(); close(true); } }, true);
+  addEventListener('keydown', e => {
+    if (!pop) return; if (e.key === 'Escape') { e.stopPropagation(); close(true); }
+    if (pop && e.key === 'Tab' && pop.contains(document.activeElement)) { const a = [...pop.querySelectorAll('a')]; if (!a[a.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1)]) { e.preventDefault(); close(true); } } // the card is the last thing in the document: whoever tabs out of it goes on reading at the word
+  }, true);
 }

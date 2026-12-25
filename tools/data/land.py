@@ -236,6 +236,12 @@ def main():
         if code in whole:
             rings = [whole[code]]
         rings = [t for t in (tidy(r) for r in rings) if len(t) >= 3]
+        # The Golan Heights: Natural Earth draws them with Israel, the UN regards them as Syrian territory under occupation (Security Council resolution 497).
+        if code == "ISR":
+            rings[0][:2] = [[35.6, 33.3], [35.7, 32.6]]  # instead of [35.9, 33.4], [35.8, 32.7]
+        if code == "SYR":
+            i = rings[0].index([35.9, 33.4])
+            rings[0][i:i] = [[35.7, 32.6], [35.6, 33.3]]
         if not rings:  # a speck smaller than the rounding: keep a tiny diamond so that the country exists on the globe
             c = ring_points(max(full)[1], arcs).mean(axis=0)
             x, y = float(round(c[0], 1)), float(round(c[1], 1))
@@ -258,7 +264,7 @@ def main():
         citation="Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.",
         version="Natural Earth 4.1.0, 1:50m, in world-atlas 2.0.2 (countries-50m.json)",
         what_we_did=f"Simplified each border once ({TOL} degree tolerance), rounded to 0.1 degree, dropped islets without a capital or a town of 50,000 people. "
-                    "Crimea is drawn with Ukraine, Somaliland with Somalia, the north of Cyprus with Cyprus, and Western Sahara in full, as in the UN statistics shown on the globe.",
+                    "Crimea is drawn with Ukraine, the Golan Heights with Syria, Somaliland with Somalia, the north of Cyprus with Cyprus, and Western Sahara in full, as the United Nations sees them.",
         caveats=["Outlines are for orientation only and do not express an opinion on borders.",
                  "Gibraltar, Tokelau and Tuvalu have no outline: draw a dot at the centre given in data/migration.json.",
                  "Norway includes Svalbard. The outlines of small countries are coarse (0.1 degree is about 11 km)."],

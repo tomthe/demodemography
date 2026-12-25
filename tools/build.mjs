@@ -35,7 +35,7 @@ page = page.replace(/<section class="part (\w+) (p\d)" id="([\w-]+)" data-toc="(
 // 2. contents map, counts, the short route
 const all = parts.flatMap(p => p.chapters), counted = all.filter(c => !['headlines', 'you'].includes(c.id)), route = all.filter(c => ROUTE.includes(c.id)), stops = route.length;
 const item = c => `<li${route.includes(c) ? ' class="short"' : ''}><a href="#${c.id}">${c.name}</a></li>`;
-route.forEach((c, i) => { if (i < stops - 1) page = page.replace(new RegExp(`(<section data-short [^>]*id="${c.id}"[\\s\\S]*?<p class="keep">[\\s\\S]*?</p>)`), (m, head) => `${head}\n    <p class="next">On the half-hour route the next stop is <a href="#${route[i + 1].id}">${route[i + 1].name}</a>.</p>`); });
+route.forEach((c, i) => { if (i < stops - 1) page = page.replace(new RegExp(`(<section data-short [^>]*id="${c.id}"[\\s\\S]*?<p class="keep">[\\s\\S]*?</p>)`), (m, head) => `${head}\n    <p class="next">${i ? 'On the half-hour route the next stop is' : 'If you have only half an hour, the next stop is'} <a href="#${route[i + 1].id}">${route[i + 1].name}</a>.</p>`); });
 page = page.replace('<!-- build:route -->', stops > 2 ? `<p class="route">Only half an hour? Follow the ${word(stops)} chapters with a dot. At the end of each one a link takes you to the next.</p>` : '');
 page = page.replace('<!-- build:remaining -->', word(counted.length - 1));
 page = page.replace('<!-- build:map -->', `<ol class="bands">\n${parts.map(p => `    <li class="${p.p}${p.ground === 'dark' ? ' late' : ''}"><a class="name" href="#${p.id}">${p.name}</a><ol>${p.chapters.map(item).join('')}</ol></li>`).join('\n')}\n  </ol>`);

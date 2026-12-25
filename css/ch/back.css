@@ -22,4 +22,4 @@
 .end { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 36px var(--gap); padding-bottom: clamp(90px, 16vh, 170px) !important; }
 .end p { font-size: 17px; } .end div p { color: var(--ink-2); }
 button.link { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .18em; cursor: pointer; }
-@media (max-width: 999px), not all and (min-aspect-ratio: 9/10) { .method .two, .end { grid-template-columns: minmax(0, 1fr); } .words { gap: 32px 40px; } }
+@media (max-width: 999.98px), not all and (min-aspect-ratio: 9/10) { .method .two, .end { grid-template-columns: minmax(0, 1fr); } .words { gap: 32px 40px; } }

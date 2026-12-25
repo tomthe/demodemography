@@ -211,7 +211,7 @@ export default async function (ctx) {
     const tell = { ...TELL }, bold = { size: S + 1, weight: 700, halo: theme.ground }, k = clamp(q * 3 - 2); if (!big || s < 10) { delete tell.IND; delete tell.CHN; }
     for (const id in tell) {
       const [t, dx, dy] = tell[id], p = field.of[id], half = widths(g, t, S + 1) / 2; let x = p.x + dx * (p.R + 7), y = p.y + (dy > 0 ? p.R + 2 + S : dy ? -p.R - 6 : S * 0.35);
-      if (id === 'DEU') x = Math.min(x, field.of.CAN.x - field.of.CAN.R - 5 - half); if (id === 'JPN') y = Math.min(y, field.of.BGR.y - field.of.BGR.R - 6);   // Germany ends before the dot of Canada, Japan stands above that of Bulgaria
+      if (id === 'DEU') x = Math.min(x, Math.max(p.x + p.R + 2, field.of.CAN.x - field.of.CAN.R - 22) - half); if (id === 'JPN') y = Math.min(y, field.of.BGR.y - field.of.BGR.R - 6);   // Germany ends before the dot of Canada, Japan stands above that of Bulgaria
       if (id === 'CHN') { x = x0 + 5 + half; y = Math.max(y, y0 + 2 * half + 10 + S * 0.8); }                                                               // in the corner between the axis and the slanted line
       put(t, x, y, { ...bold, align: dx ? (dx < 0 ? 'right' : 'left') : 'center', color: id === me ? theme.you : theme.ink }, k);
     }
@@ -219,7 +219,7 @@ export default async function (ctx) {
     if (me && !tell[me] && field.of[me]) {
       const p = field.of[me], w = widths(g, p.name, S + 1), r = p.R + 6, hits = (c, [l, t, r, b]) => c[0] < r && c[2] > l && c[1] < b && c[3] > t; let best = 1e9, spot;
       for (let y = p.y - r - 2 * S; y < p.y + r + 3 * S; y += 3) for (let i = -6; i <= 6; i += 0.5) {
-        const x = clamp(p.x - w / 2 + (i / 4) * (w / 2 + r), 4, ctx.W - 30 - w), c = [x - 4, y - S, x + w + 4, y + 5], away = Math.hypot(Math.max(0, x - p.x, p.x - x - w), Math.max(0, y - S * 0.75 - p.y, p.y - y)) - r; let cost = Math.abs(i) / 10 + Math.max(0, away) / 3 + (y > ctx.H - 9 ? 100 : 0);
+        const x = clamp(p.x - w / 2 + (i / 4) * (w / 2 + r), 4, ctx.W - 30 - w), c = [x - 4, y - S, x + w + 4, y + 5], away = Math.hypot(Math.max(0, x - p.x, p.x - x - w), Math.max(0, y - S * 0.75 - p.y, p.y - y)) - r; let cost = Math.abs(i) / 10 + Math.max(0, away) / 1.2 + (y > ctx.H - 9 ? 100 : 0);
         for (const q of words) if (hits(c, [q[0] - 6, q[1], q[2] + 6, q[3]])) cost += 30 + 8 * Math.min(c[2] - q[0], q[2] - c[0], c[3] - q[1], q[3] - c[1]); for (const o of lands) if (hits(c, [o.x - o.R, o.y - o.R, o.x + o.R, o.y + o.R])) cost += o === p ? 100 : 0.5 + o.R / 4 + (tell[o.id] ? 5 : 0);
         if (cost < best) { best = cost; spot = [x, y]; }
       }
@@ -307,7 +307,7 @@ export default async function (ctx) {
     }
     advance(years) { while (years > 1e-9 && this.t < MAXYEARS) { const s = Math.min(years, 0.02, Math.floor(this.t + 1e-9) + 1 - this.t); this.tick(s); years -= s; } }
     tick(s) {
-      const { N, mx, rates } = this, P = this.P, die = (rates.d / 1000) * P * s, mig = (rates.m / 1000) * P * s, w = Float64Array.from(N, (n, a) => n * mx[Math.min(100, a)]), W = sum(w);
+      const { N, mx, rates } = this, P = this.P, die = (rates.d / 1000) * P * s, mig = ((this.growth ? rates.m : rates.d - rates.b) / 1000) * P * s, w = Float64Array.from(N, (n, a) => n * mx[Math.min(100, a)]), W = sum(w);
       const prof = mig > 0 ? shareIn : shareOut; this.dieW = w; for (let a = 0; a < COLS; a++) N[a] = Math.max(0, N[a] - (w[a] / W) * die + (prof[Math.min(a, 100)] || 0) * (a > 100 ? 0 : mig));
       this.nb += (rates.b / 1000) * P * s; this.due.d += die / this.U; this.due.m += Math.abs(mig) / this.U; this.t += s;
       if (Math.abs(this.t - Math.round(this.t)) < 1e-6) {                                                               // 31 December: everybody moves up one column
@@ -372,8 +372,8 @@ export default async function (ctx) {
   knob.d = ui.range(box, { label: 'Deaths per 1,000 people', min: 0, max: 30, step: 0.1, format: per1000, on: x => set('d', x) });
   knob.m = ui.range(box, { label: 'Arrivals minus departures', min: -20, max: 30, step: 0.1, format: x => fmt.signed(x, 1), on: x => set('m', x) });
   const row = ui.row(box), go = ui.button(row, { label: 'Let the years run', icon: 'play', kind: 'accent', on: () => run(!running) }); ui.button(row, { label: 'Start again', icon: 'again', kind: 'quiet', on: () => { run(false); sim.rates = { ...sim.was }; sim.reset(); knobs(); verdict(); } });
-  const knobs = () => { const { b, d, m } = sim.was; knob.b.bounds(0, Math.max(50, Math.ceil(b))); knob.d.bounds(0, Math.max(30, Math.ceil(d))); knob.m.bounds(Math.min(-20, Math.floor(m)), Math.max(30, Math.ceil(m))); for (const k in knob) knob[k].set(sim.rates[k]); };
-  function run(on) { if (running && !on) verdict(); running = on; if (on && sim.t >= MAXYEARS) sim.reset(); go.text(on ? 'Pause' : 'Let the years run', on ? 'pause' : 'play'); ctx.invalidate(); }
+  const knobs = () => { const { b, d, m } = sim.was; knob.b.bounds(0, Math.max(50, Math.ceil(b))); knob.d.bounds(0, Math.max(30, Math.ceil(d))); knob.m.bounds(Math.min(-20, Math.floor(m)), Math.max(30, Math.ceil(m))); for (const k in knob) knob[k].set(sim.rates[k]); knob.m.el.hidden = sim.id === 'WLD'; };
+  function run(on) { say.setAttribute('aria-live', on ? 'off' : 'polite'); if (running && !on) verdict(); running = on; if (on && sim.t >= MAXYEARS) sim.reset(); go.text(on ? 'Pause' : 'Let the years run', on ? 'pause' : 'play'); ctx.invalidate(); }
   /** the task has three answers, one for each slider */
   function verdict() {
     const { rates, was } = sim, moved = Object.keys(was).filter(k => Math.abs(rates[k] - was[k]) > 0.051), gr = sim.growth, n = Math.abs(gr / 1000) * sim.P, name = data.withThe(sim.name), s = /countries$/.test(name) ? '' : 's'; sim.answer = '';
@@ -384,7 +384,7 @@ export default async function (ctx) {
   }
   geometry(); sim = await make('DEU'); // (the kit calls resize() next)
   knobs(); verdict();
-  ctx.tick(dt => { if (!running || ctx.step !== 6) return false; sim.advance((dt / 1000) * 3); sim.spawn(ctx.now); if (sim.t >= MAXYEARS) run(false); return true; });
+  ctx.tick(dt => { if (!running || ctx.step !== 6) return false; const y = Math.floor(sim.t); sim.advance((dt / 1000) * 3); sim.spawn(ctx.now); if (sim.t >= MAXYEARS) run(false); else if (sim.growth && Math.floor(sim.t) !== y) verdict(); return true; });
 
   // ---------------------------------------------------------------- hover
   let hover = null;

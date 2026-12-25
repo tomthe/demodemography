@@ -3,7 +3,7 @@
 #line .hero.gone { opacity: 0; visibility: hidden; transition: opacity .45s, visibility 0s .45s; }
 #line .hero h1 { font-size: min(7.9vw, 124px); font-weight: 800; letter-spacing: -.035em; line-height: .92; margin-left: -.03em; text-shadow: 0 0 .05em var(--ground), 0 0 .05em var(--ground), 0 0 .08em var(--ground), 0 0 .08em var(--ground); }
 @supports (color: light-dark(red, red)) { #line .hero h1 { -webkit-text-stroke: .07em var(--ground); paint-order: stroke fill; text-shadow: none; } } /* the older browsers that lack this function would paint the outline over the letters */
-#line .hero-sub { display: grid; grid-template-columns: minmax(0, 35em) auto; gap: 14px 40px; align-items: center; margin-top: 20px; }
+#line .hero-sub { display: grid; grid-template-columns: minmax(0, 35em) auto; gap: 14px 40px; align-items: center; margin-top: clamp(20px, min(1.85vw, 3.2vh), 29px); }
 #line .hero-sub p { font-size: 19px; line-height: 1.42; margin: 0; }
 #line .hero .hero-sub p { text-shadow: 0 0 3px var(--ground), 0 0 3px var(--ground), 0 0 4px var(--ground); } /* the longest lives reach this high */
 #line .hero .hero-you { pointer-events: auto; justify-self: start; }
@@ -13,7 +13,7 @@
 #line .step.hero-step { visibility: hidden; }
 #line .caught { font-weight: 600; margin-top: 16px; }
 @media (min-width: 1000px) and (max-width: 1199px) { #line .hero .hero-sub { margin-top: 16px; gap: 14px 32px; } #line .hero .hero-sub p { font-size: 17.5px; } #line .hero .hero-sub .you-on { font-size: 16px; } }
-@media (max-width: 999px), not all and (min-aspect-ratio: 9/10) {
+@media (max-width: 999.98px), not all and (min-aspect-ratio: 9/10) {
   #line .hero { top: clamp(52px, 8vh, 74px); }
   #line .hero h1 { font-size: min(11vw, 84px); line-height: 1.06; }
   #line .hero .hero-sub { display: none; }
@@ -21,7 +21,7 @@
   #line .hero-step .hero-sub { grid-template-columns: minmax(0, 1fr); margin: 0; }
 }
 @media (max-width: 600px) { #line .hero { top: clamp(20px, 30.8% - 67.6px, 74px); } #line .hero h1 { font-size: 13.6vw; } #line .hero-step .hero-sub p { font-size: 18px; } }
-@media (min-width: 560px) and (max-width: 999px) and (min-aspect-ratio: 9/10) {
+@media (min-width: 560px) and (max-width: 999.98px) and (min-aspect-ratio: 9/10) {
   #line .hero { top: 16px; left: 12px; right: 34px; } #line .hero h1 { font-size: min(7.5vw, 78px); max-width: 5.6em; line-height: 1.04; }
   #line .step.hero-step { min-height: 100svh; padding: 0; } #line .hero-step .hero-sub p { font-size: 18px; }
 }

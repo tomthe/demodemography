@@ -24,7 +24,7 @@ export default async function (ctx) {
   const { theme, ui } = ctx, C = {}, get = async id => (C[id] ||= await data.country(id));
   const [swe] = await Promise.all([data.sweden(), ...['DEU', 'KOR', 'BGD', 'ETH', 'NGA', 'WLD', 'CHN', ctx.home].map(get)]);
   const women = (id, y) => demog.lifeTable(C[id].mx(y, 'f'), { sex: 'f' }), needs = (id, y) => need(C[id].asfr(y), women(id, y), C[id].at('srb', y) / 100);
-  // Sweden 1751 to 1800: the death rates of the fifty years averaged; births by age as in 1891, the first year with data (mean 32.4, SD 6.5)
+  // Sweden 1751 to 1800: the death rates of the fifty years averaged; births by age as in 1891, the first year by single ages (mean 32.4, SD 6.5)
   const old = new Float64Array(101); for (let y = 1751; y <= 1800; y++) swe.mx(y, 'f').forEach((m, x) => (old[x] += m / 50));
   const took = {}; for (const [id, y] of [['DEU', Y], ['WLD', Y], ['NGA', Y], ['CHN', 2004]]) { await ctx.pause(); took[id] = needs(id, y); }
   const PLACES = {
@@ -189,7 +189,7 @@ export default async function (ctx) {
     const [xa, yb] = at(100, 1), [xb] = at(99 + miss, 1), [xl] = at(105, 1), sz = ph ? 14.5 : 17, first = smooth(part(q, 1200, 400)) * (1 - many), by = yb + 9, brace = (x1, k) => { g.save(); g.globalAlpha *= k; g.beginPath(); g.moveTo(xa - p / 2 + 1, by); g.lineTo(xa - p / 2 + 1, by + 6); g.lineTo(x1 + p / 2 - 1, by + 6); g.lineTo(x1 + p / 2 - 1, by); g.strokeStyle = theme.ink; g.lineWidth = 1.8; g.stroke(); g.restore(); };
     brace(xl, first); text(g, '6 more boys than girls', xa - p / 2, by + 26, { size: sz, weight: 700, color: theme.ink, alpha: first }); brace(xb, gap); text(g, `${miss} girls are missing`, xa - p / 2, by + 26, { size: sz, weight: 700, color: theme.ink, alpha: gap });
     cap(g, 'As usual', '106 boys above, 100 girls below', 1 - many); cap(g, 'China, 2004', slim() ? `${n} boys, 100 girls` : `${n} boys above, 100 girls below`, many);
-    const late = smooth(part(q, 4300, 700)), yy = b.b - (co ? 52 : 70); if (!ph && yy > by + 60) { text(g, '45 million', b.x, yy, { size: co ? 34 : 54, weight: 800, face: 'display', color: theme.ink, alpha: late }); block(g, co ? ['girls missing among the births of 1970 to 2017,', 'by an estimate'] : G.w < 440 ? ['girls missing among the births of 1970', 'to 2017, by an estimate, most of them', 'in China and India'] : ['girls missing among the births of 1970 to 2017, by an estimate,', 'most of them in China and India'], b.x, yy + (co ? 21 : 28), { size: co ? 14 : 16, color: theme.ink2, alpha: late }); }
+    const late = smooth(part(q, 4300, 700)), lo = co || b.b - 70 < by + 76, yy = b.b - (lo ? 52 : 70); if (!ph && yy > by + 60) { text(g, '45 million', b.x, yy, { size: lo ? 34 : 54, weight: 800, face: 'display', color: theme.ink, alpha: late }); block(g, co ? ['girls missing among the births of 1970 to 2017,', 'by an estimate'] : G.w < 440 ? ['girls missing among the births of 1970', 'to 2017, by an estimate, most of them', 'in China and India'] : ['girls missing among the births of 1970 to 2017, by an estimate,', 'most of them in China and India'], b.x, yy + (lo ? 21 : 28), { size: lo ? 14 : 16, color: theme.ink2, alpha: late }); }
     if (ph) { text(g, fmt.num(sum([2, parts().more, parts().lost]), 2), b.r, b.y + 8, { size: 26, weight: 800, face: 'display', color: theme.ink, align: 'right', alpha: many }); text(g, 'replacement level', b.r, b.y + 26, { size: 13.5, weight: 600, color: theme.ink2, align: 'right', alpha: many }); }
     g.restore();
   }
@@ -267,7 +267,7 @@ export default async function (ctx) {
   // ---------------------------------------------------------------- step 7: the hill in the reader's hand
   const box = ctx.controls('.play'), nice = m => [0.12, 0.19, 0.28, 0.4, 0.6, 0.9, 1.4].find(h => h >= m * 1.02) || 2;
   const shift = ui.range(box, { label: 'Births come later or earlier', min: -5, max: 12, step: 0.5, value: 0, format: s => (Math.abs(s) < 0.01 ? 'as they are' : `${fmt.num(Math.abs(s), s % 1 ? 1 : 0)} year${Math.abs(s) === 1 ? '' : 's'} ${s > 0 ? 'later' : 'earlier'}`), on: s => { st.shift = s; shape(160); } });
-  const level = ui.range(box, { label: 'Children per woman', min: 0.5, max: 8, step: 0.01, value: 1.44, format: x => fmt.num(x, 2), on: x => { st.tfr = x; shape(160); } });
+  const level = ui.range(box, { label: 'Children per woman', min: 0.5, max: 8, step: 0.01, value: demog.tfr(C[st.id].asfr(Y)), format: x => fmt.num(x, 2), on: x => { st.tfr = x; shape(160); } });
   const who = ui.country(box, { value: st.id, about: 'deaths', on: async id => { await get(id); st.id = id; load(800); } });
   const when = ui.scrub(box, { label: 'Year', min: 1950, max: 2023, value: Y, speed: 8, format: y => String(Math.floor(y + 1e-6)), on: y => { st.y = Math.floor(y + 1e-6); load(when.playing ? 130 : 300); } });
   function load(dur) { st.raw = C[st.id].asfr(st.y); st.lt = women(st.id, st.y); st.shift = 0; st.tfr = demog.tfr(st.raw); shift.set(0); level.set(st.tfr); shape(dur); }

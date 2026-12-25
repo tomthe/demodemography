@@ -11,16 +11,17 @@ export const scenes = [];
 const TEST = new URLSearchParams(location.search).has('test');
 let vh = innerHeight, lastY = -1, layoutDirty = true;
 // When the window changes its shape all heights change, and the reader would be thrown into another step or chapter. So the page remembers what stood at the reading line.
-let place = null;
+let place = null, read = null; // read: the last place inside a chapter, for the reminder on another day
 function keepPlace(s) {
-  const y = reading(), at = e => { const r = e.getBoundingClientRect(); return { el: e, part: (y - r.top) / Math.max(1, r.height), w: innerWidth, h: innerHeight }; };
+  const y = reading(), at = e => { const r = e.getBoundingClientRect(); return { el: e, part: (y - r.top) / Math.max(1, r.height), w: innerWidth, h: innerHeight, page: document.documentElement.scrollHeight }; };
   if (scrollY < 4) { place = null; return; }
   if (s) { const e = s.step >= 0 && s.steps[s.step], p = e && at(e); place = p && p.part >= 0 && p.part <= 1 ? p : at([...s.root.children].find(c => c.getBoundingClientRect().bottom > y) || s.root); }
   else { const e = [...document.querySelectorAll('.map > *, [data-plain] > *, .back > *')].find(c => { const r = c.getBoundingClientRect(); return r.top <= y && r.bottom > y; }); place = e ? at(e) : null; } // the contents, a chapter without a picture, what comes after the last chapter
+  if (place?.el.closest('.chapter')) read = place;
 }
 function backToPlace() {
-  // on a phone the bar of the browser and the keyboard change the height all the time; there only the width counts
-  if (!place || (place.w === innerWidth && (place.h === innerHeight || matchMedia('(pointer: coarse)').matches))) return;
+  // on a phone the bar of the browser changes the height all the time, but not the page; there the height counts only if the page has changed with it, as on half a screen
+  if (!place || (place.w === innerWidth && (place.h === innerHeight || (matchMedia('(pointer: coarse)').matches && place.page === document.documentElement.scrollHeight)))) return;
   const r = place.el.getBoundingClientRect(), y = reading(); scrollBy(0, r.top + clamp(place.part, 0.02, 0.98) * r.height - y);
 }
 // Chapters grow when they are loaded (sliders, results). What the reader looks at must stay where it is: most browsers see to that, for Safari it is done here.
@@ -32,9 +33,9 @@ function aimAt(el) { aim = el && { el, top: parseFloat(getComputedStyle(el).scro
 /** back to a place {el, part}: that part of the block stands at the reading line again, also when the block grows while it is loaded */
 function standAt(p) { aim = { ...p, at: null, until: performance.now() + 5000 }; }
 // The way back from a link leads to the line where the reader was. Chrome alone would go to the last target in the address, which may be ten chapters away.
-const left = new Map();
-function leave() { const id = performance.timeOrigin + performance.now(); left.set(id, place && { ...place }); try { history.replaceState({ ...history.state, left: id }, ''); } catch { /* then as the browser likes it */ } }
-function comeBack(n) { if (left.has(n)) standAt(left.get(n) || { el: document.body, top: 0 }); }
+const left = new Map(); let entry = null; // the mark of the entry in the history to which the reader has come back
+function leave() { const id = performance.timeOrigin + performance.now(); left.set(id, place && { ...place }); entry = null; try { history.replaceState({ ...history.state, left: id }, ''); } catch { /* then as the browser likes it */ } }
+function comeBack(n) { if (entry !== null) left.set(entry, place && { ...place }); entry = left.has(n) ? n : null; if (entry !== null) standAt(left.get(n) || { el: document.body, top: 0 }); } // whoever has read on since then finds the new line at the next return
 let held = false;
 function hold() {
   if (!!aim !== held) { held = !held; document.documentElement.style.overflowAnchor = held ? 'none' : ''; } // as long as the page holds a place itself, the browser must not correct as well
@@ -71,11 +72,12 @@ function loop(t) { if (base == null) base = t - clock.now; draw(t - base); reque
 
 // ---------------------------------------------------------------- rail, contents, profile, keyboard
 
-let me, toc, links = [], pill, openToc = () => {};
+let me, toc, links = [], mute = [], pill, openToc = () => {}; // mute: what has an entry in the contents, but no picture
 function furniture(current) {
   if (!me) return;
   const max = document.documentElement.scrollHeight - vh; me.style.top = 14 + (Math.min(1, Math.max(0, scrollY / max || 0))) * (vh - 28) + 'px';
-  for (const [a, el] of links) { const on = current && el === current.root; if (on !== a.hasAttribute('aria-current')) on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }
+  const here = current ? current.root.closest('.chapter, .part') : mute.find(e => { const r = e.getBoundingClientRect(); return r.top < vh * 0.5 && r.bottom > vh * 0.5; });
+  for (const [a, el] of links) { const on = el === here; if (on !== a.hasAttribute('aria-current')) on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }
 }
 /** The address goes with the reader, so that the chapter in front of them can be passed on. On the poster of a part it names the part. One attempt per chapter: where the page is a guest, the browser may refuse. */
 let told = null, plain = []; // plain: the chapters without a picture
@@ -100,16 +102,16 @@ const X = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L
 
 function buildRail() {
   toc = h('nav', { class: 'toc', id: 'contents', 'aria-label': 'Contents' });
-  const open = openToc = on => { toc.classList.toggle('open', on); btn.setAttribute('aria-expanded', on); if (on) toc.querySelector('[aria-current], a')?.focus({ preventScroll: false }); };
+  const open = openToc = on => { toc.classList.toggle('open', on); btn.setAttribute('aria-expanded', on); if (on) (toc.querySelector('[aria-current]') || toc.querySelector('a'))?.focus({ preventScroll: false }); };
   const close = h('button', { type: 'button', class: 'icon-btn close', 'aria-label': 'Close contents', html: X, onclick: () => { open(false); btn.focus(); } });
   toc.append(close, h('h2', {}, 'Contents')); const short = document.querySelectorAll('[data-short]').length; if (short > 2) toc.append(h('p', { class: 'route' }, `${short} chapters for half an hour`));
   let list = null;
   for (const el of document.querySelectorAll('[data-toc]')) {
     const name = el.dataset.toc;
-    if (el.classList.contains('part')) { const c = getComputedStyle(el).getPropertyValue('--card'); toc.append(h('h3', { style: `--card:${c}` }, h('a', { href: '#' + el.id, style: 'text-decoration:none' }, name))); list = null; }
+    if (el.classList.contains('part')) { const c = getComputedStyle(el).getPropertyValue('--card'); const a = h('a', { href: '#' + el.id }, name); links.push([a, el]); toc.append(h('h3', { style: `--card:${c}` }, a)); list = null; }
     else { if (el.closest('.back') && !list?.back) list = null; if (!list) { toc.append((list = h('ol'))); list.back = !!el.closest('.back'); if (list.back) list.className = 'after'; } const a = h('a', { href: '#' + el.id }, name); links.push([a, el]); list.append(h('li', el.hasAttribute('data-short') ? { class: 'short' } : {}, a)); }
   }
-  toc.addEventListener('click', e => { if (e.target.closest('a')) open(false); });
+  mute = [...document.querySelectorAll('[data-toc]:not([data-ch], .part)')]; toc.addEventListener('click', e => { if (e.target.closest('a')) open(false); });
   for (const b of document.querySelectorAll('[data-act=contents]')) b.addEventListener('click', e => { e.stopPropagation(); open(true); });
   const btn = h('button', { type: 'button', 'aria-label': 'Open contents', 'aria-controls': 'contents', 'aria-expanded': 'false', onclick: () => open(!toc.classList.contains('open')) });
   me = h('div', { class: 'me' });
@@ -121,9 +123,9 @@ function buildRail() {
 /** Dialog asking for birth year and country. Resolves when closed. */
 export function askYou() {
   const d = h('dialog', { class: 'light', 'aria-labelledby': 'you-title' }), y = Math.floor(TODAY), p = you.get();
-  const born = h('input', { type: 'number', class: 'field', id: 'you-born', min: 1900, max: y, inputmode: 'numeric', value: p?.born || '', placeholder: '1985', required: true });
+  const born = h('input', { type: 'number', class: 'field', id: 'you-born', min: 1910, max: y, inputmode: 'numeric', value: p?.born || '', placeholder: '1985', required: true });
   const land = h('select', { id: 'you-country' }, h('option', { value: p?.country || 'DEU' }, '…')); fillCountries(land, p?.country || 'DEU', false).catch(() => {});
-  const save = () => { const v = +born.value; if (!(v >= 1900 && v <= y)) { born.focus(); born.setCustomValidity(`A year between 1900 and ${y}`); born.reportValidity(); return; } you.set({ born: v, country: land.value }); d.close(); };
+  const save = () => { const v = +born.value; if (!(v >= 1910 && v <= y)) { born.focus(); born.setCustomValidity(`A year between 1910 and ${y}`); born.reportValidity(); return; } you.set({ born: v, country: land.value }); d.close(); };
   born.addEventListener('input', () => born.setCustomValidity(''));
   d.append(h('h2', { id: 'you-title' }, 'Put yourself in the picture'), h('p', {}, 'Your line, your cohort and your country will be drawn in green on every chart that can show them. This stays in your browser and is sent nowhere.'),
     h('form', { method: 'dialog', class: 'controls', onsubmit: e => { e.preventDefault(); save(); } }, h('div', { class: 'ctl' }, h('label', { for: 'you-born' }, 'Year of birth'), born), h('div', { class: 'ctl' }, h('label', { for: 'you-country' }, 'Country you want to look at first'), land),
@@ -148,13 +150,13 @@ function keys() {
   let goal = null, until = 0; // where the last key is still taking the page. A chapter may arrive on the way and move everything, so it is the block that counts, and which of its stops
   addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'].includes(e.key) || e.target.closest?.('input,select,textarea,dialog,[role=slider],.scroll[tabindex],math[tabindex],.toc')) return;
-    if (e.key.startsWith('Page') && !document.fullscreenElement) return;
+    if (e.key.startsWith('Page') && !document.fullscreenElement && !matchMedia('(display-mode: fullscreen)').matches) return; // F11 is no fullscreenElement
     const stops = []; let was = null; const stop = (t, el) => stops.push({ t, el, n: stops.at(-1)?.el === el ? stops.at(-1).n + 1 : 0 }); for (const el of document.querySelectorAll('.map, .part-card, .ch-head, .press, .step, .ch-foot')) {
       const step = el.classList.contains('step'), top = el.getBoundingClientRect().top + scrollY; let t = top - vh * (step ? (!beside() ? 0.5 : el.matches(':first-child') ? 0 : 0.04) : el.classList.contains('ch-foot') ? 0.3 : 0);
       if (was && !was.step) for (let q = was.t; t - q > vh + 12; ) stop((q += 0.86 * vh), was.el);
-      if (step) { // all its words, below the picture or below the buttons at the top: from one stop if they fit, else from several
-        const r = el.firstElementChild.getBoundingClientRect(), lid = beside() ? 52 : el.closest('.scrolly')?.querySelector('.stage')?.offsetHeight || 0, first = r.top + scrollY - lid - 12, last = r.bottom + scrollY - vh + 20;
-        t = Math.min(Math.max(t, Math.min(last, first)), first); if (t < 20) t = 0; stop(t, el); for (let q = t; last - q > 8; ) stop((q = Math.min(last, q + 0.86 * (vh - lid))), el);
+      if (step) { // all its words, below the picture or below the buttons at the top: from one stop if they fit, else from several. In a long step the words stand still and the picture hangs on the scroll bar: there its whole way counts
+        const long = el.classList.contains('long'), r = (long ? el : el.firstElementChild).getBoundingClientRect(), lid = beside() ? 52 : el.closest('.scrolly')?.querySelector('.stage')?.offsetHeight || 0, first = r.top + scrollY - lid - 12, last = r.bottom + scrollY - vh + 20;
+        if (!long) t = Math.min(Math.max(t, Math.min(last, first)), first); if (t < 20) t = 0; stop(t, el); for (let q = t; last - q > 8; ) stop((q = Math.min(last, q + 0.86 * (vh - lid))), el);
       } else stop(t, el);
       was = { step, t, el };
     }
@@ -183,7 +185,7 @@ export async function start({ shell = true } = {}) {
   addEventListener('resize', () => { layoutDirty = true; aim = null; backToPlace(); for (const s of scenes) if (!s.asleep) s.resize(); });
   Scene.changed = () => { layoutDirty = true; };
   document.fonts?.ready.then(() => { layoutDirty = true; for (const s of scenes) s.dirty = true; });
-  const was = TEST ? null : reloaded(); if (!TEST) { addEventListener('pagehide', () => keep(place)); document.addEventListener('visibilitychange', () => document.hidden && keep(place)); }
+  const was = TEST ? null : reloaded(); if (!TEST) { addEventListener('pagehide', () => keep(place, read)); document.addEventListener('visibilitychange', () => document.hidden && keep(place, read)); }
   if (was) { try { history.scrollRestoration = 'manual'; setTimeout(() => { history.scrollRestoration = 'auto'; }, 4000); } catch { /* the browser may do it too */ } standAt(was); }
   else if (location.hash.length > 1) requestAnimationFrame(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { unfold(el).scrollIntoView(); aimAt(el); } });
   addEventListener('click', e => { if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; const a = e.target.closest?.('a[href^="#"]'), el = a && document.getElementById(a.getAttribute('href').slice(1)); aim = null; if (el) { leave(); unfold(el); requestAnimationFrame(() => aimAt(el)); } });

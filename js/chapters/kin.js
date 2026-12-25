@@ -6,7 +6,7 @@
 
 import { pause, clamp, lerp, ease, smooth, sum, fmt, text, block, line, dot, ageGradient, data, demog, TODAY } from '../kit/index.js';
 
-const NOW = 2023, HER = 1988, SEED = { NGA: 171384, KOR: 5263, REAL: 613, PLAY: 590 }, BELOW = 9;   // BELOW: years under the horizon in which the unborn are visible
+const NOW = 2023, HER = 1988, SEED = { NGA: 171384, KOR: 5263, REAL: 613, PLAY: 5098 }, BELOW = 9;   // BELOW: years under the horizon in which the unborn are visible
 const KINDS = [['greatGrandparents', 'great-grandparents', 'great-grandmother', 'great-grandfather'], ['grandparents', 'grandparents', 'grandmother', 'grandfather'], ['parents', 'parents', 'mother', 'father'], ['auntsUncles', 'aunts and uncles', 'aunt', 'uncle'],
   ['siblings', 'siblings', 'sister', 'brother'], ['cousins', 'cousins', 'cousin', 'cousin'], ['children', 'children', 'daughter', 'son'], ['niecesNephews', 'nieces and nephews', 'niece', 'nephew'], ['grandchildren', 'grandchildren', 'granddaughter', 'grandson'], ['greatGrandchildren', 'great-grandchildren', 'great-granddaughter', 'great-grandson']];
 
@@ -216,7 +216,7 @@ export default async function (ctx) {
   function names(g, f, o, k) {
     if (k <= 0.01) return; const sz = ctx.phone ? 12.5 : 15; g.save(); g.font = `600 ${sz}px "Familjen Grotesk"`;
     if (!f.tags) {
-      const r = f.u * o.s * 0.41, near = f.F.all.filter(p => p.born < BELOW - 2).map(p => at(f, o, p, 0)).concat([[o.x, Y(0)]]), boxes = f.F.her.up.map(p => { const [x, y] = at(f, o, p, 0), b = p.word.box; return [x + b[0] - 4, y + b[1] - 3, x + b[2] + 4, y + b[3] + 3]; }); f.tags = [];
+      const r = f.u * o.s * 0.41, near = f.F.all.filter(p => p.born < BELOW - 2).map(p => at(f, o, p, 0)).concat([[o.x, Y(0)]]), boxes = f.F.her.up.map(p => { const [x, y] = at(f, o, p, 0), b = p.word.box; return [x + b[0] - 4, y + b[1] - 3, x + b[2] + 4, y + b[3] + 3]; }).concat([[o.x - r * 1.35 - 4, Y(0) - r * 1.35 - 16, o.x + r * 1.35 + 4, Y(0) + r * 1.35 + 16]]); f.tags = [];
       for (const [kind, many, she, he] of KINDS) { if (kind === 'parents') continue; const who = f.F.all.filter(p => p.type === kind && lives(p, 0.01)); if (!who.length) continue; const s = who.length > 1 ? many : who[0].sex === 'f' ? she : he, w = g.measureText(s).width;
         let best; for (const p of who.sort((a, b) => Math.abs(b.x) - Math.abs(a.x))) for (const d of [Math.sign(p.x) || 1, -(Math.sign(p.x) || 1)]) { if (best) break; const [x, y] = at(f, o, p, 0), a = d > 0 ? x + r + 5 : x - r - 5 - w, q = [a, y - sz * 0.62, a + w, y + sz * 0.62]; if (a < sky.x0 + 4 || q[2] > (col ? col.x - 12 : ctx.box.r) || boxes.some(z => z[0] < q[2] && z[2] > q[0] && z[1] < q[3] && z[3] > q[1]) || near.some(([nx, ny]) => nx > q[0] - r - (d < 0 ? 12 : 0) && nx < q[2] + r + (d > 0 ? 12 : 0) && ny > q[1] - r && ny < q[3] + r)) continue; best = q; }
         if (best) { boxes.push(best); f.tags.push([s, best[0], (best[1] + best[3]) / 2 + sz * 0.34]); } }
@@ -336,7 +336,7 @@ export default async function (ctx) {
     const p = ctx.you.get(), me = ticket, was = land.value; if (!p) return; await data.country(p.country); if (me !== ticket || land.value !== was) return;   // the controls move only when the figures are there, and not if another one has been used since
     my.id = p.country; my.born = clamp(p.born, 1950, 2023); my.mode = 'went'; my.own = true; land.set(my.id); mode.set('went'); year.set(my.born); year.el.hidden = false; age.set(clamp(Math.floor(TODAY) - my.born, 0, 100)); v.to({ mine: age.value }, { dur: 1200 }); return mine(true);
   } });
-  const offer = p => { own.el.hidden = !p; }; offer(ctx.you.get());
+  const offer = p => { own.el.hidden = !p; if (p) own.text(p.born < 1950 ? 'My country, born in 1950' : p.born > 2023 ? 'My country, born in 2023' : 'My year and country'); }; offer(ctx.you.get());
 
   const shown = () => (v.play > 0.5 ? P : A);
   await mine(); tell();

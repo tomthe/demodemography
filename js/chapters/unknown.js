@@ -64,15 +64,15 @@ export default async function (ctx) {
     const late = smooth(k * 2.5 - 1.5); axisY(g, P.y, P.x0, { ...o, ticks: [0, 2, 4, 6, 8, 10, 12].filter(t => t >= P.lo - 0.01 && t <= P.hi), grid: P.x1, alpha: late }); axisX(g, P.x, P.y0, { ...o, ticks: (ph ? [1950, 2000, 2050, 2100] : [1950, 1975, 2000, 2025, 2050, 2075, 2100]).filter(t => t >= P.from - 1), alpha: late, tick: 4 });
     text(g, k > 0.5 ? 'billion people, UN estimates' : 'billion people', P.x0 + (ph ? 4 : 6), P.y1 - (ph ? 4 + 13 * v.near : 8), { size, weight: 600, color: theme.ink2, alpha: 1, halo: theme.ground });
     clip(g, () => {
-      const run = ctx.step === 0 && st.arrive ? clamp((ctx.stepTime - 500) / 3200) : 1, until = lerp(1670, 2000, run), fade = v.earth * smooth(1 - k * 1.6);
+      const run = ctx.step === 0 && st.arrive ? clamp((ctx.stepTime - 500) / 3200) : 1, until = lerp(1670, 2010, run), fade = v.earth * smooth(1 - k * 1.6);
       if (fade > 0.01) {
         const y = P.y(today), w = smooth((run - 0.8) * 5); line(g, P.x0, y, lerp(P.x0, P.x(NOW), w), y, theme.a('accent', fade * 0.8), 1.5);
         g.globalAlpha = a * fade; EARTH.forEach(([yr, bn], i) => { const p = clamp((until - yr) / 14); if (p > 0) dot(g, P.x(yr + 0.5), P.y(bn), (ph ? 3.6 : 6) * ease.out(p) * (st.hover === i ? 1.5 : 1), i ? theme.a('ink', 0.85) : theme.accent, theme.ground, 1); });
         const name = (yr, bn, tx, ty, lines, al) => callout(g, { x: P.x(yr + 0.5), y: P.y(bn), tx: P.x(tx), ty: P.y(ty), lines, color: theme.ink, halo: theme.ground, size: ph ? 13 : 16, r: 0, align: 'left', alpha: al });
-        name(1679, 13.4, 1682, ph ? 55 : 48, ph ? ['1679: as full', 'as Holland, 13.4'] : ['Leeuwenhoek, 1679: 13.4 billion', 'if all land were as full as Holland'], smooth(run * 6)); name(1978, 971, ph ? 1800 : 1802, ph ? 330 : 420, ph ? ['1978: a garden', 'city, 1,000'] : ['Marchetti, 1978: a thousand billion', 'in a garden city around the globe'], smooth(run * 6 - 5));
-        text(g, ph ? 'today, 8.3 billion' : 'today: 8.3 billion people', P.x(ph ? 1753 : 1775), y + (ph ? 17 : 24), { size: ph ? 13 : 18, weight: 700, color: theme.accent, alpha: w, halo: theme.ground });
+        name(1679, 13.4, 1682, ph ? 55 : 48, ph ? ['1679: as full', 'as Holland, 13.4'] : ['Leeuwenhoek, 1679: 13.4 billion', 'if habitable land were as full as Holland'], smooth(run * 6)); name(1978, 971, ph ? 1800 : 1802, ph ? 330 : 420, ph ? ['1978: a garden', 'city, 1,000'] : ['Marchetti, 1978: a thousand billion', 'in a garden city around the globe'], smooth(run * 6 - 5));
+        text(g, ph ? 'in 2026, 8.3 billion' : 'in 2026: 8.3 billion people', P.x(ph ? 1753 : 1775), y + (ph ? 17 : 24), { size: ph ? 13 : 18, weight: 700, color: theme.accent, alpha: w, halo: theme.ground });
       }
-      const n = ctx.step === 0 ? smooth(run * 5 - 4) : 1; if (n > 0.01) { g.globalAlpha = a * n; people(g); if (fade > 0.01) block(g, ph ? ['people', 'since 1950'] : ['the world’s people', 'since 1950'], P.x(1945), P.y(ph ? 1.45 : 1.65), { size: ph ? 13 : 16, weight: 700, color: theme.ink, align: 'right', alpha: fade, halo: theme.ground, leading: 1.2 }); g.globalAlpha = a; }
+      const n = ctx.step === 0 ? smooth(run * 5 - 4) : 1; if (n > 0.01) { g.globalAlpha = a * n; people(g); const who = [ph ? 'people' : 'the world’s people', 'since 1950']; if (fade > 0.01) block(g, P.y(1) - P.y(2.05) < 42 ? [who.join(' ')] : who, P.x(1945), Math.max(P.y(ph ? 1.45 : 1.65), P.y(2.05) + (ph ? 17 : 22)), { size: ph ? 13 : 16, weight: 700, color: theme.ink, align: 'right', alpha: fade, halo: theme.ground, leading: 1.2 }); g.globalAlpha = a; }
     });
     g.restore();
   }
@@ -84,7 +84,7 @@ export default async function (ctx) {
     });
     const said = v.words * smooth((ctx.step === 1 ? ctx.stepTime - 1500 : 1e9) / 500);
     if (said > 0.01) nobody(g, P.x(2032), P.y(ph ? 3.6 : 4.4), said, { size: Math.min(ph ? 30 : 64, (R - P.x(2032)) / 4.25), leading: 1.06 });
-    line(g, tip[0], tip[1] + 12, tip[0], P.y0, theme.a('ink', 0.35), 1); text(g, 'today', tip[0] + (ph ? 5 : 8), P.y0 - 8, { size, weight: 600, color: theme.ink2 });
+    line(g, tip[0], tip[1] + 12, tip[0], P.y0, theme.a('ink', 0.35), 1); text(g, '2026', tip[0] + (ph ? 5 : 8), P.y0 - 8, { size, weight: 600, color: theme.ink2 });
     const grown = TEAMS.map((_, i) => (v.teams > 0 ? clamp(v.teams * 2.4 - 0.3 - i * 0.35) : 0)), path = (way, ...o) => dots(g, 40, j => { const [x, y] = way(j / 39); return [P.x(x), P.y(y)]; }, ...o);
     TEAMS.forEach((t, i) => { if (grown[i] > 0) path(i ? toPeak(t.year + 0.5, t.bn) : k => { const y = lerp(NOW, t.year + 0.5, k); return [y, popAt(y)]; }, theme.ink, ph ? 1.1 : 1.8, ease.inOut(grown[i])); });
     if (my.moved) path(toPeak(my.year + 0.5, my.bn), theme.you, ph ? 1.6 : 2.6); // all ways first: the names stand on them
@@ -143,7 +143,7 @@ export default async function (ctx) {
 
   function limit(g) {
     if (v.old <= 0.01) return; g.save(); g.globalAlpha = v.old;
-    const y0 = B - (ph ? 20 : 30), top = T + (ph ? 6 : 10), py = (y0 - top) / (v.a1 - 110), Y = a => y0 - (a - 110) * py, x0 = L + (ph ? 82 : 128), spare = lerp(ph ? 8 : 16, ph ? 74 : 130, v.play), band = Math.min(W * 0.34, W - (x0 - L) - spare - 40), n = st.n, b = v.b, size = ph ? 13 : 15, F0 = front(), a0 = 1;
+    const y0 = B - (ph ? 20 : 30), top = T + (ph ? 6 : 10), py = (y0 - top) / (v.a1 - 110), Y = a => y0 - (a - 110) * py, x0 = L + lerp(ph ? 82 : 128, ph ? 40 : 60, v.play), spare = lerp(ph ? 8 : 16, ph ? 74 : 130, v.play), band = Math.min(W * 0.34, W - (x0 - L) - spare - 40), n = st.n, b = v.b, size = ph ? 13 : 15, F0 = front(), a0 = 1;
     const X = (i, T0) => x0 + place[i] * Math.min(band, Math.max(4, R - spare - x0 - (T0 - 110) * py));
     const rows = Math.floor(v.a1 - 110), each = v.play > 0.5 || py < (ph ? 15 : 18) ? (py < 9 || ph ? 5 : 2) : 1; text(g, 'age', L + (ph ? 26 : 34), top + 2, { size, weight: 600, color: theme.ink2, align: 'right' });
     if (v.play < 0.5) text(g, 'alive', L + (ph ? 36 : 50), top + 2, { size, weight: 600, color: theme.ink2, alpha: 1 - v.play * 2 });
@@ -214,7 +214,7 @@ export default async function (ctx) {
     g.globalAlpha = rest;
     for (const a of st.before) dot(g, X(a), Y(a), ph ? 2.5 : 4, theme.age(a), theme.ground, 1);
     if (to != null) dots(g, 60, i => { const a = lerp(40, s, i / 59); return [X(a), Y(a)]; }, theme.ink, ph ? 1.3 : 2.2); g.globalAlpha = v.life; dot(g, X(s), Y(s), (ph ? 5 : 9) * ease.out(clamp((tz - 1700) / 300)), theme.age(s), theme.ink, ph ? 1.2 : 2); g.globalAlpha = rest;
-    if (s < 41) text(g, ph ? 'today, 40' : 'today, 40 years old', X(40) - (ph ? 11 : 20), Y(40) + 6, { ...ink, weight: 700, align: 'right' });
+    if (s < 41) text(g, ph ? '40 in 2026' : '40 years old in 2026', X(40) - (ph ? 11 : 20), Y(40) + 6, { ...ink, weight: 700, align: 'right' });
     const x = R, y = Math.min(Y(ph ? 24 : 21), Y(1) - (ph ? 52 : 76)), since = ctx.now - st.one; if (to == null || since < 250) nobody(g, x, Y(8), to == null ? on(2000, 400) : 1 - since / 250, { align: 'right', one: true, size: ph ? 27 : clamp(p1 * 10, 38, 64) }); if (to != null) {
       g.globalAlpha = rest * smooth((since - 200) / 200); text(g, Math.floor(s), x, y, { size: ph ? 44 : 96, weight: 800, face: 'display', color: theme.age(s), align: 'right', halo: theme.ground }); text(g, stopped ? 'one life ends at this age' : 'one life', x, y + (ph ? 18 : 30), { ...ink, align: 'right' });
       if (stopped && st.before.length) text(g, 'before: ' + st.before.slice(0, 5).map(Math.floor).join(', '), x, y + (ph ? 36 : 56), { ...ink, color: theme.ink2, align: 'right' });
@@ -238,7 +238,7 @@ export default async function (ctx) {
     { at: [10, 56], x: 0.31, room: 446, top: true, big: '6 million', lines: ['people in Denmark’s registers,', 'followed day by day'], few: ['in Denmark’s', 'daily registers'] },
     { at: [32, 49], x: 0.65, room: 234, top: true, big: '5.3 million', lines: ['displaced in Ukraine in three weeks,', 'seen through Facebook’s users'], few: ['displaced in Ukraine,', 'seen on Facebook'] },
     { at: [-112, 38], x: 0.02, top: false, big: '13 million', lines: ['people in one family tree,', 'joined from online profiles'], few: ['people in one', 'family tree'] },
-    { at: [22, -6], x: 0.39, room: 336, top: false, big: '17,554', lines: ['districts in 99 countries,', 'mapped by child deaths'], few: ['districts with', 'child deaths'] }];
+    { at: [22, -6], x: 0.39, room: 336, top: false, big: '17,554', lines: ['districts in 99 countries,', 'mapped by child deaths'], few: ['districts mapped', 'by child deaths'] }];
   function knowing(g) {
     if (v.map <= 0.01 || !land.list.length) return; g.save(); g.globalAlpha = v.map; const hot = st.hover;
     for (const c of land.list) { const k = smooth(v.lit * 1.5 - (c.west + 2.7) / 5.4 * 0.5), med = c.p ? all.at(c.p.id, 'med', 2023) : NaN, counted = c.p && !c.p.model; g.fillStyle = !(med > 0) ? theme.a('ink', 0.08) : theme.age(med, counted ? lerp(0.2, 1, k) : 0.2); g.fill(c.path, 'evenodd'); g.strokeStyle = hot === c ? theme.ink : theme.ground; g.lineWidth = hot === c ? 2 : 0.6; g.stroke(c.path); }
@@ -276,7 +276,7 @@ export default async function (ctx) {
   ctx.onPointer({ move: read, tap: read, leave: () => { st.hover = null; ctx.tip.hide(); }, grab: p => atPeak(p), drag: p => { my.year = clamp(Math.round(P.x.invert(p.x) - 0.5), 2027, 2100); my.bn = clamp(Math.round(P.y.invert ? P.y.invert(p.y) * 10 : lerp(P.lo, P.hi, (P.y0 - p.y) / (P.y0 - P.y1)) * 10) / 10, 8.4, 12); year.set(my.year); size.set(my.bn); touch(); } });
 
   // ---------------------------------------------------------------- steps
-  const SAY = ['Sixty-three published answers since 1679 to the question how many people the Earth can support, on a logarithmic axis, from about one to about a thousand billion. Today there are 8.3 billion people.', 'World population from 1950 to today, a solid line that stops at 8.3 billion. The reader sets a peak; four teams have it in 2084, 2080, 2064 and around 2056.', 'Births per woman in 51 countries from the year they fell below 1.5. None has been above 2.1 since. Dotted lines lead to the UN’s projection for 2100, between 1.2 and 1.7.', 'A thousand simulated people aged 110. About half die every year, and one line gets far beyond the rest.', 'The same with another number of people or a rising risk. A hundred dots show the highest age reached in groups of that size, against Jeanne Calment’s 122.', 'One life line to the age of 40 and a possible end. Beside it the ages at death of ten thousand such lives, a pile with the same shape every time.', 'World map in the colours of median age. In 119 places, drawn dim, the UN takes ages at death from a model.'];
+  const SAY = ['Sixty-three published answers since 1679 to the question how many people the Earth can support, on a logarithmic axis, from about one to about a thousand billion. In 2026 there are 8.3 billion people.', 'World population from 1950 to 2026, a solid line that stops at 8.3 billion. The reader sets a peak; four teams have it in 2084, 2080, 2064 and around 2056.', 'Births per woman in 51 countries of over a million people from the year they fell below 1.5. None has been above 2.1 since. Dotted lines lead to the UN’s projection for 2100, between 1.2 and 1.7.', 'A thousand simulated people aged 110. About half die every year, and one line gets far beyond the rest.', 'The same with another number of people or a rising risk. A hundred dots show the highest age reached in groups of that size, against Jeanne Calment’s 122.', 'One life line to the age of 40 and a possible end. Beside it the ages at death of ten thousand such lives, a pile with the same shape every time.', 'World map in the colours of median age. In 119 places, drawn dim, the UN takes ages at death from a model.'];
   function step(i, prev) {
     const near = prev >= 0 && Math.abs(i - prev) === 1, d = near ? 800 : 0, fresh = i > prev && !ctx.still, on = (...k) => +k.includes(i); st.hover = null; st.arrive = fresh; ctx.tip.hide(); ctx.cursor(''); ctx.describe(SAY[i]);
     v.to({ earth: on(0), zoom: +(i > 0) }, { dur: i < 2 && near ? 1500 : d }); for (const [k, there] of [['peak', on(1)], ['old', on(3, 4)], ['life', on(5)], ['map', on(6)]]) v.to({ [k]: there }, { dur: d && (there ? (i === 1 ? 900 : 650) : 320), delay: d && there && i > 2 ? 280 : 0 }); // the old picture goes before the new one comes

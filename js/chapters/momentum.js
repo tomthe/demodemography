@@ -200,13 +200,13 @@ export default async function (ctx) {
 
   // ---------------------------------------------------------------- the reader's guess
   const st = { guess: null };
-  const G = ui.range(ctx.controls('.guess'), { label: 'Your guess for 2084', min: 100, max: 500, step: 5, value: 250, format: x => (st.guess == null ? 'drag' : x + ' million'), on: x => { st.guess = x * 1e6; G.set(x); } });
+  const G = ui.range(ctx.controls('.guess'), { label: 'Your guess for 2084', min: 100, max: 450, step: 5, value: 250, format: x => (st.guess == null ? 'drag' : x + ' million'), on: x => { st.guess = x * 1e6; G.set(x); } });
   const within = (p, q) => p.x > q.x - 30 && p.x < q.r + 20 && p.y > q.y - 14 && p.y < q.base + 14, storyY = q => linear([0, 4e8], [q.base, q.y]);
   /** a ring at the reader's guess; before there is one, a dashed line with the question */
   function guess(g, S, k) {
     if (k <= 0.01) return; const x = S.x(THEN), P = ctx.pointer, ph = ctx.phone, none = st.guess == null; g.save(); g.globalAlpha *= k;
     if (none) { line(g, x, S.y(0), x, S.y(4e8), theme.ink3, 1.5, [3, 5]); ph ? text(g, '2084?', x, S.y(0) + 18.5, { size: 13, weight: 700, color: theme.ink, align: 'center' }) : text(g, '2084?', x - 7, S.y(4e8) + 15, { size: 16, weight: 700, color: theme.ink, align: 'right' }); }
-    const y = none ? P.over && !ph && within(P, sideNear) && clamp(P.y, S.y(5e8), S.y(1e8)) : S.y(st.guess); if (y) dot(g, x, y, ph ? 5 : 7, theme.ground, theme.you, 1.5); g.restore();
+    const y = none ? P.over && !ph && within(P, sideNear) && clamp(P.y, S.y(4.5e8), S.y(1e8)) : S.y(st.guess); if (y) dot(g, x, y, ph ? 5 : 7, theme.ground, theme.you, 1.5); g.restore();
   }
   /** the words of the guess stand beside its ring, above it, below it or under the number over the chart, whichever is the first place that touches nothing in `taken`; the boxes of words and ring are added there */
   function guessed(g, S, k, taken) {
@@ -307,7 +307,7 @@ export default async function (ctx) {
   ctx.onPointer({
     move: p => ctx.cursor(ctx.step === 1 && within(p, sideNear) ? 'pointer' : onHandle(p) ? 'grab' : ''),
     grab: onHandle, drag: slide, drop: settle,
-    tap(p) { if (ctx.step === 1 && within(p, sideNear)) { st.guess = clamp(Math.round(storyY(sideNear).invert(p.y) / 5e6) * 5, 100, 500) * 1e6; G.set(st.guess / 1e6); } if (ctx.step === LAST && my.S && within(p, tall)) { slide(p); settle(); } },
+    tap(p) { if (ctx.step === 1 && within(p, sideNear)) { st.guess = clamp(Math.round(storyY(sideNear).invert(p.y) / 5e6) * 5, 100, 450) * 1e6; G.set(st.guess / 1e6); } if (ctx.step === LAST && my.S && within(p, tall)) { slide(p); settle(); } },
   });
 
   // ---------------------------------------------------------------- steps

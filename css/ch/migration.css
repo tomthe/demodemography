@@ -9,4 +9,4 @@
 #migration .paths .head { border: 0; font-size: 13.5px; color: var(--ink-3); } #migration .paths .head > :last-child { color: var(--ink-3); font-weight: 500; }
 #migration .paths .now > :nth-last-child(2) { color: var(--accent); }
 #migration .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px; }
-@media (max-width: 999px), not all and (min-aspect-ratio: 9/10) { #migration .slot .paths { width: 100%; max-width: 420px; margin-top: 14px; } #migration .slot .row { padding: 10px 0; } }
+@media (max-width: 999.98px), not all and (min-aspect-ratio: 9/10) { #migration .slot .paths { width: 100%; max-width: 420px; margin-top: 14px; } #migration .slot .row { padding: 10px 0; } }

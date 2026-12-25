@@ -4,7 +4,7 @@
 // them, through the same matrix. The land lies flat as a map, stands up, is flooded, turns from one country into another, and can be cut along
 // a year, an age or a birth year: the slice comes out and is the ordinary curve. Without WebGL the camera stays above the map, and only the slices stand up.
 
-import { atOnce, slowly, clamp, lerp, smooth, ease, fmt, oklch, parseColor, font, text, line, dot, curve, area, block, callout, ageGradient, ageStrip, h, data } from '../kit/index.js';
+import { atOnce, slowly, clamp, lerp, smooth, ease, fmt, oklch, parseColor, font, text, line, dot, curve, area, block, callout, ageGradient, ageStrip, h, data, beside } from '../kit/index.js';
 
 const X0 = 1751, AGES = 101, TALL = 96;                    // world units: x = years since 1751, y = 0..TALL, z = -age * S
 const LO = 4e-5, DECADES = Math.log10(0.7 / LO);           // the death rates at the bottom and at the top of the land
@@ -149,7 +149,7 @@ export default async function (ctx) {
   const ahead = async (id, what, sex) => { const k = [id, what, sex, S()]; await get(id); if (lands[k]) return; const l = await slowly(relief(places[id], id, what, sex, k[3])); lands[k] ??= l; };
   await ahead('SWE', 'mx', 'b');
   let A = make('SWE', 'mx', 'b'), B = null, goal = A, asked = '';      // A stands on the stage, B rolls over it like a wave from left to right, goal is where it ends
-  const v = ctx.values({ yaw: 0, pitch: Math.PI / 2, persp: 0, zoom: 1, wide: 0, tx: 0, ty: 0, tz: 0, cx: 0, cy: 0, scan: 0, up: 0, tint: 0, sun: 7, sea: -0.02, shore: 0, wave: 0, rise: 1, head: 0, crop: 0, liftA: 0, atA: 1773, liftB: 0, atB: 1918 });
+  const v = ctx.values({ yaw: 0, pitch: Math.PI / 2, persp: 0, zoom: 1, wide: 0, tx: 0, ty: 0, tz: 0, cx: 0, cy: 0, scan: 0, up: 0, tint: 0, sun: 7, sea: -0.02, shore: 0, wave: 0, rise: 1, head: 0, crop: 0, runs: 0, liftA: 0, atA: 1773, liftB: 0, atB: 1918 });
   const rest = (o, how) => { for (const k in o) if (v.target(k) === o[k] && v[k] !== o[k]) v.set({ [k]: v[k] }); return v.to(o, how); };   // `to` alone would keep the old pace of a value that is already on its way
   let next = null, was = null;                             // a landscape with another meaning never rolls in: the old one sinks away first, then `next` rises from the flat ground; was: the edges before
   function become(t, dur) {
@@ -215,7 +215,7 @@ export default async function (ctx) {
     const c = h('canvas', { 'aria-hidden': 'true' }); ctx.canvas.before(c); land = makeLand(c, ramp); if (!land) { c.remove(); flatten(); return; }
     c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (land?.canvas === c) { land = null; c.remove(); if (++lost > 3) flatten(); ctx.invalidate(); } });
   }
-  function flatten() { noGL = true; pair.hidden = hint.hidden = true; what.el.querySelectorAll('.lab, legend').forEach(e => (e.textContent = 'Brightness shows')); v.set(view(here)); }
+  function flatten() { noGL = true; pair.hidden = hint.hidden = true; what.el.querySelectorAll('.lab, legend').forEach(e => (e.textContent = 'Brightness shows')); ctx.steps[1].querySelector('p').after(h('p', {}, 'This browser cannot draw the land in three dimensions. You see it from above: the brighter, the higher.')); v.set(view(here)); }
   function paint() {
     queued = false; if (!land || !ctx.canvas.width) return;
     const c = land.canvas, w = ctx.canvas.width, k = ctx.canvas.height; if (c.width !== w || c.height !== k) { c.width = w; c.height = k; }
@@ -276,7 +276,7 @@ export default async function (ctx) {
     text(g, X0 + s.front - 1, clamp(r.x0 + s.k * s.front, r.x0 + big * 2.7, r.x1), r.y0 - (p ? 10 : 18), { size: big, weight: 800, face: 'display', color: INK, align: 'right', alpha: going });
     text(g, 'Sweden, 1751 to 2024', r.x0, r.y0 - (p ? 9 : 40), { size: p ? 15 : 20, weight: 700, color: INK, alpha: 1 - going }); if (!p) text(g, 'one square for every year and age, 27,674 in all', r.x0, r.y0 - 14, quiet({ size: 16, alpha: 1 - going }));
     // the scale of the brightness
-    const w = Math.min(p ? 236 : 430, r.x1 - r.x0), x0 = r.x1 - w, y0 = b.b - (p ? 24 : 28); for (let i = 0; i < w; i += 2) { g.fillStyle = `rgb(${hue(i / w)})`; g.fillRect(x0 + i, y0, 2, p ? 8 : 10); }
+    const w = Math.min(p ? 236 : 430, r.x1 - r.x0), x0 = Math.round(r.x1 - w), y0 = b.b - (p ? 24 : 28); for (let i = 0; i < w; i += 2) { g.fillStyle = `rgb(${hue(i / w)})`; g.fillRect(x0 + i, y0, 2, p ? 8 : 10); }
     for (const [u, s] of A.ticks.slice(p ? 1 : 0)) text(g, s, x0 + u * w, y0 + (p ? 21 : 26), quiet({ size: p ? 13 : 14, align: 'center' }));
     if (b.w < 290) text(g, 'death rate', b.x, y0 + 21, quiet({ size: 13 })); else text(g, 'death rate', x0 - 12, y0 + (p ? 8 : 10), quiet({ align: 'right' }));
     // the first column says its numbers
@@ -317,7 +317,7 @@ export default async function (ctx) {
     else for (let q = 1750; q <= 2020; q += long ? 50 : 10) if (q - X0 >= west) text(g, q, x(q - X0), r.y1 + z() + 3, foot());
     if (ghost) { const p = a => [x(a + 0.5), y(ghost[a])]; curve(g, AGES, p, DARK, 4.5, { dash: [7, 6], alpha: 0.5, cap: 'butt' }); curve(g, AGES, p, INK, 2, { dash: [7, 6], cap: 'butt' }); }
     if (usually) { const [a, s, dy] = usually; text(g, s, x(a), y(ghost[a]) + dy, print); }
-    if (meet) text(g, meet, r.x1 - 8, y(ghost[76]) + Math.min(34, (r.y1 - r.y0) / 4), { ...print, align: 'right' });
+    if (meet) text(g, meet, r.x1 - 8, y(ghost[76]) + Math.min(34, (r.y1 - r.y0) / 4), { ...print, color: INK, align: 'right' });
     if (spike && !ctx.phone) text(g, spike[1], x(spike[0]) - 8, y(along(k, spike[0] + 0.5)) + 16, quiet({ color: INK, weight: 600, align: 'right' }));
     if (mark) { const [a, s, long] = mark, y0 = y(ghost[a]), y1 = y(along(k, a + 0.5)); line(g, x(a + 0.5), y0 - 3, x(a + 0.5), y1 + 2, DARK, 2); text(g, ctx.phone ? s : long, x(a + 0.5) - 1, y1 - 7, { ...print, weight: 700, color: INK }); }
     if (!low() && here !== LAST) title(g, x(at), r.y0, big, small);
@@ -448,7 +448,7 @@ export default async function (ctx) {
     ctx.describe(SAYS[i] || FIRST); if (i > 2 && i < LAST) ahead(...surfaceOf(i + 1)).catch(() => {});
     show(surfaceOf(i), { dur: prev < 0 ? 0 : other ? 2300 : first ? 2000 : 1700, delay: late }, prev < 0 ? 0 : 2200); rest({ head: +(i === LAST) }, { dur: 700 });
     rest({ up }, { dur: up ? 2400 : 1100, delay: late * 1.5 }); rest({ tint: up, sun: up ? 30 : 7 }, { dur: up ? 2100 : 900, delay: late * 1.5 });
-    rest({ sea: i === 2 ? hOf(0.01) : -0.02, shore: +(i === 2) }, { dur: i === 2 ? 2600 : 900 }); rest({ crop: i === 6 ? 139 : 0 }, { dur: 1400 });
+    rest({ sea: i === 2 ? hOf(0.01) : -0.02, shore: +(i === 2) }, { dur: i === 2 ? 2600 : 900 }); rest({ crop: i === 6 ? 139 : 0, runs: +(i > 2 && i < 6) }, { dur: 1400 });
     if (i === 3) cut('year', 1773, 900 + other); else if (i === 4) cut('year', 1918, 1300 + other); else if (i === 5) cut('born', 1894, 1600 + other); else if (i === LAST) { bounds(); cut(play.kind, play.at[play.kind], 700 + other); } else cut(null);
     lab.to(Array.from({ length: LAST + 1 }, (_, k) => +(k === i)), { dur: 260, stagger: k => (k === i && prev >= 0 ? REST[i] + other : 0) }); top.to(Array.from({ length: LAST + 1 }, (_, k) => +(k === i)), { dur: 260, stagger: k => (k === i && prev >= 0 ? (i === 6 ? other : TOP[i]) : 0) }); hint.hidden = i !== 1 || noGL; ctx._fillNumbers?.();
   }
@@ -470,6 +470,8 @@ export default async function (ctx) {
       M = matrix(c, W, H); wake();
       // the tests step through many frames in one go, and only the last of them can be seen: the land is drawn once per task
       if (land) { if (!queued) { queued = true; queueMicrotask(paint); } } else flat(g);
+      // where the picture is lower than the window, the land that runs out of it below fades away instead of ending in a straight cut
+      if (land && v.runs > 0 && beside() && H < innerHeight - 4) { const f = g.createLinearGradient(0, H - 90, 0, H), n = parseColor(DARK).slice(0, 3); f.addColorStop(0, `rgba(${n},0)`); f.addColorStop(1, `rgb(${n})`); g.save(); g.globalAlpha = v.runs; g.fillStyle = f; g.fillRect(0, H - 90, W, 90); g.restore(); }
       for (let i = 0; i <= LAST; i++) if (lab.v[i] > 0.004) { g.save(); g.globalAlpha = lab.v[i]; drawn[i](g); g.restore(); }
       for (const i in titles) if (top.v[i] > 0.004) { g.save(); g.globalAlpha = top.v[i]; titles[i](g); g.restore(); }
       if (spot) { const [x, y] = here ? pt(...spot) : [ctx.pointer.x, ctx.pointer.y]; dot(g, x, y, 5, INK, DARK); }

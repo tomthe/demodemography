@@ -10,7 +10,7 @@
   #old .step > * > .controls > .ctl:has(.choice) { display: flex; align-items: center; gap: 14px; }
   #old .two .controls { margin-top: 0; }
 }
-#old .step .mine { font-size: 17px; color: var(--you); }
+#old .step .mine { margin-top: 14px; font-size: 17px; color: var(--you); }
 #old .mine[hidden] { display: none; }
 #old .why { display: grid; margin: 14px 0; }
 #old .answer { visibility: hidden; }

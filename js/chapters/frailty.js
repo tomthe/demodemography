@@ -99,7 +99,7 @@ export default async function (ctx) {
   const pct = q => fmt.pct(Math.abs(q), Math.abs(q) < 0.0095 ? 1 : 0), same = q => Math.abs(q) < 0.0005;
   const box = ctx.controls('.play'), tell = () => { const q = meanAB(85, p.k, p.z, p.s) / meanAB(85, 1, AB.zB, AB.share) - 1; ctx.describe(`Two groups with sliders for group A. At 85 its death rate is ${same(q) ? 'the same as' : `${pct(q)} ${q < 0 ? 'below' : 'above'}`} that of B.`); }, again = () => { tell(); v.to({ ka: p.k, za: p.z, sa: p.s, ...fit() }, { dur: 260, ease: 'out' }); go(groups(p), { dur: 260, ease: 'out' }); };
   const knobs = [
-    ui.range(box, { label: 'Everyone in A: times the risk in B', min: 1, max: 2, step: 0.05, value: p.k, format: x => fmt.num(x, 2), on: x => { p.k = x; ctx.out('k', +x.toFixed(2)); again(); } }),
+    ui.range(box, { label: 'Everyone in A: times the risk in B', min: 1, max: 2, step: 0.05, value: p.k, format: x => fmt.num(x, 2), on: x => { p.k = x; again(); } }),
     ui.range(box, { label: 'The frail in A: times the risk of its robust', min: 2.5, max: 12, step: 0.1, value: p.z, format: x => fmt.num(x, 1), on: x => { p.z = x; again(); } }),
     ui.range(box, { label: 'Share of A that is frail', min: 0.3, max: 0.6, step: 0.01, value: p.s, format: x => fmt.pct(x), on: x => { p.s = x; again(); } })];
   ui.button(box, { label: 'Start again', kind: 'quiet', icon: 'again', on: () => { [1.2, AB.zB, AB.share].forEach((x, i) => knobs[i].set(x, true)); } });
@@ -139,9 +139,9 @@ export default async function (ctx) {
     if (v.words1 > 0.01) { const z = LN(m0); g.save(); g.globalAlpha = v.words1; line(g, X(AT), lane(AT, z), X(v.xb), lane(v.xb, z), theme.ground, 5); line(g, X(AT), lane(AT, z), X(v.xb), lane(v.xb, z), theme.ink, 1.5); g.restore(); }
     average(g, meanTwo, v.two, { to: end });
     if (k > 0.01) {
-      g.save(); g.globalAlpha = k * v.two; const bold = { size: S, weight: 700, color: theme.ink, halo: theme.ground }, x = Math.min(X(end) + (ph ? 10 : 20), rgt - (ph ? 62 : 116));
+      g.save(); g.globalAlpha = k * v.two; const bold = { size: S, weight: 700, color: theme.ink, halo: theme.ground }, x = Math.min(X(end) + (ph ? 10 : 20), rgt - (ph ? 42 : 72));
       text(g, ph ? 'frail: 4 times the risk' : 'the frail: four times the risk of the robust', l, lane(AT, LN(TWO.z) + LANE) - (ph ? 7 : 12), bold); text(g, ph ? 'robust' : 'the robust', l, lane(AT, -LANE) + (ph ? 17 : 24), bold);
-      for (const f of [true, false]) { const y = lane(AT, f ? LN(TWO.z) : 0), n = Math.round(left(end, f)); text(g, fmt.int(n), x, y + (ph ? 8 : 14), { size: ph ? 32 : 60, weight: 800, face: 'display', color: theme.ink, halo: theme.ground }); text(g, ph ? 'of 500 left' : 'of 500 left', x + 2, y + (ph ? 25 : 38), { size: ph ? 13 : 16, color: theme.ink2, halo: theme.ground }); }
+      for (const f of [true, false]) { const y = lane(AT, f ? LN(TWO.z) : 0), n = Math.round(left(end, f)); text(g, fmt.int(n), x, y + (ph ? 8 : 14), { size: ph ? 32 : 60, weight: 800, face: 'display', color: theme.ink, halo: theme.ground }); text(g, ph ? 'of 500' : 'of 500 left', x + 2, y + (ph ? 25 : 38), { size: ph ? 13 : 16, color: theme.ink2, halo: theme.ground }); }
       const o = { size: ph ? 13 : 16, weight: 600, color: theme.ink, halo: theme.ground }, name = 'average risk of those still alive'; g.font = font(o.size, 600); const a = lerp(v.xa, v.xb, (g.measureText(ph ? 'average: 1.1 times' : name).width + 4) / (rgt - l)), under = Math.max(lane(AT, LN(m0)) + (ph ? 24 : 44), lane(a, LN(meanTwo(a))) + (ph ? 15 : 18)); if (!ph) text(g, name, l + 4, under, o); // in a narrow picture the line sinks before its name ends
       const m = meanTwo(end), sinks = smooth((end - 58) / 8); if (!ph) text(g, `at ${Math.floor(end + 1e-6)}: ${fmt.num(m, 1)} times that of the robust`, l + 4, under + 22, { ...o, weight: 500, color: theme.ink2, alpha: sinks });
       else text(g, `average: ${fmt.num(m, 1)} times`, l + 2, under, o); g.restore();

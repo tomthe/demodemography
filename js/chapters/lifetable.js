@@ -6,7 +6,7 @@ import { clamp, lerp, ease, smooth, follow, linear, fmt, font, text, line, dot, 
 
 const N = 1000, DEEP = 7, LANES = Math.ceil(N / DEEP), RIBBONS = 100, TICKS = [0, 20, 40, 60, 80, 100];
 const GRAUNT = [[0, 100], [6, 64], [16, 40], [26, 25], [36, 16], [46, 10], [56, 6], [66, 3], [76, 1], [80, 0]];
-const WHO = { f: ['women', 'woman'], m: ['men', 'man'], b: ['people', 'person'] };
+const WHO = { f: ['women', 'woman'], m: ['men', 'man'], b: ['people', 'person'] }, folk = (s, a) => (a < 18 ? { f: 'girls', m: 'boys', b: 'children' }[s] : WHO[s][0]);
 const DE = 2023;
 
 export default async function (ctx) {
@@ -65,7 +65,7 @@ export default async function (ctx) {
     const b = ctx.box, small = ctx.phone, place = (floor, H) => { const sp = H / LANES, x0 = b.x + 4 * sp + 4, X = linear([0, 104], [x0, b.r]); return { X, floor, H, sp, far: 104, ppy: X(1) - X(0) }; };
     const foot = small ? 76 : 118; P = place(b.b - foot, b.h - foot - (small ? 12 : 26)); P.f = small ? 13 : 15; P.big = small ? clamp(P.H * 0.08, 14, 24) : clamp(b.w * 0.052, 30, 44);
     const h = b.h / 2, low = small ? 50 : 88; U = place(b.y + h - low, h - low - (small ? 4 : 14)); D = place(b.b - low, h - low - (small ? 4 : 14));
-    P.V = (P.floor - b.y - (small ? 18 : 30)) / 104; P.x = b.x + (small ? 26 : 34); // the upright picture: pixels per year, and its left edge
+    P.x = b.x + (small ? 26 : 34); P.V = Math.min((P.floor - b.y - (small ? 18 : 30)) / 104, (b.r - P.x - (small ? 96 : 236)) / 74); // the upright picture: its left edge, and pixels per year, with room for the running year beside it
     came = false; if (my.c) heap(0);
   }
 
@@ -284,12 +284,12 @@ export default async function (ctx) {
       const k2 = second ? clamp(pull * 12 - 0.6) : down; if (a > v.far || k2 <= 0) continue; const x = X(a), you = `you, ${a}`, s = !second && mine && wide(you, big, 800, 'display') < x - 18 ? you : String(Math.round(a)), w = wide(s, big, 800, 'display'), over = second && x + 14 + w > lim, end = Math.min(lim, x + w / 2);
       if (over) above = end - w - 8; else if (second) after = x + w + 24; else before = x - w - 24; g.save(); g.globalAlpha = base * k2; g.translate(0, second ? 0 : (down - 1) * 60); line(g, x, floor, x, top, c, 2); dot(g, x, top, small ? 8 : 9, c, ground, 2); text(g, s, over ? end : x + (second ? 14 : -14), over ? top - 14 : top + 6, { size: big, weight: 800, face: 'display', color: c, align: !second || over ? 'right' : 'left', halo: ground }); g.restore();
     }
-    const z = small ? 30 : 66, x = X(0) - 2, y = ctx.box.y + z * 0.78, w = WHO[my.sex], n = Math.round(100 * p), even = my.more === 10 && my.age === my.even[my.sex];
-    g.globalAlpha = base * calm; const wn = text(g, String(n), x, y, { size: z, weight: 800, face: 'display', color: ink }); text(g, `of 100 ${w[0]} aged ${a0}`, x + wn + 10, y - z * 0.4, { size: small ? 15 : 20, weight: 700, color: ink }); text(g, `live ${my.more === 1 ? 'one more year' : (my.more === 10 ? 'ten' : my.more) + ' more years'}`, x + wn + 10, y - z * 0.4 + (small ? 18 : 25), { size: small ? 15 : 20, weight: 700, color: ink }); g.globalAlpha = base;
-    if (ctx.step === LAST) { const s = `Ages at death in the life table of ${my.name}, ${my.year}. ${n} of 100 ${w[0]} aged ${a0} live ${my.more} more ${my.more === 1 ? 'year' : 'years'}.`; if (s !== told) ctx.describe((told = s)); }
+    const z = small ? 30 : 66, x = X(0) - 2, y = ctx.box.y + z * 0.78, w = WHO[my.sex], all = p < 0.005 || p >= 0.995 ? 1000 : 100, n = fmt.int(Math.round(all * p)), of = `of ${fmt.int(all)} ${a0 ? '' : 'newborn '}${folk(my.sex, a0)}${a0 ? ` aged ${a0}` : ''}`, even = my.more === 10 && my.age === my.even[my.sex];
+    g.globalAlpha = base * calm; const wn = text(g, n, x, y, { size: z, weight: 800, face: 'display', color: ink }); text(g, of, x + wn + 10, y - z * 0.4, { size: small ? 15 : 20, weight: 700, color: ink }); text(g, `live ${my.more === 1 ? 'one more year' : (my.more === 10 ? 'ten' : my.more) + ' more years'}`, x + wn + 10, y - z * 0.4 + (small ? 18 : 25), { size: small ? 15 : 20, weight: 700, color: ink }); g.globalAlpha = base;
+    if (ctx.step === LAST) { const s = `Ages at death in the life table of ${my.name}, ${my.year}. ${n} ${of} live ${my.more} more ${my.more === 1 ? 'year' : 'years'}.`; if (s !== told) ctx.describe((told = s)); }
     const name = `${my.name}, ${my.year}`, src = future ? ', projection' : my.id === 'SWE' || my.id === 'FRA' ? '' : ', UN estimate', who = [`${name}, ${my.sex === 'b' ? 'both sexes' : w[0]}${src}`, name + src].find(s => x + 1 + wide(s, P.f) < above) ?? name; text(g, who, x + 1, y + (small ? 23 : 34), { size: P.f, color: ink2, alpha: smooth((t - 900) / 300) }); // beside a long name there is no room for the sex, which the sentence above names too
     if (even && calm > 0) { // in one line or in two, before the first marker or behind the second
-      const size = small ? 14 : 20, y1 = y + (small ? 43 : 66), A = `At ${a0}, ten more years`, B = 'are an even bet.', O = { f: 'm', m: 'f' }[my.sex], o = small || my.even[O] == null ? '' : `For ${WHO[O][0]} it is ${my.even[O]}.`;
+      const size = small ? 14 : 20, y1 = y + (small ? 43 : 66), A = `At ${a0}, ten more years`, B = 'are an even bet.', O = { f: 'm', m: 'f' }[my.sex], o = small || my.even[O] == null ? '' : `For ${folk(O, my.even[O])} it is ${my.even[O]}.`;
       const at = [[x + 1, y1 + 14 < top ? lim : before], [after, lim]].flatMap(([l, r]) => [[`${A} ${B}`], [A, B]].map(L => [L, l, r])).find(([L, l, r]) => l + wide(L[0], size, 700) < r);
       g.globalAlpha = base * calm; if (at) [...at[0], o].forEach((s, i) => text(g, s, at[1], y1 + i * (small ? 18 : 26), { size, weight: 700, color: ink })); g.globalAlpha = base;
     }
